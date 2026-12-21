@@ -1,5 +1,12 @@
 [
   {
+    "versao": "1.16.1",
+    "itens": [
+      "Corrige o tamanho do título da letra no Modo Fácil.",
+      "Atualização somente de web; não precisa instalar outro APK."
+    ]
+  },
+  {
     "versao": "1.16.0",
     "itens": [
       "Conexões ganhou Compartilhar letra: abra a letra no navegador pela rede local.",

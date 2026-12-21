@@ -45,6 +45,7 @@ medição em aparelho não é fino.**
 
 | quando · lote | onde | o que ficou | dono | por que não foi agora |
 |---|---|---|---|---|
+| 2026-12-21 · v1.16.1 | correção de cascata do leitor | nenhum resíduo novo: só CSS compartilhado (`lv-row--cover`), validado em Chromium local; as medições físicas da v1.16.0 continuam declaradas na linha seguinte | — | o teste modo-simples-corpo local repetiu o caso e passou |
 | 2026-12-21 · v1.16.0 | Compartilhar letra (porta 8788) | 50 leitores são teto lógico validado em JVM/Chromium; potência de Wi-Fi/ponto de acesso, 50 aparelhos reais, app minimizado, tela apagada, navegadores de celular e aparelho físico não foram medidos; só o Chromium e a JVM locais provam o protocolo | medição | conferir no aparelho com o APK v1.16.0 antes de contar com o máximo num culto |
 | 2026-11-22 · v1.15.8 | popup do Importar e card de Detalhes | medido só no Chromium, 430×900 e 360×640, no tema escuro; o tema claro, o aparelho, o áudio sem arte e a altura real de vídeo no WebView não foram vistos; a "qualidade" é a altura do quadro decodificado, não bitrate | medição | conferir no aparelho nos dois temas |
 | 2026-11-22 · v1.15.8 | `edicaoImportar` e sincronização de PASTA | ainda derivam o tipo só da extensão/`blob.type`, sem `tipoDaMidia`; a correção do share não os alcançou | higienização | fora da cerca do pedido; fecha no próximo lote que tocar a importação pelo editor/pasta |

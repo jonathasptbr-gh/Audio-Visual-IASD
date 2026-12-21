@@ -30,6 +30,7 @@ apagada da que a criou.
 
 ## Índice
 
+- **v1.16.1** — correção somente web: preserva o título da letra maior que o corpo no Modo Fácil após mover seu CSS para o módulo compartilhado (sem novo APK).
 - **v1.16.0** — **Compartilhar letra** na rede local: QR/link, leitor no navegador só texto, até 50 conexões independentes dos telões; shell 92 (APK + web).
 - **v1.15.8** — o Importar vira POPUP central, com a mídia (miniatura, tipo, qualidade, duração, tamanho) e os destinos em grade; todo share recupera tipo/qualidade/miniatura e o card de Detalhes (só web).
 - **v1.15.7** — a mídia compartilhada vai SEM capa e, no destino, entra pela MESMA tela de importação de uma mídia comum (`info.midiaUnica`; sem criar/ativar cronograma) (só web).
@@ -833,6 +834,17 @@ apagada da que a criou.
 - **v5.156** — é METADE OTA e METADE APK, de novo.
 
 ---
+
+## v1.16.1 — o título da letra volta a ser maior no Modo Fácil
+
+**Correção de CI (somente web, sem `shellTag` e sem APK novo).** A extração
+das regras de `.lv-row--cover` para `shared/letra-reader.css` fez a regra
+perder a cascata para `.lv-row` do `controle.css` (mesma especificidade, vindo
+depois): no Modo Fácil, o título ficava com 18,4 px contra 22,4 px da letra.
+O seletor compartilhado passou a ser `.lv-row--letra.lv-row--cover`, mantendo
+o título em 1,2 × o corpo no degrau base e crescendo com o A+/A−. O restante
+da v1.16.0 e o APK v1.16.0 publicados permanecem; o portão local e os testes
+do leitor e do Modo Fácil foram repetidos.
 
 ## v1.16.0 — Compartilhar letra na rede local
 
