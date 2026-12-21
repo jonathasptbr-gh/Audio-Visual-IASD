@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Letra ao vivo</title>
+  <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="../shared/letra-reader.css">
+  <link rel="stylesheet" href="letras.css">
+  <script defer src="../shared/letra-reader.js"></script>
+  <script defer src="letras.js"></script>
+</head>
+<body>
+  <header>
+    <strong>Letra ao vivo</strong>
+    <div class="ajustes" role="group" aria-label="Ajustes deste leitor">
+      <button type="button" id="menos" aria-label="Diminuir a fonte">A−</button>
+      <button type="button" id="mais" aria-label="Aumentar a fonte">A+</button>
+      <button type="button" id="tema">Claro</button>
+    </div>
+  </header>
+  <p id="conexao" role="status" aria-live="polite">Conectando ao celular…</p>
+  <main id="leitura" tabindex="0" aria-label="Letra completa"><p>Aguardando a letra.</p></main>
+  <footer><button type="button" id="acompanhar" aria-pressed="true">Acompanhando ao vivo</button></footer>
+</body>
+</html>

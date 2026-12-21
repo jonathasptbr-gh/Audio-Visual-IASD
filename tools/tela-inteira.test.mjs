@@ -35,10 +35,12 @@ const PONTE = `(function () {
   window.__displays = [];
   const comCallId = new Set(['pickFolder','ytFetchAudio','ytFetchAte','ytFetch','ytSearch','ytCanalPlaylists','ytPlaylist','ytDetalhes','compartilharArquivoTexto','pacoteCriar','pacoteFechar','pacoteCriarLocal','pacoteCompartilhar','pacoteCriarCulto','pacoteCapa','pacoteCompartilharCulto','pacoteConsumirOrigem','cifraHtml','r2Imagem','otaApply','atualizacaoEstado','apkInstalar','ytMedida','pickDoc','deckPages','espelhoLigarEm','espelhoLigar','espelhoDerrubar','espelhoCertImportar','espelhoCertApagar','systemVolumeStep','displays','listFolder','otaPending','otaDiag','otaCanal','otaCanalDefinir','espelhoEstado','espelhoDiag',
     'castTarget','saidaDeAudioAlvo','ytDiag','cifraDiag','farolEstado','pacoteEspaco','pacoteProntoEstado',
-    'pacoteDiag','areaTransferencia','espelhoCertEstado','apkProcurar','systemVolumeAtual','naoPerturbe']);
+    'pacoteDiag','areaTransferencia','espelhoCertEstado','apkProcurar','systemVolumeAtual','naoPerturbe',
+    'letrasLigar','letrasDesligar','letrasEstado','letrasPublicar']);
   const vazio = { listFolder: [], otaPending: '', otaDiag: '',
     espelhoEstado: { ligado: false, telas: [], redes: [] }, espelhoDiag: {},
     castTarget: { label: '' }, ytDiag: '', cifraDiag: '',
+    letrasEstado: { ativo: false, url: '', via: '', leitores: 0, vias: [] },
     farolEstado: { conta: true, ultimo: 0, diag: 'de teste' } };
   const B = new Proxy({
     shellVersion: () => 80, role: () => 'controle', appVersion: () => '9.99-teste',

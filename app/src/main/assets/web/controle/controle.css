@@ -11988,7 +11988,7 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
    sozinha. Hoje ela é do VERSÍCULO, que é quem a usa; a letra não precisa
    desfazer nada, e o `padding-left` que existia só para reservá-la saiu junto —
    com ele a caixa ficaria 8,8px fora do centro, que é metade do pedido. */
-.lv-row--letra { text-align: center; }
+/* O desenho da letra mora em shared/letra-reader.css, também usado na rede. */
 /* ===== A LETRA DOBROU DE TAMANHO (v1.1.4) =====
    Pedido do operador: *"pode dobrar o tamanho da fonte nos campos de leitura de
    letra das músicas que estão sendo transmitidas. Atual está muito pequeno e só
@@ -12096,26 +12096,7 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
   margin-bottom: calc(var(--thumb) * 2 + var(--sp-4) + var(--sp-5));
 }
 
-/* OS SATÉLITES SOBEM MENOS QUE O CORPO (v1.1.4). Eles são RÓTULO — a capa, o
-   "Estrofe 2", o número do versículo —, e dobrá-los junto faria um metadado
-   ficar maior que a letra que o campo existe para mostrar. Sobem o bastante para
-   não virarem pó ao lado de 1.9rem, e ficam um degrau abaixo dela. */
-.lv-row--cover, .lv-cab.lv-cab--letra {
-  color: var(--muted); font-size: calc(var(--lv-fonte) * 1.2); letter-spacing: .04em; text-transform: uppercase;
-  /* O TÍTULO É SEMPRE MAIOR QUE A LETRA, NA MESMA PROPORÇÃO (v1.12.4, pedido do operador: *"o título
-     tenha a fonte maior que o texto da letra … que ele mantivesse sempre essa diferença"*): `1.2` do
-     `--lv-fonte`, o token do A+/A−, então a diferença se mantém em todos os degraus. (Era `--fs-3xl`
-     fixo até a v1.11.22 — 1,15rem, MENOR que os 1,4rem da letra —, e `.82` na v1.12.3, que só
-     escalava o erro.) */
-  /* O TÍTULO É A LINHA DE CAPA (v1.11.22): a formatação que era da palavra "Início" é a do título
-     da música, e UMA LINHA DA LETRA separa o título do resto (v1.12.11; eram duas até a v1.12.10, e o
-     operador pediu *"apenas um espaço ao invés de dois"*) — o `gap` da caixa já põe uma estrofe
-     (`--lv-estrofe-gap`), e a margem completa o que falta para 1 × (corpo × 1,5). */
-  margin-bottom: max(0px, calc(var(--lv-fonte) * 1.5 - var(--lv-estrofe-gap)));
-}
-/* `.lv-cab--letra` é o título SEM linha de capa para ocupar: o mesmo desenho, e por isso o seletor
-   é DOBRADO — o `.lv-cab` base (corpo e peso do título da cifra) vem depois no arquivo e venceria. */
-.lv-cab.lv-cab--letra { font-weight: var(--fw-normal, 400); line-height: 1.5; }
+/* Corpo e capa da letra: shared/letra-reader.css. */
 .lv-aux {
   font-size: var(--fs-2xl); font-weight: var(--fw-forte); letter-spacing: .04em; text-transform: uppercase;
   color: var(--muted);
@@ -13443,6 +13424,17 @@ body.mode-simple .bottombar:has(.preview:fullscreen, .preview.pv-inteira) { disp
    documento, e é justamente esse acaso que já cobriu um popup por inteiro aqui
    (o toque parecia não fazer nada) — ver `#lyricsPopup` e `#songMenuPopup`. */
 #castPopup { z-index: 200; }
+.cast-letras { display: grid; gap: .6rem; }
+.cast-letras p { margin: 0; }
+.cast-letras .mirror-lead:empty { display: none; }
+#letrasLive { display: grid; justify-items: center; gap: .7rem; padding: .9rem; background: var(--surface); border-radius: var(--radius-card); }
+#letrasLive[hidden], #letrasViasGrupo[hidden] { display: none; }
+#letrasQr { width: min(100%, 220px); height: auto; aspect-ratio: 1; shape-rendering: crispEdges; }
+.qr-fundo { fill: var(--qr-fundo); }
+.qr-modulos { fill: var(--qr-modulos); }
+#letrasUrl { color: var(--accent); overflow-wrap: anywhere; }
+#letrasViasGrupo { display: grid; gap: .4rem; color: var(--muted); }
+#letrasVia { padding: .65rem; border: none; border-radius: var(--radius-btn); background: var(--surface); color: var(--text); font: inherit; }
 
 /* ---------- A folha de conexão: uma AÇÃO e um ESTADO ----------
    Espelhar é uma AÇÃO que sai do app; transmitir pelo site é um ESTADO que dura

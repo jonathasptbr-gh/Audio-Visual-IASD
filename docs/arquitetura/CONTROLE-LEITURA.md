@@ -9,6 +9,12 @@
 
 **Nesta parte:** [A FOLHA DE FERRAMENTAS](#a-folha-de-ferramentas-v1310) · [Leitura auxiliar (letra completa / capítulo inteiro)](#leitura-auxiliar-letra-completa--capítulo-inteiro)
 
+O desenho das linhas de letra mora hoje em `shared/letra-reader.js` e
+`shared/letra-reader.css`: o auxiliar continua sendo o leitor do Controle (com
+Bíblia, cifra e apresentações), e o compositor puro de título, capa, parágrafos
+e destaque também atende ao leitor público `letras/`. Ver
+[`../recursos/COMPARTILHAR-LETRA.md`](../recursos/COMPARTILHAR-LETRA.md).
+
 
 ### A FOLHA DE FERRAMENTAS (v1.3.10)
 
@@ -830,4 +836,3 @@ tempo): o que se divide é a apresentação do texto, não a unidade de projeç�
 dividir a unidade quebraria o realce da estrofe em cena e o ⏮/⏭. Vale para os
 dois lugares que desenham letra, porque os dois chamam a mesma função (o popup de
 leitura e o painel do modo simplificado).
-

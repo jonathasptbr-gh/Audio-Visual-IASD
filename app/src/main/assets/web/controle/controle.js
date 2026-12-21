@@ -498,7 +498,7 @@ let cronos = { ativo: '', itens: [{ id: '', nome: 'Cronograma', qtd: 0, usado: 0
 // instalando um APK —, e por isso o Registro os mostra à parte: "web v1.0.7 ·
 // shell v1.0.3" diz na hora que o OTA chegou e o APK não. Manter `WEB_VERSION` igual ao
 // `version` do version.json: é ele que dispara (ou não) a atualização.
-const WEB_VERSION = '1.15.8';
+const WEB_VERSION = '1.16.0';
 
 // O ESTADO DA ATUALIZAÇÃO NASCE AQUI, NO TOPO, e isso não é organização:
 // **estado lido por qualquer caminho de render nasce junto do resto do estado
@@ -712,6 +712,16 @@ const wallTileEl = document.getElementById('wallTile');
 // "Conectar uma tela": a linha em Configurações e a folha que ela abre.
 const castPopupEl = document.getElementById('castPopup');
 const castConnEl = document.getElementById('castConn');
+// Leitores têm estado próprio: não entram na eleição de telão nem no áudio.
+let letrasEstado = null, letrasOcupado = false, letrasSondando = false, letrasIndisponivel = false;
+let letrasErro = '', letrasFalhaPublicacao = '', letrasViaEscolhida = '';
+let letrasUltima = '', letrasRevisao = Date.now(), letrasEmVoo = false, letrasForcar = false;
+let letrasTimer = null, letrasUltimoEnvio = 0, letrasEsperaAte = 0;
+document.getElementById('letrasBtn').addEventListener('click', alternarLetras);
+document.getElementById('letrasVia').addEventListener('change', (e) => { letrasViaEscolhida = e.target.value; });
+document.getElementById('letrasCopiar').addEventListener('click', () => {
+  if (letrasEstado && letrasEstado.ativo) copiarTexto(letrasEstado.url, document.getElementById('letrasCopiar'));
+});
 const simpleConnEl = document.getElementById('simpleConn');
 const castCloseEl = document.getElementById('castClose');
 const castMirrorBtnEl = document.getElementById('castMirrorBtn');
@@ -4934,6 +4944,7 @@ function setPlaying(v) {
   renderFsCtl();   // e a coluna da tela cheia, pelo mesmo motivo
   renderSimple();   // o botão do modo simplificado espelha este
   pushNowPlaying();
+  letrasPublicarAtual();
 }
 
 // Reenvia a cena mesmo sem mudança de estado — usado quando há indício de que
@@ -16960,6 +16971,7 @@ function renderEixoDoPar() {
 }
 
 function renderSlideNav() {
+  letrasPublicarAtual();
   // Mesmo pulso da navegação de estrofe: a leitura auxiliar (popup da letra /
   // do capítulo) e a zona de letra do modo simplificado acompanham o que está
   // no ar sem um timer próprio.
@@ -20119,58 +20131,9 @@ function lvTituloDaLetra(item) {
 // `data-i`, o mesmo destaque, com a formatação de `.lv-row--cover`. Sem linha de capa o título entra
 // como um bloco a mais com o MESMO desenho (`.lv-cab--letra`), que não é posição nenhuma.
 function lvBuildSong(el, cur, titulo) {
-  const lyrics = lvItem().lyrics;
-  if (titulo && !lyrics.some((sl) => sl && sl.cover)) {
-    const cab = document.createElement('div');
-    cab.className = 'lv-cab lv-cab--letra';
-    cab.textContent = titulo;
-    el.appendChild(cab);
-  }
-  lyrics.forEach((slide, i) => {
-    // O slide de capa não tem letra (no telão é o título do hino). Aqui ele é
-    // o TÍTULO, e continua sendo uma posição real da música — é ele que fica
-    // destacado durante a introdução, e ocultá-lo faria o destaque sumir justo aí.
-    const row = document.createElement('div');
-    // `lv-row--letra` é o MODIFICADOR que faltava (v1.8.33), irmão de
-    // `--verse` e `--slide`: a letra era a única espécie de linha SEM nome
-    // próprio, e por isso o desenho dela morava na classe BASE — que as outras
-    // duas tinham de desfazer uma a uma. Com ele, o que é da letra (o texto
-    // centrado) e o que é do versículo (a barra na margem) ficam cada um na sua
-    // classe, e uma espécie nova não herda nenhum dos dois por engano.
-    row.className = 'lv-row lv-row--letra' + (slide.cover ? ' lv-row--cover' : '');
-    row.dataset.i = String(i);
-    if (slide.cover) {
-      row.textContent = titulo || '';
-    } else {
-      if (slide.auxText) {
-        const aux = document.createElement('div');
-        aux.className = 'lv-aux';
-        aux.textContent = slide.auxText;
-        row.appendChild(aux);
-      }
-      // A DIVISÃO DENTRO DO SLIDE. Um slide da API pode trazer mais de uma
-      // estrofe, separadas por uma LINHA EM BRANCO (`\n\n`, do
-      // `normalizeLyricText`) — e `white-space: pre-line` COLAPSA a sequência
-      // numa quebra simples, encostando as duas estrofes.
-      //
-      // Cada bloco vira um parágrafo próprio. A LINHA continua sendo UMA (o
-      // mesmo `data-i`, o mesmo destaque, a mesma posição no tempo): o que se
-      // divide é a apresentação do texto, não a unidade de projeção — dividir a
-      // unidade quebraria o realce da estrofe em cena e o ⏮/⏭.
-      String(slide.text || '')
-        .split(/\n[ \t]*\n+/)
-        .map((b) => b.trim())
-        .filter(Boolean)
-        .forEach((bloco) => {
-          const txt = document.createElement('div');
-          txt.className = 'lv-text';
-          txt.textContent = bloco;
-          row.appendChild(txt);
-        });
-    }
-    if (i === cur) row.classList.add('current');
-    el.appendChild(row);
-  });
+  AVLetraReader.desenhar(el, titulo, lvItem().lyrics.map((sl) => ({
+    rotulo: sl.auxText || '', texto: sl.text || '', capa: !!sl.cover,
+  })), cur);
 }
 
 // Desenha o capítulo em leitura dentro de `el`, destacando `cur`.
@@ -20293,10 +20256,7 @@ function lvBuildDeck(el, cur, urls) {
 
 // Move o destaque dentro de um container já desenhado (sem re-render).
 function lvMarkCurrent(el, idx) {
-  const prev = el.querySelector('.lv-row.current');
-  if (prev) prev.classList.remove('current');
-  const row = el.querySelector('.lv-row[data-i="' + idx + '"]');
-  if (row) row.classList.add('current');
+  AVLetraReader.marcar(el, idx);
 }
 
 // Chamado no mesmo pulso que a navegação de estrofe (renderSlideNav), que já
@@ -20410,10 +20370,7 @@ function lvScrollToCurrent(smooth) {
 
 function lvScroll(el, follow, smooth) {
   if (!follow) return;
-  const row = el.querySelector('.lv-row.current');
-  if (!row) return;
-  const top = row.offsetTop - (el.clientHeight - row.offsetHeight) / 2;
-  el.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+  AVLetraReader.acompanhar(el, smooth);
 }
 
 function resetAfterEnd() {
@@ -20647,6 +20604,7 @@ async function stopClear() {
   }
   await pararMidia('clear');
   clearManualText();
+  letrasPublicarAtual();
   // A cena de roteiro caiu junto (o `clearManualText` acima), e o realce dela
   // precisa cair com ela: ele vem do `cueNoArId`, que nenhuma re-renderização
   // da lista está agendada para reler. Sem isto, uma linha continuaria marcada
@@ -48518,6 +48476,139 @@ async function desligarEspelho() {
 // precisa ver, ligar e desligar. Botão para a primeira, interruptor para o
 // segundo.
 
+function letrasDisponivel() {
+  return !!(window.__NATIVE__ && window.AVNative
+    && ['letrasEstado', 'letrasLigar', 'letrasDesligar', 'letrasPublicar'].every((n) => typeof AVNative[n] === 'function')
+    && !letrasIndisponivel);
+}
+
+function letrasSnapshot() {
+  const avulsa = lyricProjecting() ? lyricSession : null;
+  const item = !avulsa && midiaNoAr ? currentItem : null;
+  const slides = avulsa ? avulsa.slides : item && item.lyrics;
+  if (!Array.isArray(slides) || !slides.length) return { titulo: '', estrofes: [], indice: -1, estado: 'aguardando' };
+  return {
+    titulo: String(avulsa ? avulsa.title : lvTituloDaLetra(item)),
+    estrofes: slides.map((s) => ({ rotulo: String(s && s.auxText || ''), texto: String(s && s.text || ''), capa: !!(s && s.cover) })),
+    indice: avulsa ? avulsa.idx : findSlideIndex(slides, authoritativeTime()),
+    estado: avulsa || playing ? 'ao-vivo' : 'pausado',
+  };
+}
+
+// Coalescido e serial: o relógio só muda o índice. Nenhuma promessa antiga publica por cima da nova.
+function letrasPublicarAtual(forcar) {
+  if (!letrasDisponivel() || !letrasEstado || !letrasEstado.ativo) return;
+  letrasForcar = letrasForcar || !!forcar;
+  if (letrasEmVoo || letrasTimer !== null) return;
+  if (!letrasForcar && Date.now() < letrasEsperaAte) return;
+  const falta = Math.max(0, 250 - (Date.now() - letrasUltimoEnvio));
+  letrasTimer = setTimeout(letrasEnviar, letrasForcar ? 0 : falta);
+}
+
+async function letrasEnviar() {
+  letrasTimer = null;
+  if (letrasEmVoo || !letrasEstado || !letrasEstado.ativo) return;
+  const forcar = letrasForcar; letrasForcar = false;
+  let s = letrasSnapshot();
+  const origem = JSON.stringify(s);
+  if (!forcar && origem === letrasUltima) return;
+  letrasEmVoo = true; letrasUltimoEnvio = Date.now();
+  try {
+    const cabe = s.titulo.length <= 512 && s.estrofes.length <= 200
+      && s.estrofes.every((e) => e.rotulo.length <= 80 && e.texto.length <= 8192)
+      && new TextEncoder().encode(origem).length < 128 * 1024 - 128;
+    const excesso = !cabe;
+    if (!cabe) s = { titulo: '', estrofes: [], indice: -1, estado: 'aguardando' };
+    let ok = await AVNative.letrasPublicar({ ...s, revisao: ++letrasRevisao });
+    let fallback = false;
+    if (!ok && s.estrofes.length) {
+      fallback = true;
+      ok = await AVNative.letrasPublicar({ titulo: '', estrofes: [], indice: -1, estado: 'aguardando', revisao: ++letrasRevisao });
+      letrasFalhaPublicacao = 'Não foi possível compartilhar esta letra. A leitura foi limpa.';
+    } else letrasFalhaPublicacao = excesso ? 'Letra acima do limite de compartilhamento. A leitura foi limpa.' : '';
+    // Sucesso com o conteúdo previsto deduplica; falha temporária tenta logo
+    // de novo sem conservar o texto anterior nos leitores.
+    if (ok) letrasUltima = fallback ? '' : origem;
+    else letrasFalhaPublicacao = 'Falha ao atualizar os leitores. Confira a conexão.';
+    letrasEsperaAte = ok && !fallback ? 0 : Date.now() + 2000;
+  } catch (_) {
+    letrasFalhaPublicacao = 'Falha ao atualizar os leitores. Confira a conexão.';
+    letrasEsperaAte = Date.now() + 2000;
+  } finally {
+    letrasEmVoo = false;
+    renderLetras();
+    letrasPublicarAtual();
+  }
+}
+
+async function lerLetras(forcar) {
+  if (!letrasDisponivel()) { renderLetras(); return; }
+  letrasForcar = letrasForcar || !!forcar;
+  if (letrasSondando || letrasOcupado) return;
+  letrasSondando = true;
+  try {
+    const e = await AVNative.letrasEstado();
+    if (!e || typeof e.ativo !== 'boolean') throw new Error('ponte antiga');
+    const ligou = e.ativo && (!letrasEstado || !letrasEstado.ativo);
+    letrasEstado = e;
+    if (ligou || forcar) letrasPublicarAtual(true);
+    letrasErro = e.erro || '';
+  } catch (_) {
+    letrasIndisponivel = true;
+    letrasErro = 'Atualize o aplicativo para compartilhar a letra.';
+  } finally { letrasSondando = false; renderLetras(); }
+}
+
+async function alternarLetras() {
+  if (letrasOcupado) return;
+  if (!letrasDisponivel()) { renderLetras(); return; }
+  letrasOcupado = true; letrasErro = ''; renderLetras();
+  try {
+    const desligar = !!(letrasEstado && letrasEstado.ativo);
+    const e = await (desligar ? AVNative.letrasDesligar() : AVNative.letrasLigar(letrasViaEscolhida));
+    letrasEstado = { ...e, vias: letrasEstado && letrasEstado.vias || [] };
+    letrasUltima = ''; letrasFalhaPublicacao = '';
+    letrasErro = e && e.erro || '';
+    if (e && e.ativo && !desligar) letrasPublicarAtual(true);
+  } catch (_) { letrasErro = 'Atualize o aplicativo para compartilhar a letra.'; }
+  finally { letrasOcupado = false; renderLetras(); lerLetras(); }
+}
+
+function renderLetras() {
+  const e = letrasEstado || {}, ativo = !!e.ativo;
+  const btn = document.getElementById('letrasBtn');
+  btn.disabled = letrasOcupado || !letrasDisponivel();
+  btn.classList.toggle('ligado', ativo); btn.setAttribute('aria-pressed', String(ativo));
+  document.getElementById('letrasLabel').textContent = letrasOcupado ? 'Aguarde…' : ativo ? 'Desligar compartilhamento' : 'Compartilhar letra';
+  document.getElementById('letrasMsg').textContent = !window.__NATIVE__ ? 'Disponível no aplicativo Android, na rede local.'
+    : !letrasDisponivel() ? 'Atualize o aplicativo para compartilhar a letra.' : letrasErro || letrasFalhaPublicacao;
+  const vias = Array.isArray(e.vias) ? e.vias : [];
+  const select = document.getElementById('letrasVia');
+  document.getElementById('letrasViasGrupo').hidden = ativo || vias.length < 2;
+  if (vias.length && !vias.some((r) => r.ip === letrasViaEscolhida)) letrasViaEscolhida = vias[0].ip;
+  const chave = JSON.stringify(vias);
+  if (select.dataset.chave !== chave) {
+    select.dataset.chave = chave; select.textContent = '';
+    vias.forEach((r) => {
+      const op = document.createElement('option'); op.value = r.ip;
+      op.textContent = (r.via === 'ponto-de-acesso' ? 'Ponto de acesso' : 'Wi-Fi') + ' · ' + r.ip;
+      select.appendChild(op);
+    });
+  }
+  select.value = letrasViaEscolhida;
+  document.getElementById('letrasLive').hidden = !ativo;
+  const link = document.getElementById('letrasUrl');
+  if (ativo && typeof e.url === 'string' && /^http:\/\/\d{1,3}(?:\.\d{1,3}){3}:8788\/letras\/$/.test(e.url)) {
+    link.textContent = e.url; link.href = e.url;
+    const qr = document.getElementById('letrasQr');
+    if (qr.dataset.url !== e.url) { AVQrLocal.desenhar(qr, e.url); qr.dataset.url = e.url; }
+  } else { link.textContent = ''; link.removeAttribute('href'); }
+  document.getElementById('letrasInstrucao').textContent = e.via === 'ponto-de-acesso'
+    ? 'No celular conectado ao ponto de acesso deste aparelho, abra o QR ou o link.'
+    : 'Na mesma Wi-Fi, abra o QR ou o link. Não precisa de internet.';
+  document.getElementById('letrasLeitores').textContent = (Number(e.leitores) || 0) + ' de 50 leitores conectados';
+}
+
 function abrirCast() {
   if (!castPopupEl) { if (window.__NATIVE__) AVNative.openCast(); else openWebDisplay(); return; }
   // O BLOCO PODE ESTAR NA OUTRA CASA: no Modo Fácil sem tela ele vive
@@ -48534,6 +48625,7 @@ function abrirCast() {
   // escolha só, que é a honesta.
   if (castNetBtnEl) castNetBtnEl.hidden = !espelhoDisponivel();
   renderCast();
+  lerLetras();
   // ABRIR A FOLHA NÃO LIGA NADA: o estado é visível parado, e quem o muda é o
   // operador. Conferir o endereço, o alvo de espelhamento ou quem está vendo
   // não pode SUBIR UM SERVIDOR na rede da igreja. A enquete de 2,5 s é da
@@ -48605,6 +48697,7 @@ function renderCastRedes(e, ligado) {
 
 function renderCast() {
   if (!castConnVisivel()) return;
+  renderLetras();
   const ligado = espelhoLigado();
   const e = mirrorEstado || {};
   const telas = Array.isArray(e.telas) ? e.telas : [];
@@ -49585,6 +49678,12 @@ document.addEventListener('visibilitychange', () => {
   // transmissão. Sem transmissão custa uma chamada de ponte com um JSON pequeno
   // e nada muda — os consumidores já leem `{ligado:false}` e `null` igual.
   lerEspelho();
+  // O servidor sobrevive ao WebView: publicar inclusive o vazio deste novo documento.
+  lerLetras(true);
+  setInterval(() => {
+    if ((letrasEstado && letrasEstado.ativo) || castConnVisivel()) lerLetras();
+  }, 2500);
+  setInterval(() => letrasPublicarAtual(), 250);
   // E O PACOTE PRONTO É SEMEADO PELO MESMO MOTIVO, na linha de baixo de
   // propósito: o irmão exato do `lerEspelho` acima.
   //

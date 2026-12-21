@@ -32,6 +32,7 @@ para uma pergunta sobre a Bíblia não custar a leitura do Controle inteiro.
 | Controle — sorteio | [`arquitetura/CONTROLE-SORTEIO.md`](arquitetura/CONTROLE-SORTEIO.md) | playlist automática: filtros, pool, fundo musical, lote, baralho |
 | Controle — YouTube | [`arquitetura/CONTROLE-YOUTUBE.md`](arquitetura/CONTROLE-YOUTUBE.md) | busca e download, o download como estado da tela, compartilhamento, `shouldInterceptRequest`, séries |
 | Controle — leitura | [`arquitetura/CONTROLE-LEITURA.md`](arquitetura/CONTROLE-LEITURA.md) | folha de ferramentas, leitura auxiliar (letra, Bíblia, cifra deitada) |
+| Compartilhar letra | [`recursos/COMPARTILHAR-LETRA.md`](recursos/COMPARTILHAR-LETRA.md) | leitor público local somente texto, QR, 50 conexões independentes dos telões |
 | Modelo de dados | [`arquitetura/MODELO-DE-DADOS.md`](arquitetura/MODELO-DE-DADOS.md) | `shared/db.js`: IDB, OPFS, BroadcastChannel, coletor de lixo |
 | Motor de renderização | [`arquitetura/MOTOR-STAGE.md`](arquitetura/MOTOR-STAGE.md) | `shared/stage.js`: cortina, fades, concorrência de load |
 | Camada de Texto | [`arquitetura/CAMADA-DE-TEXTO.md`](arquitetura/CAMADA-DE-TEXTO.md) | Bíblia, Mensagens, letra avulsa, cronômetro, sorteio, itinerário, letra sincronizada, IMAGEM sobre o áudio |
@@ -186,6 +187,9 @@ app/src/main/assets/web/
 ├── version.json                # identidade do bundle OTA (version + minShell)
 ├── shared/
 │   ├── tokens.css              # A PALETA — fonte única, carregada pelos DOIS apps
+│   ├── letra-reader.js          # renderer puro da letra, também usado pelo leitor da rede
+│   ├── letra-reader.css         # anatomia visual comum da letra
+│   ├── qr-local.js              # QR local de endereço IPv4, sem imagem nem serviço externo
 │   ├── native.js               # ponte AVNative (só existe no app; no-op no navegador)
 │   ├── db.js                   # Camada comum: IndexedDB + OPFS + BroadcastChannel (+ relay nativo)
 │   ├── stage.js                # Motor de renderização compartilhado
@@ -270,6 +274,10 @@ app/src/main/assets/web/
 │   │                           # `espelho/tela.css`; cores do `shared/tokens.css`
 │   └── passador.js             # o cliente: `POST /par`, SSE `/e`, o comando
 │                               # `passador-estado`, e as três ações do `POST /r`
+├── letras/                     # leitor público de letra na porta 8788, somente leitura
+│   ├── index.html              # título, letra, A+/A−, tema e acompanhar ao vivo
+│   ├── letras.css              # caixa móvel local, sem carregar o Controle
+│   └── letras.js               # SSE `/eventos`, snapshot completo, reconexão e scroll local
 └── display/
     ├── index.html              # UI do Display (SEM iframe: o embed do YouTube
     │                           # saiu na v5.212)

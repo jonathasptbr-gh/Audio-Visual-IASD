@@ -30,6 +30,7 @@ apagada da que a criou.
 
 ## Índice
 
+- **v1.16.0** — **Compartilhar letra** na rede local: QR/link, leitor no navegador só texto, até 50 conexões independentes dos telões; shell 92 (APK + web).
 - **v1.15.8** — o Importar vira POPUP central, com a mídia (miniatura, tipo, qualidade, duração, tamanho) e os destinos em grade; todo share recupera tipo/qualidade/miniatura e o card de Detalhes (só web).
 - **v1.15.7** — a mídia compartilhada vai SEM capa e, no destino, entra pela MESMA tela de importação de uma mídia comum (`info.midiaUnica`; sem criar/ativar cronograma) (só web).
 - **v1.15.6** — wallpaper padrão sem símbolo embutido, com logo avulso ao selecionar; editor e envio `.avpkg` individual nas opções de Cronograma/Favoritos; caixas dos botões e camadas da prévia estabilizadas durante recolher/expandir (só web).
@@ -832,6 +833,55 @@ apagada da que a criou.
 - **v5.156** — é METADE OTA e METADE APK, de novo.
 
 ---
+
+## v1.16.0 — Compartilhar letra na rede local
+
+**O PEDIDO** (operador, 21/12): uma opção em Conexões chamada
+**Compartilhar letra**, para oferecer só texto a quem está na rede local,
+abrindo no navegador com leitor de smartphone e capacidade para dezenas de
+conexões. Aprovadas as decisões: letra inteira com destaque e acompanhamento,
+rolagem manual interrompe o acompanhamento com botão para retomar; fonte e tema
+locais do visitante; músicas e letras avulsas projetadas, sem cifra, Bíblia ou
+avisos; pausa conserva, Parar/fim limpa, ocultar o telão não interfere;
+acesso direto por QR/link dentro da rede, sem senha e sem Internet; meta de 50
+leitores. A opção pela Internet foi descartada pelo operador.
+
+**APK + WEB (INCREMENTAL; `shellTag: v1.16.0`, `SHELL_VERSION` 92, piso 92).**
+O aparelho abre a porta 8788 com servidor separado do telão (porta 8787):
+`LetrasContrato.kt` (snapshot fechado e rotas exatas), `LetrasTransporte.kt`
+(HTTP/SSE puro, pool curto de 12 + fila 300, 50 fluxos SSE dedicados, um último
+snapshot coalescido, cliente lento fechado sem bloquear os outros) e
+`LetrasServidor.kt` (rede Wi-Fi/ponto de acesso, rebind na mesma via, wake lock
+próprio, ciclo de vida). A `NativeBridge` expõe `letrasLigar`,
+`letrasDesligar`, `letrasEstado` e `letrasPublicar`, com recusa sem host; o
+`SessionService` recebe uma terceira razão independente e cartão próprio quando
+não há cena nem transmissão. Os leitores não entram em `mirrorEstado.telas`,
+na eleição de saída de áudio ou nas regras que contam telões.
+
+**A base web** extrai o renderer de linhas de letra para
+`shared/letra-reader.js/.css`, preservando o auxiliar do Controle; a página
+`letras/` usa só tokens, esse renderer e seu próprio JS, sem Controle, banco,
+ponte ou mídia. O snapshot leva somente
+`{titulo, estrofes:[{rotulo,texto,capa}], indice, estado, revisao}`, produzido
+da cena/`lyricSession`, nunca do ensaio da Biblioteca. O Controle publica em
+rajadas coalescidas de no máximo ~4 Hz, republica o estado atual no boot do
+WebView, e substitui por vazio com aviso se a letra exceder os limites. O QR é
+local (`shared/qr-local.js`, versão 4-L, URL IPv4), sem serviço externo.
+
+**Provas locais:** `letras-servidor.test.mjs`, `letras-qr.test.mjs` (matrizes
+comparadas à libqrencode) e `letras-web.test.mjs` (Controle com ponte simulada
+e página com SSE real do arnês) passaram; os fontes Kotlin puros
+`LetrasContrato`/`LetrasTransporte`/`EspelhoHttp` compilaram com Kotlin 2.0.21 e
+os 9 JUnit puros passaram na JVM (inclusive 50 fluxos, 51º recusado, rajada de
+300 conexões iniciais, cliente lento e encerramento). Durante essa verificação
+foram corrigidos um argumento de `EspelhoHttp.chunk` e uma iteração concorrente
+no fechamento de sockets; o restante do shell é compilado pelo CI Android.
+
+**Não medido aqui:** os 50 leitores em Wi-Fi/hotspot físicos, o app minimizado
+por tempo prolongado, tela apagada, WebView/Android real e navegadores de
+celular variados. Só o Chromium e a JVM locais foram exercitados; a capacidade
+física segue pendente de conferência no aparelho, como declarado em
+`docs/RESIDUOS.md`.
 
 ## v1.15.8 — o Importar vira popup central, e o share recupera tipo, qualidade e miniatura
 

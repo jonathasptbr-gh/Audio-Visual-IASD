@@ -101,6 +101,7 @@
     if (!global.AVCapa) return false;
     if (!global.AVProgresso) return false;
     if (!global.AVTour) return false;
+    if (!global.AVLetraReader || !global.AVQrLocal) return false;
     if (typeof global.__avBack !== 'function') return false;
     // O `init()` terminou (item 5 acima). `__avSplash` nasce no `<head>` do
     // Controle, antes de qualquer script; ausente aqui é um bundle sem ele.
@@ -861,6 +862,14 @@
         // O "NÃO PERTURBE" (shell 83): `ligado` · `desligado` · `desconhecido`.
         naoPerturbe: (r && r.naoPerturbe) || 'desconhecido',
       })),
+
+    // Leitores LAN são só texto; nenhuma chamada passa pelo barramento do telão.
+    letrasLigar: (via) => call((id) => B.letrasLigar(id, String(via || '')), CALL_TIMEOUT_MS),
+    letrasDesligar: () => call((id) => B.letrasDesligar(id), CALL_TIMEOUT_MS),
+    letrasEstado: () => call((id) => B.letrasEstado(id), CALL_TIMEOUT_MS),
+    letrasPublicar: (snapshot) => call(
+      (id) => B.letrasPublicar(id, JSON.stringify(snapshot)), CALL_TIMEOUT_MS,
+    ).then((r) => r === true),
 
     // ---------- O TELÃO POR COMANDOS ----------
     //

@@ -322,6 +322,8 @@ jobs:
           node tools/ponte-guarda-host.test.mjs
           node tools/slot-do-download.test.mjs
           node tools/espelho-fronteira.test.mjs
+          node tools/letras-servidor.test.mjs
+          node tools/letras-qr.test.mjs
           node tools/servico-em-primeiro-plano.test.mjs
           node tools/ota-ativacao.test.mjs
 
@@ -801,6 +803,7 @@ jobs:
           rodar tools/busca-limpar.test.mjs
           rodar tools/servidor-indisponivel.test.mjs
           rodar tools/leitor-letra-topo.test.mjs
+          rodar tools/letras-web.test.mjs
           rodar tools/modo-simples-corpo.test.mjs
           rodar tools/modo-simples-busca.test.mjs
           rodar tools/modo-simples-teclas.test.mjs

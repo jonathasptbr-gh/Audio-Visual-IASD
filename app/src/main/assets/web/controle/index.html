@@ -26,6 +26,7 @@
        cores saíram de controle.css e não há de onde herdá-las. O precedente é
        o ../shared/material-symbols.css acima. -->
   <link rel="stylesheet" href="../shared/tokens.css">
+  <link rel="stylesheet" href="../shared/letra-reader.css">
   <link rel="stylesheet" href="controle.css">
   <!-- ===== A CORTINA DE ABERTURA (v1.7.0) =====
        Pedido do operador: *"o aplicativo não possui uma tela de carregamento ou
@@ -2076,7 +2077,7 @@
              NO PRÓPRIO HANDLER (só no app: quem abre o WhatsApp é a ponte), nunca no
              `renderVersionLabel`, que roda antes de o `const` do botão existir. -->
         <button id="versaoBtn" class="versao-txt" title="Ver o que mudou nas versões recentes" aria-label="Ver o que mudou nas versões recentes">
-          <span id="appVersion">v1.15.8</span>
+          <span id="appVersion">v1.16.0</span>
         </button>
         </span>
         <button id="contatoBtn" class="popup-acao popup-acao--rotulo" title="Pedir ajuda" aria-label="Pedir ajuda a quem mantém o app, pelo WhatsApp" hidden>
@@ -2832,7 +2833,7 @@
         <span class="popup-header-icon">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icoCast"/></svg>
         </span>
-        <span class="popup-title">Conectar uma tela</span>
+        <span class="popup-title">Conexões</span>
         <button id="castClose" class="popup-close" title="Fechar"><span class="msym" aria-hidden="true">&#xe14c;</span></button>
       </div>
       <!-- ESTE BLOCO TEM DUAS CASAS (v5.193). Ele é o conteúdo da folha aqui, e
@@ -2951,6 +2952,24 @@
           <svg class="cast-acao-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icoCelular"/></svg>
           <span class="cast-acao-txt"><b>Tocar neste celular</b></span>
         </button>
+
+        <section class="cast-letras" aria-label="Compartilhar letra">
+          <button type="button" id="letrasBtn" class="cast-acao" aria-pressed="false">
+            <svg class="cast-acao-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icoCompartilhar"/></svg>
+            <span class="cast-acao-txt"><b id="letrasLabel">Compartilhar letra</b></span>
+          </button>
+          <p id="letrasMsg" class="mirror-lead" role="status" aria-live="polite"></p>
+          <label id="letrasViasGrupo" hidden>Rede da letra <select id="letrasVia" aria-label="Rede para compartilhar a letra"></select></label>
+          <div id="letrasLive" hidden>
+            <p id="letrasInstrucao"></p>
+            <svg id="letrasQr" role="img" aria-label="QR para abrir a letra neste Wi-Fi"></svg>
+            <div class="cast-url-linha">
+              <a id="letrasUrl" class="cast-url" target="_blank" rel="noopener"></a>
+              <button type="button" id="letrasCopiar" class="log-copy" title="Copiar o link da letra" aria-label="Copiar o link da letra"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#icoCopiar"/></svg></button>
+            </div>
+            <p id="letrasLeitores"></p>
+          </div>
+        </section>
 
         <p class="mirror-lead" id="castMsg" role="status" aria-live="polite"></p>
 
@@ -3460,6 +3479,8 @@
   <script src="../shared/native.js"></script>
   <script src="../shared/db.js"></script>
   <script src="../shared/stage.js"></script>
+  <script src="../shared/letra-reader.js"></script>
+  <script src="../shared/qr-local.js"></script>
   <script src="louvorja.js"></script>
   <script src="bible.js"></script>
   <!-- ANTES do controle.js: `allCollections()` é alcançado durante a carga do

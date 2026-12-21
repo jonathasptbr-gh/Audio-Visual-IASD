@@ -1,0 +1,12 @@
+/* Anatomia compartilhada da letra. O hospedeiro escolhe fonte, caixa e tema. */
+.lv-row--letra { flex-shrink: 0; text-align: center; font-size: var(--lv-fonte); line-height: 1.5; color: var(--text); }
+.lv-row--letra .lv-text { white-space: pre-line; }
+.lv-row--letra .lv-text + .lv-text { margin-top: var(--lv-estrofe-gap); }
+.lv-row--cover, .lv-cab.lv-cab--letra {
+  color: var(--muted); font-size: calc(var(--lv-fonte) * 1.2); letter-spacing: .04em; text-transform: uppercase;
+  margin-bottom: max(0px, calc(var(--lv-fonte) * 1.5 - var(--lv-estrofe-gap)));
+}
+.lv-cab.lv-cab--letra { font-weight: var(--fw-normal, 400); line-height: 1.5; text-align: center; }
+.lv-row--letra .lv-aux { font-size: var(--fs-2xl, 1rem); font-weight: var(--fw-forte, 600); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.lv-row--letra.current { color: var(--accent); font-weight: var(--fw-medio, 500); }
+.lv-row--letra.current .lv-aux { color: var(--accent); }

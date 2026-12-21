@@ -81,6 +81,9 @@
    O QUE NÃO MUDA COM O TEMA
    ====================================================================== */
 :root {
+  /* QR é impressão de alto contraste e não muda com o tema. */
+  --qr-fundo: #f5f5f2;
+  --qr-modulos: #101820;
   /* ---------- O PALCO (projeção) ----------
      Não é UI: é o que a TV mostra. O preto aqui é preto de verdade (as barras
      do letterbox têm de sumir na moldura da TV) e o texto projetado é branco

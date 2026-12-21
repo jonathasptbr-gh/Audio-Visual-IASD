@@ -1,5 +1,15 @@
 [
   {
+    "versao": "1.16.0",
+    "itens": [
+      "Conexões ganhou Compartilhar letra: abra a letra no navegador pela rede local.",
+      "Use o QR Code ou o link com quem estiver no mesmo Wi-Fi ou ponto de acesso.",
+      "Quem entra acompanha a estrofe atual, ajusta o tamanho e a rolagem no próprio celular.",
+      "Até 50 leitores podem acompanhar; a transmissão e o som continuam independentes.",
+      "Este recurso usa só a rede local, sem internet, e requer instalar o APK novo."
+    ]
+  },
+  {
     "versao": "1.15.8",
     "itens": [
       "A tela de Importar virou um popup no centro, com a mídia em destaque.",

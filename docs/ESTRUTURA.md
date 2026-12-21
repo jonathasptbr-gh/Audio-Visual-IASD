@@ -19,6 +19,9 @@ app/src/main/
 │   ├── shared/wallpaper-padrao.svg  # o FUNDO padrão: cor e sombra, sem marca
 │   ├── shared/iasd-simbolo.svg  # o símbolo oficial IASD (camada de identificação)
 │   ├── shared/native.js         #   ponte AVNative + watchdog do OTA (NÃO existe no PWA)
+│   ├── shared/letra-reader.js   #   renderer puro da letra, Controle e leitor da rede
+│   ├── shared/letra-reader.css  #   anatomia visual comum da letra
+│   ├── shared/qr-local.js       #   QR local (versão 4-L, byte ASCII), sem rede
 │   ├── shared/db.js             #   + relay nativo no canal de comandos
 │   ├── shared/stage.js          #   motor de mídia (compartilhado Controle/Display)
 │   ├── vendor/                  #   ÚNICO código de terceiro do lado web:
@@ -144,7 +147,10 @@ app/src/main/
 │   │                            #   que não é um `Network` e não aparece no
 │   │                            #   ConnectivityManager
 │   ├── EspelhoCert.kt           # o .p12 do TLS opcional (sem UI desde a v5.196)
-│   └── EspelhoDiag.kt           # o DIÁRIO da transmissão — devolve JSON, não frase
+│   ├── EspelhoDiag.kt           # o DIÁRIO da transmissão — devolve JSON, não frase
+│   ├── LetrasContrato.kt        # protocolo textual puro e rotas exatas do leitor
+│   ├── LetrasTransporte.kt      # sockets/HTTP/SSE de 50 leitores, testável na JVM
+│   └── LetrasServidor.kt        # costura Android: rede local, ciclo de vida, wake lock
 ├── test/java/br/org/iasd/av/    # os JUnit — a lista e o que cada um trava: BUILD.md
 └── res/
     ├── drawable/                # ic_image{,_off} — a cortina, na notificação
@@ -214,6 +220,7 @@ docs/
 ├── recursos/                    # o DETALHE do que o núcleo resume (a faxina 2026-09-07)
 │   ├── CIFRA.md                 #   a aba de cifra: cadeia de busca, transposição, rolagem
 │   ├── PACOTE.md                #   o `.avpkg`: formato, folha de grupos, importação
+│   ├── COMPARTILHAR-LETRA.md    #   leitor público local, snapshot textual e limites
 │   └── SERIES.md                #   as sete armadilhas da nomenclatura, o Registro da regra
 ├── shell/                       # HUB do KOTLIN + um capítulo por subsistema
 │   ├── README.md                #   o mapa: qual capítulo abrir, e onde cada .kt mora
@@ -252,7 +259,7 @@ docs/
     └── REVISAO-2026-11-14.md    #   o dossiê da revisão das diretrizes (o Pacote 27 saiu dele)
 ```
 
-**33 arquivos Kotlin, uma dependência de terceiros no shell** — o resto é
+**36 arquivos Kotlin, uma dependência de terceiros no shell** — o resto é
 AndroidX oficial (`core-ktx`, `activity-ktx`, `webkit`). O que sustenta essa
 proporção Kotlin × JavaScript é a invariante 5; ela é o argumento contra
 Capacitor/Cordova, que arrastariam npm e um build system inteiro e ainda assim

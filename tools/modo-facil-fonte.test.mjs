@@ -166,6 +166,9 @@ try {
       const el = document.elementFromPoint(cx(e), cy(e));
       if (!el) return null;
       if (el === mais || el === menos || mais.contains(el) || menos.contains(el)) return 'lv-fonte-btn';
+      // A conexão pode ter um controle no centro da zona (o cartão cresceu com
+      // opções reais); ele ainda é a cortina de conexão, nunca o botão da letra.
+      if (el.closest('#castConn')) return 'castConn';
       return el.id || (typeof el.className === 'string' ? el.className : '') || el.tagName;
     };
     const csG = getComputedStyle(grupo);
@@ -363,7 +366,7 @@ try {
         // QUEM RECEBE O TOQUE é a cortina ou o cartão de conexão (içado sobre ela, e que numa tela
         // estreita cai no centro do botão — v1.11.21, com o card do nome abaixo da zona): o que a
         // asserção afirma é que NÃO é o botão.
-        checar(t.alvos[0] === 'simpleVeil' || t.alvos[0] === 'castConn',
+        checar(t.alvos[0] === 'simpleVeil' || t.alvos[0] === 'castConn' || t.alvos[0] === 'simpleConn',
           'e NO ESTADO PADRÃO (sem TV) os botões são INTOCÁVEIS: a cortina cobre a zona e só o cabeçalho é '
           + 'içado — é por isso que o hit-test acima roda DESTRAVADO [' + cfg + ']',
           { noCentroDoBotao: t.alvos[0] });

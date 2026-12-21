@@ -65,14 +65,15 @@ object SessionRemote {
  *    culto normal não havia nenhum, e o processo seguia candidato a ser morto
  *    sob pressão de memória, levando a `Presentation` junto.
  *
- * ## DUAS RAZÕES DE VIVER, e é isso que torna a fusão legítima
+ * ## RAZÕES INDEPENDENTES DE VIVER
  *
  * - **CENA** ([scene]): mídia carregada, letra, versículo, mensagem, cronômetro
  *   ou sorteio no ar. Nasce e morre com o lado web.
  * - **TRANSMISSÃO** ([transmissao]): o servidor das telas da rede no ar. Nasce e
  *   morre por ação do operador, e pode durar o culto inteiro.
+ * - **LETRAS** ([letras]): leitores públicos de texto, sem sessão de telão.
  *
- * Ele só para quando **as duas** caem. A transmissão já teve serviço próprio, e
+ * Ele só para quando **todas** caem. A transmissão já teve serviço próprio, e
  * o argumento da separação ("empilhar dono é o caminho para o cartão eterno")
  * estava certo sobre ciclo de vida e errado sobre o preço: a gaveta mostrava
  * DOIS cartões do mesmo app, e só um servia para alguma coisa. A disciplina
@@ -163,7 +164,7 @@ class SessionService : Service() {
         // `stopSelf(startId)` e não `stopSelf()`: se outro comando (uma cena
         // nova) já estiver na fila, ele tem `startId` maior e o pedido de
         // parada é ignorado, como manda o contrato do Service.
-        if (scene == null && transmissao == null) {
+        if (scene == null && transmissao == null && letras == null) {
             Log.i(TAG, "nada no ar antes de o serviço subir — parando")
             stopSelf(startId)
             return START_NOT_STICKY
@@ -215,12 +216,14 @@ class SessionService : Service() {
         // telas chegando de uma thread do servidor entre as duas ressuscitaria a
         // transmissão DEPOIS do aviso, e ninguém mais a desmontaria. O aviso em
         // si sai FORA do monitor — ele chama de volta o dono, pelo `onGone`.
-        val haviaTx = synchronized(trava) {
-            val havia = transmissao != null
+        val (haviaTx, haviaLetras) = synchronized(trava) {
+            val havia = Pair(transmissao != null, letras != null)
             transmissao = null
+            letras = null
             havia
         }
         if (haviaTx) EspelhoEnergia.aoMorrerOServico()
+        if (haviaLetras) aoMorrerLetras?.invoke()
         // O sistema remove a notificação de um serviço em primeiro plano ao
         // destruí-lo, mas [publish] também usa `notify` quando o serviço já
         // está publicado — e um `notify` não tem relação nenhuma com o ciclo
@@ -264,7 +267,7 @@ class SessionService : Service() {
         // janela; o caminho NORMAL de parada não ressuscita nada, porque [stop]
         // limpa `scene` antes de derrubar o serviço.
         if (!running) {
-            if (scene != null || transmissao != null) iniciar(applicationContext)
+            if (scene != null || transmissao != null || letras != null) iniciar(applicationContext)
             return
         }
         val s = scene ?: Scene()
@@ -399,7 +402,7 @@ class SessionService : Service() {
     private fun tiposAgora(): Int {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
         var t = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-        if (transmissao != null) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        if (transmissao != null || letras != null) t = t or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
         return t
     }
 
@@ -526,6 +529,20 @@ class SessionService : Service() {
 
         @Volatile
         private var transmissao: Transmissao? = null
+
+        /** Terceira razão independente; NÃO é transmissão nem altera a cena. */
+        @Volatile private var letras: String? = null
+        @Volatile var aoMorrerLetras: (() -> Unit)? = null
+
+        fun letrasLigadas(ctx: Context, url: String) {
+            synchronized(trava) { letras = url }
+            republicarOuIniciar(ctx)
+        }
+
+        fun letrasDesligadas(ctx: Context) {
+            synchronized(trava) { letras = null }
+            pararSeNadaVivo(ctx)
+        }
 
         @Volatile
         private var running = false
@@ -683,11 +700,11 @@ class SessionService : Service() {
         }
 
         /**
-         * A REGRA DE PARADA, num lugar só: o serviço morre quando as DUAS razões
+         * A REGRA DE PARADA, num lugar só: o serviço morre quando TODAS as razões
          * caem. Com uma delas viva, o cartão apenas troca de cara.
          */
         private fun pararSeNadaVivo(ctx: Context) {
-            if (scene != null || transmissao != null) {
+            if (scene != null || transmissao != null || letras != null) {
                 // Sobrou razão: o cartão só troca de cara. E se o serviço tiver
                 // morrido nesse meio-tempo, ele volta — a razão viva é a prova
                 // de que há o que proteger.
@@ -897,6 +914,13 @@ class SessionService : Service() {
             // precisam e quantas estão recebendo. Ver o KDoc da classe.
             val tx = transmissao
             if (scene == null && tx != null) return cartaoDaTransmissao(ctx, tx, abrir)
+            val letra = letras
+            if (scene == null && letra != null) return Notification.Builder(ctx, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_image)
+                .setContentTitle("Letra compartilhada na rede local")
+                .setContentText(letra).setContentIntent(abrir)
+                .setVisibility(Notification.VISIBILITY_PUBLIC).setOnlyAlertOnce(true)
+                .setShowWhen(false).setOngoing(true).setColor(corDoTema(ctx)).build()
 
             // ⏮/⏭ mudam de significado conforme o que está no ar. Na tela os dois
             // eixos têm botões próprios (mídia na linha de transporte, estrofe ao

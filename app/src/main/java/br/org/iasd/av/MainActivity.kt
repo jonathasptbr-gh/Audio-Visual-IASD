@@ -740,7 +740,8 @@ class MainActivity : ComponentActivity(), BridgeHost {
         // comando: o som está lá fora, e é o `snoopDisplayStatus` que contorna o
         // estrangulamento. SEM nenhuma delas, quem toca é o `<video>` da preview
         // — e aí este WebView É a projeção. Ver [setProjecaoLocal].
-        if (projecaoLocal) {
+        // Leitores de letra também dependem deste renderer, sem virar telão.
+        if (projecaoLocal || letrasSrv?.estado()?.optBoolean("ativo") == true) {
             try { web?.onResume(); web?.resumeTimers() } catch (e: Exception) {
                 Log.w(TAG, "o WebView do Controle não retomou no onStop", e)
             }
@@ -748,6 +749,11 @@ class MainActivity : ComponentActivity(), BridgeHost {
     }
 
     override fun onDestroy() {
+        SessionService.aoMorrerLetras = null
+        // O publicador pertence a este documento; nunca sobrevive sem seu dono.
+        letrasSrv?.desligar()
+        letrasSrv = null
+        SessionService.letrasDesligadas(this)
         // O hook sai antes de tudo: ele captura esta Activity, e uma chamada
         // depois daqui mexeria num campo de uma tela que não existe mais.
         SyncService.onGone = null
@@ -2508,7 +2514,7 @@ class MainActivity : ComponentActivity(), BridgeHost {
     }
 
     /**
-     * Escreve [projecaoLocal] nos DOIS lugares que reportam visibilidade ao
+     * Escreve a proteção de projeção/letras nos DOIS lugares de visibilidade.
      * motor — o WebView do Controle e o contêiner da tela cheia. Só na main
      * thread.
      *
@@ -2517,11 +2523,12 @@ class MainActivity : ComponentActivity(), BridgeHost {
      * proteção da tela cheia depender de haver um WebView vivo neste instante.
      */
     private fun aplicarProjecaoLocal() {
+        val visivel = projecaoLocal || letrasSrv?.estado()?.optBoolean("ativo") == true
         // Ver [KeepVisibleFrame]: em tela cheia quem fala com o motor é a View
         // do Chromium pendurada aqui, e não o WebView abaixo.
-        fullscreenContainer.manterVisivel = projecaoLocal
+        fullscreenContainer.manterVisivel = visivel
         val w = web ?: return
-        (w as? WebViewFactory.KeepVisibleWebView)?.manterVisivel = projecaoLocal
+        (w as? WebViewFactory.KeepVisibleWebView)?.manterVisivel = visivel
         // A PRIORIDADE tem um segundo dono, o TRABALHO EM SEGUNDO PLANO
         // (v1.12.31): um download do YouTube termina com a cópia do arquivo
         // para a biblioteca, e essa cópia roda NESTE renderer. MEDIDO num teste
@@ -2530,7 +2537,7 @@ class MainActivity : ComponentActivity(), BridgeHost {
         // com a projeção: mentir sobre ela faria a preview tocar no fundo (ver
         // `preverPodeMexer`) e apagaria a medida de "app no fundo" da
         // Verificação completa, que é o que confirma esta causa.
-        val prioritario = projecaoLocal || backgroundWork
+        val prioritario = visivel || backgroundWork
         try {
             w.setRendererPriorityPolicy(
                 if (prioritario) WebView.RENDERER_PRIORITY_IMPORTANT else WebView.RENDERER_PRIORITY_BOUND,
@@ -2539,7 +2546,7 @@ class MainActivity : ComponentActivity(), BridgeHost {
         } catch (e: Exception) {
             Log.w(TAG, "prioridade do renderer do Controle não mudou", e)
         }
-        if (projecaoLocal) {
+        if (visivel) {
             try { w.onResume(); w.resumeTimers() } catch (e: Exception) {
                 Log.w(TAG, "o WebView do Controle não retomou", e)
             }
@@ -2791,6 +2798,48 @@ class MainActivity : ComponentActivity(), BridgeHost {
         if (!texto.startsWith("https://") && !texto.startsWith("http://")) return null
         return JSONObject().put("texto", texto).put("carimbo", carimbo)
     }
+
+    // ---------- leitores públicos de letra, sem relação com os telões ----------
+    @Volatile private var letrasSrv: LetrasServidor? = null
+
+    override fun startLyrics(via: String, onResult: (JSONObject) -> Unit) {
+        runOnUiThread {
+            SessionService.aoMorrerLetras = { stopLyrics { } }
+            val srv = letrasSrv ?: LetrasServidor(applicationContext) {
+                runOnUiThread {
+                    val e = letrasSrv?.estado()
+                    if (e?.optBoolean("ativo") == true) SessionService.letrasLigadas(this, e.optString("url"))
+                    else SessionService.letrasDesligadas(this)
+                    aplicarProjecaoLocal()
+                }
+            }.also { letrasSrv = it }
+            val estado = srv.ligar(via)
+            if (estado.optBoolean("ativo")) SessionService.letrasLigadas(this, estado.optString("url"))
+            aplicarProjecaoLocal()
+            onResult(estado)
+        }
+    }
+
+    override fun stopLyrics(onResult: (JSONObject) -> Unit) {
+        runOnUiThread {
+            val e = letrasSrv?.desligar() ?: letrasInativas()
+            SessionService.letrasDesligadas(this)
+            aplicarProjecaoLocal()
+            onResult(e)
+        }
+    }
+
+    override fun lyricsState(onResult: (JSONObject) -> Unit) {
+        runOnUiThread {
+            val e = letrasSrv?.estado() ?: letrasInativas()
+            onResult(e.put("vias", LetrasServidor.vias(applicationContext)))
+        }
+    }
+
+    override fun publishLyrics(snapshot: String): Boolean = letrasSrv?.publicar(snapshot) == true
+
+    private fun letrasInativas() = JSONObject().put("ativo", false).put("url", "")
+        .put("via", "").put("leitores", 0)
 
     // ---------- transmissão para as telas da rede ----------
     //

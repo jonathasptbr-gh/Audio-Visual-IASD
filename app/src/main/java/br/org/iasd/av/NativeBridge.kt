@@ -278,6 +278,12 @@ interface BridgeHost {
      */
     fun startMirror(ip: String, onResult: (JSONObject) -> Unit)
 
+    /** Compartilhamento público de texto, independente das sessões de telão. */
+    fun startLyrics(via: String, onResult: (JSONObject) -> Unit)
+    fun stopLyrics(onResult: (JSONObject) -> Unit)
+    fun lyricsState(onResult: (JSONObject) -> Unit)
+    fun publishLyrics(snapshot: String): Boolean
+
     /**
      * DESLIGA o espelho. Síncrono e sem resposta: quem chama já sabe o que
      * pediu, e o desfecho aparece no [mirrorState] seguinte.
@@ -425,7 +431,7 @@ class NativeBridge(
          * A regra inteira está no `docs/shell/PONTE.md` (seção do
          * `SHELL_VERSION`); a tabela dos degraus, no `docs/HISTORICO.md`.
          */
-        const val SHELL_VERSION = 91
+        const val SHELL_VERSION = 92
 
         /**
          * O CONSUMIDOR DA LAN para o barramento (telão por comandos, E2 —
@@ -1307,6 +1313,35 @@ class NativeBridge(
         val h = host
         if (h == null) { resolve(callId, "null"); return }
         h.startMirror("") { estado -> resolve(callId, estado.toString()) }
+    }
+
+    /** API de texto público; só o Controle recebe um host capaz de publicá-lo. */
+    @JavascriptInterface
+    fun letrasLigar(callId: String, via: String) {
+        val h = host
+        if (h == null) { resolve(callId, "null"); return }
+        h.startLyrics(via) { estado -> resolve(callId, estado.toString()) }
+    }
+
+    @JavascriptInterface
+    fun letrasDesligar(callId: String) {
+        val h = host
+        if (h == null) { resolve(callId, "null"); return }
+        h.stopLyrics { estado -> resolve(callId, estado.toString()) }
+    }
+
+    @JavascriptInterface
+    fun letrasEstado(callId: String) {
+        val h = host
+        if (h == null) { resolve(callId, "null"); return }
+        h.lyricsState { estado -> resolve(callId, estado.toString()) }
+    }
+
+    @JavascriptInterface
+    fun letrasPublicar(callId: String, snapshot: String) {
+        val h = host
+        if (h == null) { resolve(callId, "false"); return }
+        resolve(callId, h.publishLyrics(snapshot).toString())
     }
 
     /**

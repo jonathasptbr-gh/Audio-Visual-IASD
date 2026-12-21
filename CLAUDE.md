@@ -57,6 +57,7 @@ no `docs/HISTORICO.md`.
 | telão nas telas da rede | [`TELAO-POR-COMANDOS`](docs/TELAO-POR-COMANDOS.md) | o contrato inteiro está no capítulo |
 | séries do YouTube | [`NUCLEO`](docs/NUCLEO-TECNICO.md#séries-do-youtube-os-álbuns-oficiais-da-biblioteca) · [`SERIES`](docs/recursos/SERIES.md) | **a playlist prova o pertencimento; o título é só rótulo** |
 | a aba de cifra | [`NUCLEO`](docs/NUCLEO-TECNICO.md#a-aba-de-cifra-acordes-ao-lado-da-letra) · [`CIFRA`](docs/recursos/CIFRA.md) | **sob demanda é o contrato**, não uma otimização |
+| compartilhar letra na rede | [`COMPARTILHAR-LETRA`](docs/recursos/COMPARTILHAR-LETRA.md) | **somente texto e somente LAN**; 50 é teto lógico, não capacidade física comprovada |
 | o pacote de transferência | [`NUCLEO`](docs/NUCLEO-TECNICO.md#o-pacote-de-transferência-o-acervo-num-arquivo) · [`PACOTE`](docs/recursos/PACOTE.md) | **importar só acrescenta**; é o `fim`, não o tamanho, que separa pacote inteiro de cortado |
 | a abertura por trás dos panos | [`NUCLEO`](docs/NUCLEO-TECNICO.md#a-abertura-por-trás-dos-panos) | todo oráculo que toca na tela espera a cortina **depois de CADA carga** |
 | a paleta | [`NUCLEO`](docs/NUCLEO-TECNICO.md#a-paleta) · [`DESIGN-SYSTEM`](docs/arquitetura/DESIGN-SYSTEM.md) | **cor nova entra em `tokens.css`**, nunca literal na folha; nunca branco pleno fora do palco |
