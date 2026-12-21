@@ -2,7 +2,7 @@
 .lv-row--letra { flex-shrink: 0; text-align: center; font-size: var(--lv-fonte); line-height: 1.5; color: var(--text); }
 .lv-row--letra .lv-text { white-space: pre-line; }
 .lv-row--letra .lv-text + .lv-text { margin-top: var(--lv-estrofe-gap); }
-.lv-row--cover, .lv-cab.lv-cab--letra {
+.lv-row--letra.lv-row--cover, .lv-cab.lv-cab--letra {
   color: var(--muted); font-size: calc(var(--lv-fonte) * 1.2); letter-spacing: .04em; text-transform: uppercase;
   margin-bottom: max(0px, calc(var(--lv-fonte) * 1.5 - var(--lv-estrofe-gap)));
 }
