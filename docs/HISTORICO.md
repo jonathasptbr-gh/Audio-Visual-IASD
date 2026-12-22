@@ -30,6 +30,7 @@ apagada da que a criou.
 
 ## Índice
 
+- **v1.16.4** — as peças de terceiro em dia: `NewPipeExtractor` v0.27.1, `pptx-renderer` 1.4.0, actions do GitHub e o lockfile no registro oficial; as barras dos gráficos do PowerPoint aparecem; e um aviso mensal de versão nova (APK + web).
 - **v1.16.3** — os leitores do **Compartilhar letra** devolvem a vaga (ronda de 5 s e `TCP_USER_TIMEOUT`), `minShell` volta a 83, tour e guia explicam a função, e as capturas do guia passam a sair do próprio app (APK + web).
 - **v1.16.2** — revisão do **Compartilhar letra**: a seção veste as peças e a animação da transmissão e vai para depois do endereço dela; `GET /` abria sem folha nem script; uma resposta nula da ponte travava o botão (só web).
 - **v1.16.1** — correção somente web: preserva o título da letra maior que o corpo no Modo Fácil após mover seu CSS para o módulo compartilhado (sem novo APK).
@@ -836,6 +837,45 @@ apagada da que a criou.
 - **v5.156** — é METADE OTA e METADE APK, de novo.
 
 ---
+
+## v1.16.4 — as peças de terceiro em dia, e quem avisa quando não estiverem
+
+**O PEDIDO** (operador, 22/12): *"conferir se o método de download do YouTube está
+atualizado… precisamos garantir e manter atualizadas"*, e depois *"pode preparar o
+pacote completo"*. **CORREÇÃO, APK + web, com `shellTag`.** A ponte não muda:
+`SHELL_VERSION` segue 92, `minShell` segue 83.
+
+| peça | de | para | o que se mediu |
+|---|---|---|---|
+| `NewPipeExtractor` | v0.26.4 | **v0.27.1** | não compilava como estava (`setFetchIosClient`, `Description.HTML`); com os dois consertos, APK e JUnit passam. Extração viva: 1080p listado, tudo do visionOS |
+| `pptx-renderer` | 1.2.4 | **1.4.0** | os oráculos do caminho passam nas duas; o arquivo foi de 1,5 a 2,4 MB, sob demanda. Entraram as licenças do que ele embute (uma MPL-2.0) |
+| actions do GitHub | Node 20 | os majors de hoje | só o CI prova. O `setup-gradle` vai com `cache-provider: basic`: o padrão da v6 é um cache de código fechado |
+| `package-lock.json` | `acorn` por um espelho (`npmmirror`) | registro oficial, 8.19.2 | o `integrity` da 8.19.0 era idêntico ao oficial |
+
+**Por que não a v0.27.2.** Ela é escrita em Kotlin 2.5.0, e o compilador 2.0.21 daqui
+recusa os metadados. De YouTube, só traz a contagem de visualizações dos Shorts.
+
+**O engano que o pin carregava.** O comentário dele dizia que nenhum nome removido na
+v0.27.0 era usado aqui e que *"ela compila"*. Dois eram, e não compilava: a revisão
+procurou nomes em vez de compilar. A regra ficou ao lado do pin e no `BUILD.md`
+("Manter em dia"). O `UA_VISIONOS`, que era uma cópia à mão do que a biblioteca
+anuncia, passou a ser pedido a ela.
+
+**O gráfico sem barras** (`graficoPintado`, `deck.js`). O `ready` do renderizador não
+cobre a biblioteca de gráficos dentro dele, que só pinta no quadro seguinte: a página
+saía com eixos e título e barra nenhuma, sem erro, nas duas versões. MEDIDO: 0 pixel de
+barra no `ready`, ~8.200 um quadro depois. O primeiro desenho tinha um prazo para o app
+minimizado, e saiu: sem quadros a própria biblioteca fica parada antes do `ready`, então
+o prazo só trocaria a pausa por um gráfico vazio. Oráculo com um `.pptx` de verdade e
+reversão medida.
+
+**O aviso mensal** (`dependencias.yml` + `tools/dependencias.mjs`): compara cada peça com
+a fonte e abre uma issue quando há novidade. Só avisa — não tem escrita no código. O que
+está atrasado POR DECISÃO (Kotlin, AGP, Gradle, AndroidX, Playwright) fica em
+`CONFERIDAS` e só volta a avisar quando sair algo mais novo que o já olhado.
+
+**Medido e deixado como está:** vídeo marcado "para crianças" não extrai, na versão velha
+e na nova; e o YouTube não manda mais o arquivo pronto de 360p, que era o piso.
 
 ## v1.16.3 — as pendências do Compartilhar letra e o guia com as telas de hoje
 

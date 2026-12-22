@@ -173,33 +173,20 @@ dependencies {
     // Extrair AQUI, no aparelho, sai do IP do chip do operador — é por isso que
     // o NewPipe funciona no celular enquanto os servidores públicos apanham.
     //
-    // O PIN É ESTA VERSÃO, E POR UM MOTIVO (v1.49). Da v0.26.1 até a v0.26.2 o
-    // YouTube passou a exigir SABR de quem pede sem PO Token, e o que sobrava
-    // era um progressivo de 360p — exatamente o que este aparelho mediu, e o
-    // que a issue NewPipe #13320 descreve palavra por palavra. A v0.26.3 trouxe
-    // o PR #1508 ("Workaround SABR enforcement by using another player
-    // client"): um cliente **visionOS**, buscado incondicionalmente e SEM token
-    // nenhum, que volta a listar as faixas adaptativas de verdade. Baixar daqui
-    // é o que destrava o 1080p; nada disso está na v0.26.1.
+    // O PIN É ESTA VERSÃO, E POR UM MOTIVO. Quem entrega as faixas de 1080p sem
+    // PO Token é o cliente **visionOS** (desde a v0.26.3); a v0.27.0 fez dele o
+    // único cliente e atualizou o que ele anuncia ao YouTube.
     //
-    // Ressalvas conhecidas do cliente novo: ele não extrai vídeo marcado como
-    // "made for kids" (ali o app cai no progressivo, como antes), e as faixas
-    // dele chegam MISTURADAS com as do cliente antigo na mesma lista — é por
-    // isso que a escolha em `YoutubeGrab.tentarJuntar` virou uma fila de
-    // candidatos em vez de "a de maior altura".
+    // **A v0.27.2 NÃO COMPILA com o Kotlin deste projeto**: ela passou a ser
+    // escrita em Kotlin 2.5.0, e o compilador 2.0.21 daqui recusa os metadados
+    // dela. Subir até lá é subir o Kotlin (e, com ele, o AGP e o Gradle) junto —
+    // e o que ela traz de YouTube é só a contagem de visualizações dos Shorts.
     //
-    // O PIN FOI CONFERIDO NA REVISÃO K6 (2026-11-08) E FICA. A v0.26.5 é só o
-    // conserto de live do media.ccc.de (nada de YouTube). A v0.27.0, de
-    // 2026-11-07, mexe no YouTube de verdade: sobe o alvo de Java de 11 para 17
-    // (o deste módulo já é 17) e REMOVE os clientes com poToken
-    // (`forceFetchIosClient`, `getAndroidUserAgent`, `getIosUserAgent`,
-    // `InnertubeClientRequestInfo.ofAndroidClient`…). Nenhum dos doze nomes
-    // removidos é usado aqui — conferido por varredura, zero —, então ela
-    // COMPILA. Mas o que este pin destrava é a EXTRAÇÃO medida no aparelho, e
-    // "compila" não é a pergunta: subir é um lote que exige baixar um vídeo de
-    // verdade e conferir a altura que chega, no mesmo dia em que se mexe. Até
-    // essa medida existir, o pin não se mexe por número de versão.
-    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.4")
+    // SUBIR ESTE PIN É COMPILAR, não varrer nomes: a revisão K6 leu a lista de
+    // métodos removidos na v0.27.0, não achou nenhum aqui e escreveu "ela
+    // compila" — não compilava (`setFetchIosClient` e `Description.HTML`). E é
+    // baixar um vídeo de verdade no aparelho, conferindo a altura que chega.
+    implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
     // O nanojson é a biblioteca de JSON do NewPipe, e a API PÚBLICA dele devolve
     // esses tipos: `YoutubeChannelHelper.getChannelResponse` →
     // `ChannelResponseData.jsonResponse`, `YoutubeParsingHelper.prepareDesktopJsonBuilder`

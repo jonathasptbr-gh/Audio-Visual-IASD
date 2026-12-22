@@ -139,13 +139,14 @@ esperar o operador pedir.**
   toda chave que carregue o número — o OTA ignora, em silêncio, um bundle cuja
   versão não seja MAIOR que a instalada.
 
-## Os três workflows e as entradas do disparo
+## Os quatro workflows e as entradas do disparo
 
 | workflow | gatilho | o que faz |
 |---|---|---|
 | `apk.yml` (*Build APK*) | push em `main`, tag `v*`, PR, `release`, disparo manual | `verificar` (o portão do CI) → `apk` (o APK; a Release, se `PUBLISH`) → `web-ota` (o canal) |
 | `pages.yml` | `workflow_run` do *Build APK*; push em `main` que toque `site/`; `release`; manual | a página do site, com a versão do canal OTA |
 | `dados.yml` | cron, de hora em hora (`17 * * * *`) | fotografa os contadores de download e grava na branch órfã `dados` — **nunca em `main`**: um push ali republicaria o bundle e zeraria o contador que ele mede (`docs/MEDICAO-DE-ALCANCE.md`) |
+| `dependencias.yml` (*Peças em dia*) | cron, todo dia 3 (`23 14 3 * *`); manual | compara cada peça de terceiro com a fonte dela (`tools/dependencias.mjs`) e, havendo versão nova, avisa numa ISSUE. **Só avisa**: não tem permissão de escrita no código |
 
 O disparo manual do *Build APK* tem quatro entradas:
 
@@ -727,6 +728,22 @@ Rodar local: `./gradlew assembleDebug` (exige Android SDK).
 
   Uma sexta exceção precisa da mesma justificativa: um problema que não se
   resolve de outro jeito, e a manutenção paga por quem publica a biblioteca.
+
+### Manter em dia
+
+`node tools/dependencias.mjs` diz o que está atrasado, e o `dependencias.yml` o
+roda todo mês. Subir uma peça é um lote; o que cada uma pede:
+
+| peça | a prova |
+|---|---|
+| `NewPipeExtractor` | o APK COMPILA e um vídeo baixa no aparelho, com a altura conferida |
+| `pptx-renderer` | `apresentacao.test.mjs`, que importa um `.pptx` de verdade; as licenças da pasta vêm junto |
+| actions do GitHub | só uma execução do workflow prova |
+| Kotlin, AGP, Gradle, AndroidX | sobem juntos, num lote só deles |
+| Playwright | a campanha de determinismo |
+
+Decidiu NÃO subir? A versão olhada e o motivo entram em `CONFERIDAS`, no
+`tools/dependencias.mjs`: sem isso o aviso repete todo mês e deixa de ser lido.
 
 ## Um `apk` reprovado não pula o `web-ota`
 

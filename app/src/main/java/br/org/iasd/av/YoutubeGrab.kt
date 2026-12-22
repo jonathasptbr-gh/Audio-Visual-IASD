@@ -29,7 +29,6 @@ import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.search.SearchInfo
 import org.schabi.newpipe.extractor.services.youtube.ItagItem
-import org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
 import org.schabi.newpipe.extractor.stream.AudioStream
 import org.schabi.newpipe.extractor.stream.Description
 import org.schabi.newpipe.extractor.stream.Stream
@@ -64,20 +63,23 @@ import java.net.URL
  * Um **MP4 de até 1080p**, montado das duas faixas que o YouTube guarda
  * separadas acima de 720p e juntadas pelo `MediaMuxer` (cópia de amostras, não
  * recodificação — ver [MuxMp4]). Falhando a montagem, o **progressivo** é o
- * piso: um arquivo pior é melhor que um vídeo que para no meio do culto.
+ * piso, **quando o YouTube o manda**: nos vídeos medidos em 2026-12-22 ele não
+ * veio em nenhum (v0.26.4 e v0.27.1), e ali montagem que falha é download que
+ * falha.
  *
  * ## Sem PO Token, e por que isso não custa mais o 1080p
  *
- * **Montar o token não é a saída**, e foi verificado: o `getWebClientPoToken()`
- * da biblioteca não tem uma única chamada em versão nenhuma, e o token que ela
- * de fato consome (o do cliente Android) exige o **DroidGuard** do Play
- * Services, atrelado à assinatura do app oficial.
+ * **Montar o token não é a saída**: a biblioteca não consome token nenhum desde
+ * a v0.27.0 (`setPoTokenProvider` virou um método vazio).
  *
- * Quem resolve é a biblioteca (≥ v0.26.3): o cliente **visionOS**, sem token,
- * volta a entregar as adaptativas — que é o motivo de esta dependência existir.
- * **O preço é que as listas vêm MISTURADAS**, faixas boas do visionOS ao lado
- * das envenenadas do cliente antigo: daí a escolha ser uma FILA de candidatos
- * ([tentarJuntar]), e não "a de maior altura".
+ * Quem resolve é a biblioteca: o cliente **visionOS**, sem token, entrega as
+ * adaptativas — que é o motivo de esta dependência existir. Desde a v0.27.0 ele
+ * é o ÚNICO; os clientes Android e iOS saíram de lá. A escolha continua sendo
+ * uma FILA de candidatos ([tentarJuntar]), e não "a de maior altura": o CDN pode
+ * recusar uma faixa e servir a seguinte, e um cliente novo pode voltar a entrar.
+ *
+ * O vídeo marcado como "para crianças" o visionOS não extrai, e não há segundo
+ * cliente: o download falha (medido nas duas versões).
  */
 object YoutubeGrab {
 
@@ -127,27 +129,17 @@ object YoutubeGrab {
     private const val TETO_AUDIO_SO = 3
 
     /**
-     * O UA do app do YouTube no Apple Vision Pro — o cliente que a biblioteca
-     * passou a buscar na v0.26.3 e que é quem entrega as faixas adaptativas sem
-     * PO Token (ver o cabeçalho).
-     *
-     * É o perfil MAIS importante da fila justamente porque é dele que vêm as
-     * URLs boas: [baixarTentando] lê o `c=` da própria URL e tenta primeiro o UA
+     * O UA do app do YouTube no Apple Vision Pro — o cliente que entrega as
+     * faixas adaptativas sem PO Token (ver o cabeçalho), e por isso o primeiro
+     * perfil da fila: [baixarTentando] lê o `c=` da própria URL e começa pelo UA
      * que combina com ela.
      *
-     * **Copiado caractere a caractere do que a biblioteca monta** (`v0.26.4`,
-     * `YoutubeParsingHelper` + `ClientsConstants`), incluindo a falta de espaço
-     * antes do parêntese e o país vazio no fim — o [IDIOMA] daqui é só a língua,
-     * então o `getCountryCode()` que fecha a string não tem o que escrever.
-     * Divergir num detalhe desses é pedir uma faixa anunciando um cliente que
-     * não existe, que é como se ganha um 403 de graça.
-     *
-     * As duas constantes envelhecem com o bump: ao trocar a versão do extrator,
-     * confira `ClientsConstants` e traga os números novos junto.
+     * **Pedido à biblioteca, nunca copiado**: quem emitiu a URL foi o UA que ELA
+     * monta, e uma cópia aqui envelhecia a cada bump — anunciar um cliente
+     * diferente do que pediu é como se ganha um 403. `lazy` porque o [IDIOMA] é
+     * declarado abaixo.
      */
-    private const val UA_VISIONOS =
-        "com.google.visionos.youtube/1.02(RealityDevice14,1; U; CPU visionOS 25_6_0 " +
-            "like Mac OS X; )"
+    private val UA_VISIONOS by lazy { YoutubeParsingHelper.getVisionOsUserAgent(IDIOMA) }
 
     private const val CONECTA_MS = 15_000
     private const val LE_MS = 30_000
@@ -166,8 +158,8 @@ object YoutubeGrab {
      *
      * **PASSAR ISTO AO `NewPipe.init` NÃO BASTA** (foi o que a v1.32 fez, e os
      * títulos continuaram em inglês): `StreamingService.getLocalization()`
-     * FILTRA o pedido pela lista de idiomas suportados, e a do YouTube na
-     * v0.26.4 tem um item só, `en-GB`. Qualquer outro cai no
+     * FILTRA o pedido pela lista de idiomas suportados, e a do YouTube
+     * (até a v0.27.1) tem um item só, `en-GB`. Qualquer outro cai no
      * `Localization.DEFAULT`, que É o en-GB — em silêncio. O país escapa do
      * filtro porque "BR" está na lista de países, então só metade do pedido
      * chegava.
@@ -217,8 +209,8 @@ object YoutubeGrab {
      * progressivo.
      *
      * **Com o visionOS (v1.49) ela ficou muito mais difícil de levantar, e
-     * tinha de ficar**: a lista é MISTA, uma faixa envenenada pode ter uma boa
-     * atrás na fila, e desligar o caminho pelo primeiro 403 jogaria fora o
+     * tinha de ficar**: uma faixa recusada pode ter uma boa atrás na fila, e
+     * desligar o caminho pelo primeiro 403 jogaria fora o
      * 1080p que o bump veio buscar. Só liga quando TODOS os candidatos tentados
      * morreram com 403, no mínimo dois — e o caminho do ÁUDIO alimenta a marca
      * com a mesma régua ([baixarAudio]).
@@ -336,7 +328,7 @@ object YoutubeGrab {
     }
 
     /**
-     * "· clientes VISIONOS 16, ANDROID 1" — de QUAL cliente veio cada faixa
+     * "· clientes VISIONOS 17" — de QUAL cliente veio cada faixa
      * listada.
      *
      * Nasceu na v1.49 e é a linha que responde à única pergunta que interessa
@@ -419,27 +411,6 @@ object YoutubeGrab {
         // mas "provavelmente" não é o que se quer de uma inicialização global.
         if (pronto) return
         NewPipe.init(NpDownloader, IDIOMA, PAIS)
-        // O CLIENTE iOS, DE VOLTA AO DESLIGADO (v1.49). Ligado à mão na v1.43
-        // como a única tentativa possível sem assinar o contrato de manutenção
-        // do BotGuard (sem ele o extrator caía no conjunto reduzido e o
-        // aparelho só via UM progressivo de 360p). Medido, o iOS não resolveu:
-        // as faixas dele vêm como manifestos HLS (a própria javadoc avisa), e
-        // manifesto não é URL de arquivo — o `isUrl` das escolhas o descarta.
-        //
-        // Agora ele ATRAPALHA: quem destrava o 1080p é o visionOS que a
-        // biblioteca busca sozinha desde a v0.26.3, e as listas chegam
-        // misturadas — cada faixa iOS a mais é um candidato envenenado que a
-        // fila de [tentarJuntar] pode gastar uma requisição tentando. Ele ainda
-        // custa uma requisição por extração e passou a ter token próprio.
-        //
-        // `false` EXPLÍCITO, e não a omissão: o valor é estático na biblioteca e
-        // sobrevive a reconfiguração — dizer o estado que se quer é o que torna
-        // esta decisão reversível numa linha.
-        try {
-            YoutubeStreamExtractor.setFetchIosClient(false)
-        } catch (e: Throwable) {
-            Log.w(TAG, "não deu para desligar o cliente iOS", e)
-        }
         pronto = true
     }
 
@@ -560,10 +531,8 @@ object YoutubeGrab {
             // registro, lá no lado web, não o contêiner do arquivo.
             val tentativas = mutableListOf<Alvo>()
             if (somenteAudio) {
-                // VÁRIOS CANDIDATOS, e não "o melhor m4a e mais um" (v1.49). A
-                // lista chega misturada — faixas do visionOS ao lado das do
-                // cliente antigo —, então a melhor por bitrate pode ser
-                // justamente uma que o CDN recusa. [candidatosAudio] já entrega
+                // VÁRIOS CANDIDATOS, e não "o melhor m4a e mais um" (v1.49): a
+                // melhor por bitrate pode ser justamente a que o CDN recusa. [candidatosAudio] já entrega
                 // na ordem certa: cliente que funciona primeiro, AAC antes de
                 // Opus (o WebView decodifica os dois, mas o AAC em qualquer
                 // aparelho), maior bitrate por último critério.
@@ -819,10 +788,8 @@ object YoutubeGrab {
      * ## Uma FILA de candidatos, e não "a melhor" (v1.49)
      *
      * Até a v1.48 escolhia UM par por contêiner (o vídeo de maior altura) e
-     * desistia se ele falhasse — o que valia enquanto todas as faixas vinham do
-     * mesmo cliente. Com o visionOS elas chegam MISTURADAS (as boas ao lado das
-     * do cliente antigo, que o CDN recusa com 403), e "a de maior altura" pode
-     * ser justamente uma envenenada.
+     * desistia se ele falhasse. Mas "a de maior altura" pode ser justamente a que
+     * o CDN recusa com 403, com uma boa logo atrás.
      *
      * ## O áudio primeiro, porque ele é a sonda barata
      *
@@ -1293,9 +1260,9 @@ object YoutubeGrab {
      * Os candidatos de VÍDEO-SÓ, já na ordem em que serão tentados.
      *
      * A ordem é **cliente primeiro, altura depois**. Parece invertido e não é —
-     * é a lição da v1.49: as duas listas trazem 1080p, mas só a do visionOS
-     * baixa, e ordenar por altura intercalaria as duas, gastando as tentativas
-     * em faixas que o CDN recusa. Empatados, mp4 vem antes de WebM, porque o
+     * é a lição da v1.49: havendo mais de um cliente na lista, só o visionOS
+     * baixa, e ordenar por altura gastaria as tentativas em faixas que o CDN
+     * recusa. Empatados, mp4 vem antes de WebM, porque o
      * WebView toca H.264 em qualquer aparelho.
      *
      * [piso] é a altura do progressivo que já temos de graça: igual ou abaixo
@@ -1397,9 +1364,9 @@ object YoutubeGrab {
     /**
      * Quem primeiro.
      *
-     * **VISIONOS** é o cliente que a biblioteca passou a buscar na v0.26.3 e o
-     * único cujas URLs adaptativas este aparelho conseguiu baixar; **ANDROID** é
-     * o do conjunto reduzido, que lista tudo e responde 403. Um cliente
+     * **VISIONOS** é o único cujas URLs adaptativas este aparelho conseguiu
+     * baixar, e o único que a biblioteca busca desde a v0.27.0; **ANDROID** era o
+     * do conjunto reduzido, que lista tudo e responde 403. Um cliente
      * desconhecido (ou uma URL sem carimbo) vai para o fim **sem ser
      * descartado**: ele pode ser o próximo que funciona, e a fila é barata.
      */
@@ -1878,7 +1845,7 @@ object YoutubeGrab {
     /**
      * A descrição de um vídeo, achatada em TEXTO — ver a nota de [detalhes].
      *
-     * `Description.HTML` passa pelo achatador da plataforma (entidades
+     * `Description.Type.HTML` passa pelo achatador da plataforma (entidades
      * decodificadas, `<br>` virando quebra de linha); `MARKDOWN` e
      * `PLAIN_TEXT` já são legíveis e passam inteiros. Um tipo que a biblioteca
      * venha a acrescentar cai no `else` e passa CRU: o pior caso é uma marca
@@ -1897,7 +1864,7 @@ object YoutubeGrab {
         // é `@Deprecated` desde a API 24 e o `minSdk` daqui é 26, então não há
         // ramo antigo a escrever — um `if` de versão aqui seria código que
         // nenhum aparelho alcança.
-        val plano = if (d.type == Description.HTML) {
+        val plano = if (d.type == Description.Type.HTML) {
             Html.fromHtml(cru, Html.FROM_HTML_MODE_COMPACT).toString()
         } else {
             cru
@@ -2048,10 +2015,9 @@ object YoutubeGrab {
      * Chrome de Android é o tipo de incoerência que o CDN responde com 403.
      *
      * O outro perfil continua atrás, como rede de segurança: no pior caso custa
-     * uma requisição perdida, e um 403 falha antes do primeiro byte. O perfil
-     * iOS SAIU da fila: com o cliente iOS desligado no extrator
-     * ([garantirInit]) nenhuma URL sai carimbada com ele, e mantê-lo fazia toda
-     * falha real pagar uma requisição extra com um UA que o CDN nunca pediu.
+     * uma requisição perdida, e um 403 falha antes do primeiro byte. Não há
+     * perfil iOS: a biblioteca não busca esse cliente, e nenhuma URL sai
+     * carimbada com ele.
      */
     private fun baixarTentando(
         url: String,

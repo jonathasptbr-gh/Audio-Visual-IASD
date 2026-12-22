@@ -115,7 +115,7 @@ jobs:
       # verificado é a base web de `main` — a mesma que o `web-ota` empacota.
       # `fetch-depth: 0` traz as TAGS: o gatilho da Release, na Sanidade, mede
       # o que mudou desde a última `v*`, e num clone raso não há régua.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ github.event_name == 'release' && 'main' || '' }}
@@ -315,6 +315,7 @@ jobs:
           node tools/funcao-sem-chamador.test.mjs
           node tools/responder-sem-frase.test.mjs
           node tools/docs-coerentes.test.mjs
+          node tools/dependencias.test.mjs
           node tools/stub-da-ponte.test.mjs
           node tools/watchdog-modulos.test.mjs
           node tools/miolo.test.mjs
@@ -497,7 +498,7 @@ jobs:
       - name: Cache do npm e do Chromium (restaurar)
         id: cache-pw
         continue-on-error: true
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.npm
@@ -544,7 +545,7 @@ jobs:
       - name: Cache do npm e do Chromium (gravar)
         if: always() && steps.chromium.outcome == 'success' && steps.cache-pw.outputs.cache-hit != 'true'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             ~/.npm
@@ -979,7 +980,7 @@ jobs:
       # No PUSH da tag o vazio é o certo, e não por descuido: ali o ref É o
       # commit de que o APK acabou de ser compilado, que é mais forte que `main`
       # (que pode ter andado entre o `git tag` e o `git push --tags`).
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'release' && 'main' || '' }}
 
@@ -1282,7 +1283,7 @@ jobs:
       # ÚLTIMO: uma publicação interrompida no meio deixa o estado anterior
       # íntegro, em vez de um sha órfão. O teste sai PRIMEIRO: se o público
       # falhar, quem testa já tem o lote.
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         if: env.HOLD != 'true' && env.PUB_TESTE == 'true'
         with:
           tag_name: web-teste
@@ -1298,7 +1299,7 @@ jobs:
             o aparelho com "Receber atualizações de teste" ligado
             (Configurações → Inicialização). Os APKs estão nas releases `v*`.
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         if: env.HOLD != 'true' && env.PUB_PUBLICO == 'true'
         with:
           tag_name: web-latest
@@ -1364,19 +1365,23 @@ jobs:
       # para main: binário publicado ≠ commit da tag.
       # Vazio = comportamento padrão da action (o próprio ref do evento), que é
       # o certo para push de tag, push de branch e PR.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ github.event.inputs.release_tag != '' && 'main' || '' }}
 
       # O runner ubuntu-latest já traz o Android SDK e o JDK — nenhuma
       # infraestrutura externa é necessária para gerar o APK.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          # O padrão da v6 é um cache de código FECHADO; o `basic` é o aberto,
+          # sobre o `actions/cache`.
+          cache-provider: basic
 
       - name: Permissão de execução do wrapper
         run: chmod +x ./gradlew
@@ -1536,7 +1541,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: audio-visual-iasd-apk
           path: dist/*.apk
@@ -1575,7 +1580,7 @@ jobs:
             echo "Tag $TAG não existe — nada a mover."
           fi
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         if: env.PUBLISH == 'true'
         with:
           tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}

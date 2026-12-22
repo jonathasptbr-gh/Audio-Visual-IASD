@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.16.4",
+    "itens": [
+      "O download do YouTube usa o método mais novo que existe para o app.",
+      "Os gráficos de barras do PowerPoint agora aparecem na apresentação importada.",
+      "O leitor de PowerPoint foi atualizado para a versão mais nova.",
+      "Esta versão tem aplicativo novo para instalar: aceite quando o app oferecer."
+    ]
+  },
+  {
     "versao": "1.16.3",
     "itens": [
       "No Compartilhar letra, o lugar de quem fecha a página volta a ficar livre em segundos.",

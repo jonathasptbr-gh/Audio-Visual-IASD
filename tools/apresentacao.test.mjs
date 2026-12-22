@@ -28,7 +28,11 @@
 //     a regra que impede a correção de (1) multiplicar por dez o que uma
 //     apresentação ocupa no aparelho;
 //  3. o PALCO não mexer no layout do documento — a regra que o relato do
-//     operador ("a tela piscou e ocultou o cronograma") cobra.
+//     operador ("a tela piscou e ocultou o cronograma") cobra;
+//  4. o GRÁFICO de um `.pptx` DE VERDADE (`fixtures/grafico.pptx`, gerado por nós:
+//     três barras verdes), pelo caminho inteiro e com a biblioteca do `vendor/`
+//     — as barras só são pintadas um quadro depois do `ready` dela. É também o
+//     que prova um bump daquela biblioteca.
 //
 //   node tools/apresentacao.test.mjs
 // ============================================================================
@@ -92,7 +96,8 @@ checar(AVDeck.textoDeSimbolo('Filipenses 4:4-9', null) === 'Filipenses 4:4-9',
 const MIME = { '.js': 'text/javascript', '.html': 'text/html' };
 const PAGINA = '<!doctype html><meta charset="utf-8"><title>oráculo</title>'
   + '<body style="margin:0"><div id="alvo"></div>'
-  + '<script src="deck.js"></script>';
+  + '<script src="pptxzip.js"></script><script src="deck.js"></script>';
+const GRAFICO = fs.readFileSync(path.join(AQUI, 'fixtures', 'grafico.pptx'));
 const servidor = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/controle/oraculo.html') {
@@ -100,6 +105,7 @@ const servidor = http.createServer((req, res) => {
     res.end(PAGINA);
     return;
   }
+  if (url.pathname === '/grafico.pptx') { res.end(GRAFICO); return; }
   const alvo = path.join(WEB, url.pathname);
   if (!alvo.startsWith(WEB)) { res.statusCode = 403; res.end(''); return; }
   fs.readFile(alvo, (e, b) => {
@@ -337,6 +343,27 @@ checar(medido.durante.temLayout === 1920,
   '  ↳ mas o conteúdo do palco TEM LAYOUT: sem ele não há o que rasterizar, e '
   + 'é por isso que a caixa é 0×0 com overflow:hidden e não `display: none`',
   medido.durante.temLayout);
+
+// ---- 4. o gráfico de um `.pptx` de verdade ----
+const grafico = await pg.evaluate(async () => {
+  const bytes = await (await fetch('/grafico.pptx')).blob();
+  const r = await AVDeck.paginasDoPptx(new File([bytes], 'grafico.pptx'));
+  if (!r) return { paginas: 0, verdes: 0 };
+  const bm = await createImageBitmap(r.pages[0]);
+  const cv = document.createElement('canvas');
+  cv.width = bm.width; cv.height = bm.height;
+  const c = cv.getContext('2d');
+  c.drawImage(bm, 0, 0);
+  const d = c.getImageData(0, 0, cv.width, cv.height).data;
+  let verdes = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i] < 40 && d[i + 1] > 170 && d[i + 2] < 40) verdes++;
+  }
+  return { paginas: r.pages.length, verdes: verdes / (cv.width * cv.height) };
+});
+checar(grafico.paginas === 1 && grafico.verdes > 0.05,
+  'O GRÁFICO DO POWERPOINT CHEGA COM AS BARRAS — fotografado no `ready` da '
+  + 'biblioteca ele leva os eixos e o título, e barra nenhuma', grafico);
 
 await navegador.close();
 servidor.close();

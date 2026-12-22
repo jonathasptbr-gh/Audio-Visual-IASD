@@ -45,6 +45,12 @@ medição em aparelho não é fino.**
 
 | quando · lote | onde | o que ficou | dono | por que não foi agora |
 |---|---|---|---|---|
+| 2026-12-22 · v1.16.4 | `NewPipeExtractor` v0.27.1 | a extração foi provada ao vivo e o APK compila, mas nenhum byte de vídeo foi baixado: a rede da sessão não alcança o `googlevideo` | medição | no aparelho: baixar um vídeo e conferir no Registro a altura e `clientes VISIONOS` |
+| 2026-12-22 · v1.16.4 | vídeo "made for kids" | não extrai, nem na v0.26.4 nem na v0.27.1 (o visionOS o recusa e não há segundo cliente); a mensagem de erro que o operador vê não foi conferida | medição | depende da biblioteca: testar de novo a cada bump, com o `it3OtbTxQk0` |
+| 2026-12-22 · v1.16.4 | actions nos majors novos, `dependencias.yml` | o YAML foi conferido e as entradas lidas em cada `action.yml`; a execução não | CI | só o runner prova: olhar o primeiro *Build APK*, a página e um disparo manual do *Peças em dia* |
+| 2026-12-22 · v1.16.4 | Kotlin, AGP, Gradle, AndroidX, Playwright | atrasados por decisão (os números em `CONFERIDAS`, `tools/dependencias.mjs`); é o que segura o extrator na v0.27.1 | higienização | lote próprio: sobem juntos, e o Playwright pede a campanha de determinismo |
+| 2026-12-22 · v1.16.4 | UA `Chrome/124` (`YoutubeGrab.UA`, `SlideDeck`) | número velho de navegador; hoje funciona, e ninguém mediu se um novo muda algo | medição | trocar sem medir é risco sem ganho conhecido |
+| 2026-12-22 · v1.16.4 | Cifra Club | não conferido: o site recusa a rede da sessão (403) | medição | conferir no aparelho abrindo a cifra de um hino |
 | 2026-12-22 · v1.16.3 | `LetrasServidor.limitarSilencio` | o prazo de quem some da rede só existe em Android 10+; no 8 e no 9 a vaga ainda espera o TCP desistir. Provado na JVM e no kernel Linux, não no aparelho | medição | conferir no aparelho: desligar o Wi-Fi de um leitor e ver a conta cair em menos de um minuto |
 | 2026-12-22 · v1.16.3 | guia do site (capítulo do app) | foram conferidos os trechos ao redor das capturas; os outros parágrafos não foram lidos contra o app | higienização | varredura própria: o capítulo tem mais de 300 linhas |
 | 2026-12-22 · v1.16.2 | seção Compartilhar letra | animação e encaixe vistos só no Chromium, nos dois temas, a 430×900 | medição | conferir no aparelho, com a transmissão ligada junto |

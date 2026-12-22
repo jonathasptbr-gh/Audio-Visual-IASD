@@ -26,6 +26,7 @@ app/src/main/
 │   ├── shared/stage.js          #   motor de mídia (compartilhado Controle/Display)
 │   ├── vendor/                  #   ÚNICO código de terceiro do lado web:
 │   │                            #   o renderizador de .pptx (ver o LEIA-ME de lá)
+│   │                            #   e as licenças dele e do que ele embute
 │   ├── espelho/tela.css         #   o CSS da ENTRADA da tela da rede
 │   │                            #   (era `<style>` em runtime, e a CSP das
 │   │                            #    telas da rede o bloqueava — v5.205. O
@@ -164,7 +165,8 @@ app/src/main/
 .github/workflows/
 ├── apk.yml                      # verificar → apk → web-ota: o CI inteiro (BUILD.md)
 ├── pages.yml                    # a página, por `workflow_run` — NUNCA `on: release`
-└── dados.yml                    # o cron que fotografa os contadores na branch `dados`
+├── dados.yml                    # o cron que fotografa os contadores na branch `dados`
+└── dependencias.yml             # o aviso mensal de peça com versão nova: só avisa
 
 capturas/                        # fotos do aparelho do operador (JPEG): referência, não bundle
 ├── LEIA-ME.md                   #   o que cada pasta é; quem gera `site/telas/` é o `tools/capturas-do-guia.mjs`
@@ -185,13 +187,14 @@ tools/                           # o arnês e os oráculos — a lista do CI sai
 ├── reverter.sh                  #   guardar/restaurar — a reversão por CÓPIA, nunca por git
 ├── previa-visual.mjs            #   a prévia visual: o laço de design (BUILD.md)
 ├── capturas-do-guia.mjs         #   refaz `site/telas/` e os números do guia a partir do app (BUILD.md)
+├── dependencias.mjs             #   as peças de terceiro × a última versão na fonte (BUILD.md)
 ├── miolo.mjs                    #   o mapa do `controle.js` (docs/arquitetura/MIOLO.md)
 ├── pares-de-comentario.mjs      #   a prova 2 da poda de comentário
 ├── revisao-cobertura.mjs        #   a cobertura dos marcos da revisão geral
 ├── junit-sem-rede.sh            #   os JUnit puros, sem Gradle e sem rede
 ├── sem-rede.mjs                 #   `semRedeExterna(ctx)`: terceiro fora do oráculo
 ├── medicao-desempenho.mjs       #   a medição X3 (só com `[medicao]` no commit)
-├── fixtures/                    #   o vídeo de 20 s que os oráculos de mídia usam; `guia/`: as miniaturas do acervo de exemplo
+├── fixtures/                    #   o vídeo de 20 s que os oráculos de mídia usam; `grafico.pptx`: um slide com gráfico; `guia/`: as miniaturas do acervo de exemplo
 └── *.test.mjs · smoke.mjs · display-smoke.mjs   # os oráculos (ORACULOS.md)
 
 docs/

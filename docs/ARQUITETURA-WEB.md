@@ -293,7 +293,7 @@ por OTA (ver "Build, distribuição e instalação", no fim, e o `BUILD.md`).
 
 `vendor/` é a única pasta aqui que não é código do projeto, e **nada fora do
 caminho do `.pptx` a carrega**: ela entra por `import()` dinâmico, na hora em
-que alguém importa uma apresentação. Um arquivo buildado de 1,5 MB no boot
+que alguém importa uma apresentação. Um arquivo buildado de 2,4 MB no boot
 custaria isso a todo culto, e a todo aparelho, para um recurso que a maioria
 dos cultos não usa.
 

@@ -1,0 +1,61 @@
+name: Peças em dia
+
+# O AVISO MENSAL: as peças de terceiro têm versão nova?
+#
+# Ele LÊ e AVISA, e mais nada: `contents: read` é o que impede este workflow de
+# tocar no código ou no canal, e quem compara é o `tools/dependencias.mjs` (a
+# regra, e o que fica "esperando de propósito", moram lá).
+#
+# O aviso é UMA issue, reconhecida pelo título: havendo novidade, ela nasce ou
+# ganha um comentário; sem novidade nenhuma, a que estiver aberta é fechada. É o
+# GitHub que manda o e-mail ao dono do repositório.
+on:
+  schedule:
+    # Dia 3, fora do minuto cheio (a fila de cron do GitHub atrasa neles).
+    - cron: '23 14 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: dependencias
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Comparar com as fontes
+        id: comparar
+        run: |
+          set +e
+          node tools/dependencias.mjs > relatorio.md
+          codigo=$?
+          cat relatorio.md | tee -a "$GITHUB_STEP_SUMMARY"
+          # 0 = nada novo · 3 = novidade · 1 = uma fonte não respondeu. Qualquer
+          # outro número, ou relatório vazio, é o próprio script quebrado.
+          [ -s relatorio.md ] || { echo "::error::sem relatório"; exit 1; }
+          case $codigo in 0|1|3) ;; *) exit "$codigo" ;; esac
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+
+      - name: Avisar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CODIGO: ${{ steps.comparar.outputs.codigo }}
+        run: |
+          titulo='Peças do app com versão nova'
+          aberta=$(gh issue list --state open --limit 200 --json number,title,author \
+            --jq "[.[] | select(.title == \"$titulo\" and .author.is_bot)][0].number // empty")
+          if [ "$CODIGO" = 0 ]; then
+            [ -z "$aberta" ] || gh issue close "$aberta" --comment 'Tudo em dia.'
+          elif [ -n "$aberta" ]; then
+            gh issue comment "$aberta" --body-file relatorio.md
+          else
+            gh issue create --title "$titulo" --body-file relatorio.md
+          fi

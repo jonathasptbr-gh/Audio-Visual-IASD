@@ -558,27 +558,28 @@ O YouTube protege as faixas ADAPTATIVAS (tudo acima de 720p e todo áudio
 separado) com **SABR enforcement**: sem PO Token o CDN responde **403** a todas,
 com qualquer par de contêiner, qualquer perfil de UA e com `Range`. Quem abriu
 esse portão foi a própria biblioteca, na v0.26.3, com um cliente **visionOS**
-buscado incondicionalmente e sem token nenhum — o conserto foi **uma linha de
-`build.gradle.kts`**. A lição fica: **antes de reescrever extração à mão, olhar o
-CHANGELOG da dependência.**
+buscado sem token nenhum — o conserto foi **uma linha de `build.gradle.kts`**. A
+lição fica: **antes de reescrever extração à mão, olhar o CHANGELOG da
+dependência.**
 
-**O PO Token via WebView não é a saída, e isso foi verificado:**
-`PoTokenProvider.getWebClientPoToken()` não tem UMA ÚNICA chamada em nenhuma
-versão do extrator (v0.26.0 → v0.26.4 e `dev`) — o cliente web só serve para
-metadados, e o `onFetchPage` consome apenas os tokens **ANDROID** e **iOS**. O
-token do cliente Android exige o **DroidGuard** do Play Services, atrelado à
-assinatura do app oficial. Um WebView rodando BotGuard aqui alimentaria um campo
-que ninguém lê.
+**Desde a v0.27.0 o visionOS é o ÚNICO cliente** (Android e iOS saíram de lá), e
+a biblioteca não consome PO Token de ninguém: `setPoTokenProvider` é um método
+vazio, então um WebView rodando BotGuard aqui alimentaria um campo que ninguém
+lê. O preço, medido em 2026-12-22: **o progressivo não vem mais** em nenhum dos
+vídeos testados, e um vídeo "made for kids", que o visionOS não extrai, falha
+inteiro — nas duas versões (v0.26.4 e v0.27.1).
 
-**O bump sozinho não bastaria**, e é por isso que a escolha é uma FILA: depois
-dele o `StreamInfo` traz uma MISTURA — faixas do visionOS (que baixam) ao lado
-das do cliente antigo (que respondem 403) —, e pegar "a de maior altura por
-contêiner" pode pegar justamente a envenenada. As regras de `tentarJuntar`:
+**SUBIR O PIN É COMPILAR E BAIXAR UM VÍDEO**, nunca ler uma lista de nomes: a
+v0.27.0 tirou dois símbolos usados aqui, e uma revisão que só procurou nomes
+escreveu que compilava. O teto de hoje é a v0.27.1 — a v0.27.2 exige o Kotlin 2.5
+(o porquê está ao lado do pin, em `app/build.gradle.kts`).
 
-- **Cliente primeiro, altura depois.** Parece invertido e não é: as duas listas
-  trazem 1080p e só a do visionOS baixa; ordenar por altura intercalaria as duas
-  e gastaria as tentativas no lado que o CDN recusa. Empatados, mp4 antes de
-  WebM — o WebView toca H.264 em qualquer aparelho.
+A escolha é uma FILA, e não "a de maior altura por contêiner": o CDN pode recusar
+uma faixa e servir a seguinte. As regras de `tentarJuntar`:
+
+- **Cliente primeiro, altura depois.** Parece invertido e não é: havendo mais de
+  um cliente na lista, só o visionOS baixa, e ordenar por altura gastaria as
+  tentativas no lado que o CDN recusa. Empatados, mp4 antes de WebM — o WebView toca H.264 em qualquer aparelho.
 - **O áudio é a sonda barata, e vem primeiro** (alguns MB contra centenas). O
   arquivo baixado fica guardado POR CONTÊINER, então um segundo candidato de
   vídeo mp4 reaproveita o m4a que já veio.
@@ -588,19 +589,14 @@ contêiner" pode pegar justamente a envenenada. As regras de `tentarJuntar`:
   operador, possivelmente minutos antes do culto.
 - **O UA acompanha a URL:** `baixarTentando` lê o `c=` da própria URL e tenta
   primeiro o perfil que combina com ela. São **DOIS**: visionOS
-  (`UA_VISIONOS`) ou Chrome/Android (`UA`) — o perfil iOS saiu junto com o
-  `setFetchIosClient(false)`. A
-  constante `UA_VISIONOS` é copiada caractere a caractere do que a biblioteca
-  monta — **ao trocar a versão do extrator, conferir `ClientsConstants` e trazer
-  os números novos junto**.
+  (`UA_VISIONOS`) ou Chrome/Android (`UA`). O `UA_VISIONOS` é **pedido à
+  biblioteca** (`getVisionOsUserAgent`), e por isso anda sozinho com o pin.
 - **`adaptativoBloqueado` exige UNANIMIDADE** (todos os candidatos tentados, no
   mínimo dois, mortos com 403). Desligar o caminho adaptativo no primeiro 403
-  seria o autogol: com o pool misturado, um 403 isolado é o comportamento NORMAL
-  de uma faixa envenenada com uma boa logo atrás. Não é persistido de propósito —
+  seria o autogol: um 403 isolado pode ser uma faixa recusada com uma boa logo
+  atrás. Não é persistido de propósito —
   um estado em disco transformaria a recusa de um dia numa desistência
   permanente.
-- **O cliente iOS fica DESLIGADO:** as faixas dele vêm como manifestos HLS, que o
-  `isUrl` descarta, e cada faixa a mais é um candidato que a fila pode gastar.
 - **O "só áudio" segue a mesma fila**, três candidatos na ordem de cliente, com o
   progressivo no fim.
 
@@ -617,9 +613,9 @@ comprimidas, não recodificação: sem perda e sem espera. Três guardas:
   proporção real): duas barras que voltam ao zero são indistinguíveis de
   travamento.
 
-O progressivo segue como **piso**: falhando tudo, o app entrega o arquivo de 360p
-em vez de nada (um caso conhecido é o vídeo marcado como "made for kids", que o
-visionOS não extrai).
+O progressivo é o **piso** QUANDO VEM: falhando tudo, o app entrega o arquivo de
+360p em vez de nada. Sem ele na lista — o normal desde o cliente único —, a
+montagem que falha é o download que falha.
 
 ###### O diagnóstico da extração, no rodapé de Configurações
 
@@ -631,7 +627,7 @@ primeira extração.
 
 ```
 áudio 5 [m4a 2, webm 3] · vídeo-só 12 [mp4 6 (1080p), webm 6 (1080p)]
-  · prog 1 [mp4 1 (360p)] · clientes VISIONOS 17, ANDROID 1
+  · prog 0 · clientes VISIONOS 17
   → juntou 1080p (mp4, 137@VISIONOS/V)
 ```
 

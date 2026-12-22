@@ -27,7 +27,7 @@ que um de apresentação, porque para o app não há diferença entre os dois.
   plataforma quem desenhe OOXML. O renderizador é a única dependência do lado
   web (`assets/web/vendor/pptx-renderer.js`, Apache-2.0 — o levantamento que
   justifica a exceção está no `LEIA-ME.md` daquela pasta), e ele entra por
-  `import()` **dinâmico**: é 1,5 MB que só interessa a quem importar um `.pptx`,
+  `import()` **dinâmico**: é 2,4 MB que só interessa a quem importar um `.pptx`,
   e carregá-lo no boot custaria isso a todo culto.
 - **`.ppt` (anterior a 2007) e `.odp` ficam de fora**, no `accept` do seletor e
   nos `intent-filter`: ninguém sabe desenhá-los, e aceitar para depois falhar é

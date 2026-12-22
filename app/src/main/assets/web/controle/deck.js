@@ -26,7 +26,8 @@
 //     páginas saíam brancas, com o texto solto no meio, e o defeito não emite
 //     erro em lugar nenhum.
 //  2. **Os pixels de um `<canvas>`** (`trocarCanvas`). `cloneNode` copia o
-//     elemento e não o bitmap — um GRÁFICO do PowerPoint sairia em branco.
+//     elemento e não o bitmap — um GRÁFICO do PowerPoint sairia em branco. E o
+//     bitmap só existe um quadro depois do `ready` (`graficoPintado`).
 //  3. **O `<video>` de um slide** (`separarVideos`, sobre o `pptxzip.js`). O
 //     renderizador o desenha como `<video preload="none">` sobre fundo PRETO, e
 //     o `embutirRecursos` abaixo não o alcança — a página sairia com um
@@ -343,6 +344,24 @@
     }
   }
 
+  /**
+   * Espera o GRÁFICO ser pintado, quando a página tem um.
+   *
+   * O `ready` do renderizador cobre o que ele monta; quem pinta as barras é a
+   * biblioteca de gráficos dentro dele, e ela só o faz no quadro SEGUINTE. A
+   * foto tirada no `ready` leva os eixos e o título sem uma barra sequer, sem
+   * erro nenhum (medido na 1.2.4 e na 1.4.0). O nosso quadro é pedido depois do
+   * dela, então chega depois; o segundo é folga.
+   *
+   * Sem prazo, de propósito: com o app minimizado não há quadro, e a biblioteca
+   * também espera por ele antes do `ready`. A importação fica parada e segue
+   * quando o app volta; um prazo aqui só trocaria a pausa por um gráfico vazio.
+   */
+  function graficoPintado(el) {
+    if (!el.querySelector('canvas')) return Promise.resolve();
+    return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  }
+
   // ==========================================================================
   // DOM → IMAGEM
   // ==========================================================================
@@ -515,7 +534,7 @@
    * `null` quando não saiu página nenhuma. `onProgresso(feitas, total)` é
    * chamado a cada página.
    *
-   * A biblioteca entra por `import()` DINÂMICO: é 1,5 MB que só interessa a
+   * A biblioteca entra por `import()` DINÂMICO: é 2,4 MB que só interessa a
    * quem importar um `.pptx`, e carregá-la no boot custaria isso a todo culto.
    *
    * ===== `cancelado()` — A DESISTÊNCIA, POR PÁGINA (v1.7.4) =====
@@ -582,6 +601,7 @@
           // relógio não sabe quando elas terminam. Uma que falhe não derruba a
           // página — o slide sai sem aquele pedaço, e é isso que o `catch` diz.
           if (mao.ready) { try { await mao.ready; } catch (_) {} }
+          await graficoPintado(cela);
           const feita = await elementoParaImagem(cela, w, h, cache);
           if (!feita || !feita.blob || !feita.blob.size) return null;
           pages.push(feita.blob);

@@ -1,6 +1,6 @@
 # `vendor/` — código de terceiro, copiado aqui de propósito
 
-## `pptx-renderer.js` — `@aiden0z/pptx-renderer` 1.2.4 (Apache-2.0)
+## `pptx-renderer.js` — `@aiden0z/pptx-renderer` 1.4.0 (Apache-2.0)
 
 Renderiza um `.pptx` (Office Open XML) como DOM, no próprio navegador. O app o
 usa **só na importação**, para transformar cada slide numa IMAGEM — daí para a
@@ -25,9 +25,15 @@ publica **452 casos de regressão visual** comparados com a saída do PowerPoint
 A conta da manutenção é de quem a publica, que é o critério do projeto para uma
 exceção (ver "Regras de desenvolvimento" no CLAUDE.md).
 
-**Carregada sob demanda** (`import()` dinâmico), nunca no boot: são 1,5 MB que
+**Carregada sob demanda** (`import()` dinâmico), nunca no boot: são 2,4 MB que
 só interessam a quem importar um `.pptx`.
 
+**O que vem embutido nela** está em `THIRD_PARTY_NOTICES-pptx-renderer.txt`, com as licenças em
+`licenses/` (o `mtx-decompressor` é MPL-2.0). Os três arquivos
+são da biblioteca, copiados sem mudança: ao atualizar, traga-os junto.
+
 Atualizar: baixe o `dist/aiden0z-pptx-renderer.browser.es.js` da versão nova no
-npm, substitua este arquivo e rode a conversão de um `.pptx` de teste antes de
-publicar. O arquivo é **buildado**, não editável — nunca corrija nada aqui.
+npm, substitua este arquivo, corrija o número no título acima (é o que o
+`tools/dependencias.mjs` lê) e rode `node tools/apresentacao.test.mjs`, que
+importa um `.pptx` de verdade. O arquivo é **buildado**, não editável — nunca
+corrija nada aqui.

@@ -338,8 +338,8 @@ ao lado web uma **URL servível** (`/saf/<token>`) — daí para a frente o cami
 - **MP4 de até 1080p** (v1.44 para o remux, v1.49 para ele passar a funcionar de
   verdade). O YouTube reserva as resoluções altas para faixas separadas de vídeo
   e áudio; juntá-las é o `MediaMuxer` da plataforma (`MuxMp4.kt`), cópia de
-  amostras e não recodificação — nada de ffmpeg embarcado. O progressivo segue
-  como piso quando a montagem não sai; ver a série "O cliente visionOS destrava
+  amostras e não recodificação — nada de ffmpeg embarcado. O progressivo é
+  o piso quando o YouTube o manda; ver a série "O cliente visionOS destrava
   o 1080p" acima.
 - **Sem `PoTokenProvider`, por enquanto.** O extrator faz "o melhor esforço"
   sem ele; montá-lo exige rodar o desafio do BotGuard num WebView — o app tem
