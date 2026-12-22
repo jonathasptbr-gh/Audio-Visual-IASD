@@ -25,11 +25,11 @@ para a TV com `android.app.Presentation`.
 > [`../BUILD.md`](../BUILD.md) (build, assinatura, backup) e no
 > [`../DIVERGENCIAS-WEB-NATIVO.md`](../DIVERGENCIAS-WEB-NATIVO.md), mais o KDoc dos arquivos.
 
-## Os 33 arquivos, e onde cada um é explicado
+## Os 36 arquivos, e onde cada um é explicado
 
 | arquivo | linhas | onde |
 |---|---|---|
-| `NativeBridge.kt` | 2.506 | [`PONTE.md`](PONTE.md) |
+| `NativeBridge.kt` | 2.630 | [`PONTE.md`](PONTE.md) |
 | `WebViewFactory.kt` | 330 | [`PONTE.md`](PONTE.md) — invariantes 1-4 |
 | `SafPathHandler.kt` | 275 | [`PONTE.md`](PONTE.md) — o token `/saf/` e a JANELA `?r=` |
 | `WebUpdater.kt` | 1.259 | [`OTA.md`](OTA.md) |
@@ -45,14 +45,14 @@ para a TV com `android.app.Presentation`.
 | `EspelhoCert.kt` | 298 | idem (TLS opcional; **sem UI desde a v5.196**) |
 | `EspelhoDiag.kt` | 116 | idem |
 | `LetrasContrato.kt` | 75 | [`../recursos/COMPARTILHAR-LETRA.md`](../recursos/COMPARTILHAR-LETRA.md) — snapshot fechado e rotas exatas |
-| `LetrasTransporte.kt` | 163 | idem — HTTP/SSE puro, 50 fluxos e pool curto |
+| `LetrasTransporte.kt` | 169 | idem — HTTP/SSE puro, 50 fluxos e pool curto |
 | `LetrasServidor.kt` | 168 | idem — rede servível, wake lock e ciclo de vida |
 | `YoutubeGrab.kt` | 2.682 | `CLAUDE.md` — "Trabalho em segundo plano"; [`../DIVERGENCIAS-WEB-NATIVO.md`](../DIVERGENCIAS-WEB-NATIVO.md) |
 | `MuxMp4.kt` | 215 | [`../DIVERGENCIAS-WEB-NATIVO.md`](../DIVERGENCIAS-WEB-NATIVO.md) (acima de 720p o YouTube entrega vídeo sem som; o `MediaMuxer` junta as duas faixas por CÓPIA de amostras, sem recodificar, e pares de contêineres diferentes o muxer recusa DEPOIS de tudo baixado) |
 | `TrilhaAudio.kt` | 138 | `CLAUDE.md` — "Séries do YouTube" |
-| `SessionService.kt` | 991 | `CLAUDE.md` — "Notificação de controles" |
+| `SessionService.kt` | 1.016 | `CLAUDE.md` — "Notificação de controles" |
 | `SyncService.kt` | 773 | `CLAUDE.md` — "Trabalho em segundo plano" |
-| `MainActivity.kt` | 3.346 | [`../DIVERGENCIAS-WEB-NATIVO.md`](../DIVERGENCIAS-WEB-NATIVO.md) — voltar, volume, cast, saída de áudio, fullscreen |
+| `MainActivity.kt` | 3.554 | [`../DIVERGENCIAS-WEB-NATIVO.md`](../DIVERGENCIAS-WEB-NATIVO.md) — voltar, volume, cast, saída de áudio, fullscreen |
 | `StagePresentation.kt` | 188 | [`../arquitetura/DISPLAY.md`](../arquitetura/DISPLAY.md) — "Reconexão e morte do renderer" (resumo no `CLAUDE.md`) |
 | `MicChromeClient.kt` | 81 | [`../DIVERGENCIAS-WEB-NATIVO.md`](../DIVERGENCIAS-WEB-NATIVO.md) — "O microfone ao vivo SAIU" (o `onPermissionRequest` segue armado para o dia em que a captura voltar; o `requestMic`/`requestMicPermission` e o `MicDiag` saíram na X1) |
 | `PacoteProvider.kt` | 49 | `CLAUDE.md` — "O pacote de transferência" (subclasse do `FileProvider` — vazia salvo o `getType` do `.avpkg` de um culto, shell 90 —, e ela É a correção do "0 KB": duas autoridades sobre a MESMA classe compartilham a instância — e a tabela de caminhos — da primeira, porque o `ActivityThread` as guarda por `ComponentName`. Oráculo: `manifest-provedores.test.mjs`) |

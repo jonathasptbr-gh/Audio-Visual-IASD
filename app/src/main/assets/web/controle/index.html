@@ -2077,7 +2077,7 @@
              NO PRÓPRIO HANDLER (só no app: quem abre o WhatsApp é a ponte), nunca no
              `renderVersionLabel`, que roda antes de o `const` do botão existir. -->
         <button id="versaoBtn" class="versao-txt" title="Ver o que mudou nas versões recentes" aria-label="Ver o que mudou nas versões recentes">
-          <span id="appVersion">v1.16.1</span>
+          <span id="appVersion">v1.16.2</span>
         </button>
         </span>
         <button id="contatoBtn" class="popup-acao popup-acao--rotulo" title="Pedir ajuda" aria-label="Pedir ajuda a quem mantém o app, pelo WhatsApp" hidden>
@@ -2953,24 +2953,6 @@
           <span class="cast-acao-txt"><b>Tocar neste celular</b></span>
         </button>
 
-        <section class="cast-letras" aria-label="Compartilhar letra">
-          <button type="button" id="letrasBtn" class="cast-acao" aria-pressed="false">
-            <svg class="cast-acao-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icoCompartilhar"/></svg>
-            <span class="cast-acao-txt"><b id="letrasLabel">Compartilhar letra</b></span>
-          </button>
-          <p id="letrasMsg" class="mirror-lead" role="status" aria-live="polite"></p>
-          <label id="letrasViasGrupo" hidden>Rede da letra <select id="letrasVia" aria-label="Rede para compartilhar a letra"></select></label>
-          <div id="letrasLive" hidden>
-            <p id="letrasInstrucao"></p>
-            <svg id="letrasQr" role="img" aria-label="QR para abrir a letra neste Wi-Fi"></svg>
-            <div class="cast-url-linha">
-              <a id="letrasUrl" class="cast-url" target="_blank" rel="noopener"></a>
-              <button type="button" id="letrasCopiar" class="log-copy" title="Copiar o link da letra" aria-label="Copiar o link da letra"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><use href="#icoCopiar"/></svg></button>
-            </div>
-            <p id="letrasLeitores"></p>
-          </div>
-        </section>
-
         <p class="mirror-lead" id="castMsg" role="status" aria-live="polite"></p>
 
         <!-- O QUE FAZER, quando a recusa é de REDE.
@@ -3102,6 +3084,40 @@
             <ul class="cast-telas" id="castTelas"></ul>
           </div>
         </div>
+
+        <!-- COMPARTILHAR LETRA — a porta dos LEITORES, e ela vem DEPOIS do bloco da
+             transmissão inteiro: entre o "Conectar um computador" e o endereço dele ela
+             empurrava para longe a resposta do botão de cima. As peças são as MESMAS da
+             transmissão (`.cast-acao`, `.cast-redes`, `.cast-live-in`, `.cast-addr`), e
+             quem abre o bloco é a classe `aberto`, nunca `hidden` — ver `#castLive`.
+             O endereço é TEXTO e não link: o WebView recusa navegar para fora, e um link
+             aqui seria um toque que não faz nada. Só existe no app (`renderLetras`). -->
+        <section class="cast-letras" id="letrasSecao" aria-label="Compartilhar letra" hidden>
+          <button type="button" id="letrasBtn" class="cast-acao">
+            <svg class="cast-acao-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icoCompartilhar"/></svg>
+            <span class="cast-acao-txt"><b id="letrasLabel">Compartilhar letra</b></span>
+          </button>
+          <p id="letrasMsg" class="mirror-lead" role="status" aria-live="polite"></p>
+          <div class="cast-letras-redes" id="letrasRedesGrupo" role="group" aria-labelledby="letrasRedesRot" hidden>
+            <span class="cast-rot" id="letrasRedesRot">Rede da letra</span>
+            <div class="cast-redes" id="letrasRedes"></div>
+          </div>
+          <div id="letrasLive">
+            <div class="cast-live-in">
+              <div class="cast-addr">
+                <span class="cast-rot" id="letrasRot">Na mesma Wi-Fi, aponte a câmera ou acesse</span>
+                <svg id="letrasQr" class="cast-qr"></svg>
+                <div class="cast-url-linha">
+                  <span class="cast-url" id="letrasUrl"></span>
+                  <button type="button" id="letrasCopiar" class="log-copy" title="Copiar o link da letra" aria-label="Copiar o link da letra">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#icoCopiar"/></svg>
+                  </button>
+                </div>
+              </div>
+              <p class="cast-tela cast-leitores" id="letrasLeitores"></p>
+            </div>
+          </div>
+        </section>
 
       </div>
     </div>

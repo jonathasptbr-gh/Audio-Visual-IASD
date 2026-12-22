@@ -1,5 +1,16 @@
 [
   {
+    "versao": "1.16.2",
+    "itens": [
+      "Compartilhar letra agora abre e fecha animado, com o mesmo visual da transmissão.",
+      "O endereço da transmissão voltou a aparecer logo abaixo do botão dela.",
+      "Quem digita só o endereço curto no navegador também consegue ler a letra.",
+      "O botão de compartilhar não trava mais quando o celular demora a responder.",
+      "Ao acender a tela, o celular de quem lê se reconecta mais rápido.",
+      "Atualização somente de web; não precisa instalar outro APK."
+    ]
+  },
+  {
     "versao": "1.16.1",
     "itens": [
       "Corrige o tamanho do título da letra no Modo Fácil.",

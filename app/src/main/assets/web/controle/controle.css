@@ -13097,11 +13097,13 @@ body.mode-simple .bottombar:has(.preview:fullscreen, .preview.pv-inteira) { disp
    O cartão tem fundo PRÓPRIO porque a cortina embaçada por trás não é fundo de
    leitura: sobre ela, um texto secundário some. E o teto de altura existe
    porque a lista de quem está recebendo cresce com a transmissão ligada — no
-   centro da tela ela empurraria o cartão para fora dos dois lados. */
+   centro da tela ela empurraria o cartão para fora dos dois lados. São 70vh porque
+   o QR da letra tem de caber sob os quatro botões (com 46vh, ligar mostrava só uma
+   fatia do cartão dele); os `8rem` guardam o cabeçalho com a tela deitada. */
 .simple-conn {
   background: var(--panel);
   border-radius: var(--radius-card); padding: .9rem;
-  max-height: 46vh; overflow-y: auto;
+  max-height: min(70vh, 100vh - 8rem); overflow-y: auto;
 }
 /* Dentro do cartão o controle AFUNDA, como em qualquer outro cartão do app —
    ver "A superfície AFUNDA dentro de um cartão", no topo desta folha. Sem esta
@@ -13424,17 +13426,6 @@ body.mode-simple .bottombar:has(.preview:fullscreen, .preview.pv-inteira) { disp
    documento, e é justamente esse acaso que já cobriu um popup por inteiro aqui
    (o toque parecia não fazer nada) — ver `#lyricsPopup` e `#songMenuPopup`. */
 #castPopup { z-index: 200; }
-.cast-letras { display: grid; gap: .6rem; }
-.cast-letras p { margin: 0; }
-.cast-letras .mirror-lead:empty { display: none; }
-#letrasLive { display: grid; justify-items: center; gap: .7rem; padding: .9rem; background: var(--surface); border-radius: var(--radius-card); }
-#letrasLive[hidden], #letrasViasGrupo[hidden] { display: none; }
-#letrasQr { width: min(100%, 220px); height: auto; aspect-ratio: 1; shape-rendering: crispEdges; }
-.qr-fundo { fill: var(--qr-fundo); }
-.qr-modulos { fill: var(--qr-modulos); }
-#letrasUrl { color: var(--accent); overflow-wrap: anywhere; }
-#letrasViasGrupo { display: grid; gap: .4rem; color: var(--muted); }
-#letrasVia { padding: .65rem; border: none; border-radius: var(--radius-btn); background: var(--surface); color: var(--text); font: inherit; }
 
 /* ---------- A folha de conexão: uma AÇÃO e um ESTADO ----------
    Espelhar é uma AÇÃO que sai do app; transmitir pelo site é um ESTADO que dura
@@ -13683,7 +13674,7 @@ body.mode-simple .bottombar:has(.preview:fullscreen, .preview.pv-inteira) { disp
    `visibility` fecha o caso que a opacidade não fecha: recolhido, o bloco ainda
    teria os botões "Desconectar" no caminho do foco. Ela troca sem transição, no
    fim de tudo (`.44s`), e volta no instante zero ao abrir. */
-#castLive {
+#castLive, #letrasLive {
   display: grid; grid-template-rows: 0fr;
   visibility: hidden;
   /* Cancela o `gap` do corpo enquanto o bloco está recolhido: ele continua
@@ -13692,7 +13683,7 @@ body.mode-simple .bottombar:has(.preview:fullscreen, .preview.pv-inteira) { disp
   transition: grid-template-rows var(--dur-lenta) ease var(--dur-rapida), margin-top var(--dur-lenta) ease var(--dur-rapida),
               visibility 0s linear .44s;
 }
-#castLive.aberto {
+#castLive.aberto, #letrasLive.aberto {
   grid-template-rows: 1fr; visibility: visible; margin-top: 0;
   transition: grid-template-rows var(--dur-lenta) ease, margin-top var(--dur-lenta) ease, visibility 0s;
 }
@@ -13701,7 +13692,7 @@ body.mode-simple .bottombar:has(.preview:fullscreen, .preview.pv-inteira) { disp
   opacity: 0; transform: translateY(-6px);
   transition: opacity var(--dur-media) ease, transform var(--dur-media) ease;
 }
-#castLive.aberto .cast-live-in {
+#castLive.aberto .cast-live-in, #letrasLive.aberto .cast-live-in {
   opacity: 1; transform: none;
   transition: opacity var(--dur-media) ease var(--dur-media), transform var(--dur-media) ease var(--dur-media);
 }
@@ -13874,6 +13865,27 @@ body.mode-simple .bottombar:has(.preview:fullscreen, .preview.pv-inteira) { disp
   border-radius: var(--radius-pill); cursor: pointer;
 }
 .cast-tela-fora:disabled { opacity: .5; cursor: default; }
+
+/* ---------- COMPARTILHAR LETRA: as peças da transmissão, mais o QR ----------
+   Botão, rede, cartão do endereço e a expansão são as classes de cima; aqui fica
+   só o que a transmissão não tem. O `gap` é o do `.mirror-body`, e tem de ser: é
+   ele que as margens negativas do `.mirror-lead:empty` e do `#letrasLive` cancelam. */
+.cast-letras { display: flex; flex-direction: column; gap: var(--sp-5); }
+.cast-letras-redes { display: flex; flex-direction: column; gap: var(--sp-3); }
+.cast-letras .cast-addr { gap: var(--sp-4); margin: 0; padding: var(--sp-6) var(--sp-5); }
+.cast-letras .cast-rot { text-align: center; }
+/* O QR não muda com o tema: quem o lê é uma câmera (`--qr-*` em tokens.css). */
+.cast-qr {
+  display: block; width: min(100%, 13rem); height: auto; aspect-ratio: 1;
+  border-radius: var(--radius-btn);
+}
+.qr-fundo { fill: var(--qr-fundo); }
+.qr-modulos { fill: var(--qr-modulos); }
+.cast-leitores {
+  justify-content: center; margin: var(--sp-3) 0 0;
+  color: var(--muted); transition: color var(--dur-media) ease;
+}
+.cast-leitores.com-leitores { color: var(--text); }
 /* O acesso aos ajustes que sobraram — um link, não um cartão: ele não é o
    caminho de ninguém que só quer conectar uma tela. */
 

@@ -30,6 +30,7 @@ apagada da que a criou.
 
 ## Índice
 
+- **v1.16.2** — revisão do **Compartilhar letra**: a seção veste as peças e a animação da transmissão e vai para depois do endereço dela; `GET /` abria sem folha nem script; uma resposta nula da ponte travava o botão (só web).
 - **v1.16.1** — correção somente web: preserva o título da letra maior que o corpo no Modo Fácil após mover seu CSS para o módulo compartilhado (sem novo APK).
 - **v1.16.0** — **Compartilhar letra** na rede local: QR/link, leitor no navegador só texto, até 50 conexões independentes dos telões; shell 92 (APK + web).
 - **v1.15.8** — o Importar vira POPUP central, com a mídia (miniatura, tipo, qualidade, duração, tamanho) e os destinos em grade; todo share recupera tipo/qualidade/miniatura e o card de Detalhes (só web).
@@ -834,6 +835,37 @@ apagada da que a criou.
 - **v5.156** — é METADE OTA e METADE APK, de novo.
 
 ---
+
+## v1.16.2 — a revisão do Compartilhar letra
+
+**O PEDIDO** (operador, 22/12): revisar a função dos leitores (bugs e
+documentação) e o desenho da seção em Conexões, *"em falta em comparação com a
+janela de conexão de navegadores, tanto animações quanto padrão de design"*.
+**CORREÇÃO, só web, sem `shellTag`.**
+
+**Os defeitos, cada um reproduzido no Chromium antes do conserto:**
+
+| defeito | causa | conserto |
+|---|---|---|
+| digitar só `ip:8788` abria uma página sem estilo, parada em "Conectando" | `letras/index.html` pedia `letras.css`/`letras.js` relativos, e o shell serve a página também em `/` | `../letras/…`, que resolve igual nos dois endereços |
+| uma resposta `null` da ponte apagava o botão até reabrir o app, com o servidor ligado e a letra congelada nos leitores | `lerLetras` lia todo erro como "ponte antiga" e `letrasDisponivel` nunca mais perguntava | só vale enquanto não houve estado, e a enquete insiste |
+| ligar podia aparecer desligado por um ciclo | a leitura que partira antes do toque escrevia por cima | `letrasVez` |
+| a recusa do shell (`null`) ao ligar não dizia nada | sem ramo para a resposta vazia | "O compartilhamento não respondeu." e linha no Registro |
+| o endereço em azul não fazia nada ao toque | era `<a target="_blank">`, e o WebView recusa navegar para fora | texto com copiar, como o da transmissão |
+| a oferta de instalar APK aparecia com leitores ligados | `horaRuimParaAtualizar` só conhecia o espelho | conta as letras também |
+| celular que acorda mostrava "ao vivo" sobre conexão morta por até 40 s | o vigia conta com o relógio parado | `visibilitychange` com mais de 20 s de silêncio refaz |
+
+**O desenho.** A seção ficava ENTRE o botão "Conectar um computador" e o endereço
+dele (579 px de distância com as duas ligadas, no Modo Fácil); o bloco abria por
+`hidden`, num salto; a rede era um `<select>` do sistema; o cartão, o texto e o vão
+eram próprios. Hoje são as classes da transmissão, com o QR como a única peça a
+mais. No Modo Fácil sem tela o cartão de conexão sobe de 46vh para 70vh: ligar a
+letra mostrava só uma fatia do cartão do QR. O contrato está em `recursos/COMPARTILHAR-LETRA.md`.
+
+**A documentação.** Corrigidas: a promessa de "até três tentativas" de religar (é
+uma), a frase que dizia e desdizia o navegador, as "duas razões" do serviço em
+`SEGUNDO-PLANO.md`, as contagens do `shell/README.md` e o nome antigo da janela no
+guia do site. O que pede Kotlin ou decisão está no `RESIDUOS.md`.
 
 ## v1.16.1 — o título da letra volta a ser maior no Modo Fácil
 

@@ -170,8 +170,8 @@ aceitou a troca por extenso. O cartão sobre a preview e a barra de progresso j�
 cobrem essa espera; o caminho é o `ytArquivo`, que nunca deixou de existir.
 
 > **A TRANSMISSÃO viaja no serviço da sessão de mídia** (não tem serviço
-> próprio): o `SessionService` tem **duas razões independentes de viver** (cena ·
-> transmissão) e só para quando as duas caem. O tipo é a UNIÃO
+> próprio): o `SessionService` tem **três razões independentes de viver** (cena ·
+> transmissão · leitores de letra) e só para quando todas caem. O tipo é a UNIÃO
 > `mediaPlayback|connectedDevice`, e nenhum dos dois tem cota — o teto de 6 h/24 h
 > é do `dataSync`, do `SyncService`. **Pré-requisito que derruba a Release:** além
 > de `FOREGROUND_SERVICE_CONNECTED_DEVICE`, o tipo exige **uma** de

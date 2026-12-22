@@ -498,7 +498,7 @@ let cronos = { ativo: '', itens: [{ id: '', nome: 'Cronograma', qtd: 0, usado: 0
 // instalando um APK —, e por isso o Registro os mostra à parte: "web v1.0.7 ·
 // shell v1.0.3" diz na hora que o OTA chegou e o APK não. Manter `WEB_VERSION` igual ao
 // `version` do version.json: é ele que dispara (ou não) a atualização.
-const WEB_VERSION = '1.16.1';
+const WEB_VERSION = '1.16.2';
 
 // O ESTADO DA ATUALIZAÇÃO NASCE AQUI, NO TOPO, e isso não é organização:
 // **estado lido por qualquer caminho de render nasce junto do resto do estado
@@ -709,18 +709,19 @@ const dadosMoveisTileEl = document.getElementById('dadosMoveisTile');
 const pvRecolherEl = document.getElementById('pvRecolherBtn');
 const wallFileEl = document.getElementById('wallFile');
 const wallTileEl = document.getElementById('wallTile');
-// "Conectar uma tela": a linha em Configurações e a folha que ela abre.
+// "Conexões": a linha em Configurações e a folha que ela abre.
 const castPopupEl = document.getElementById('castPopup');
 const castConnEl = document.getElementById('castConn');
 // Leitores têm estado próprio: não entram na eleição de telão nem no áudio.
-let letrasEstado = null, letrasOcupado = false, letrasSondando = false, letrasIndisponivel = false;
-let letrasErro = '', letrasFalhaPublicacao = '', letrasViaEscolhida = '';
+// `letrasVez` conta os toques: a leitura de estado que partiu ANTES de um ligar/desligar
+// volta com a fotografia velha, e é descartada.
+let letrasEstado = null, letrasOcupado = false, letrasSondando = false, letrasIndisponivel = false, letrasVez = 0;
+let letrasErro = '', letrasFalhaPublicacao = '', letrasRedeEscolhida = '';
 let letrasUltima = '', letrasRevisao = Date.now(), letrasEmVoo = false, letrasForcar = false;
 let letrasTimer = null, letrasUltimoEnvio = 0, letrasEsperaAte = 0;
 document.getElementById('letrasBtn').addEventListener('click', alternarLetras);
-document.getElementById('letrasVia').addEventListener('change', (e) => { letrasViaEscolhida = e.target.value; });
 document.getElementById('letrasCopiar').addEventListener('click', () => {
-  if (letrasEstado && letrasEstado.ativo) copiarTexto(letrasEstado.url, document.getElementById('letrasCopiar'));
+  if (letrasNoAr()) copiarTexto(letrasEstado.url, document.getElementById('letrasCopiar'));
 });
 const simpleConnEl = document.getElementById('simpleConn');
 const castCloseEl = document.getElementById('castClose');
@@ -34076,7 +34077,7 @@ const TESTES = [
         ['playpause', 'tocar e pausar'], ['stop', 'parar'], ['prev', 'anterior'], ['next', 'próxima'],
         ['settingsBtn', 'configurações'], ['plBtn', 'a fila'], ['hymnSearchInput', 'a busca'],
         ['muteToggle', 'o mudo'], ['volSlider', 'o volume'], ['preview', 'a prévia'],
-        ['bibleSheet', 'a Bíblia'], ['toolsSheet', 'as ferramentas'], ['castPopup', 'conectar uma tela'],
+        ['bibleSheet', 'a Bíblia'], ['toolsSheet', 'as ferramentas'], ['castPopup', 'as conexões'],
         ['playlist', 'a lista do culto'], ['fadePopup', 'esta folha'],
       ];
       const faltam = essenciais.filter(([id]) => !document.getElementById(id)).map(([, n]) => n);
@@ -48476,11 +48477,11 @@ async function desligarEspelho() {
 // precisa ver, ligar e desligar. Botão para a primeira, interruptor para o
 // segundo.
 
-function letrasDisponivel() {
-  return !!(window.__NATIVE__ && window.AVNative
-    && ['letrasEstado', 'letrasLigar', 'letrasDesligar', 'letrasPublicar'].every((n) => typeof AVNative[n] === 'function')
-    && !letrasIndisponivel);
-}
+// Indisponível é "a ponte nunca respondeu" (um APK sem o recurso responde `null` na hora), e NÃO
+// é um veredito: a enquete seguinte pergunta de novo. Uma resposta que se perde DEPOIS de haver
+// estado não muda nada — travar aqui deixaria os leitores com a letra velha e sem botão de desligar.
+function letrasDisponivel() { return !!window.__NATIVE__ && !letrasIndisponivel; }
+function letrasNoAr() { return !!(letrasEstado && letrasEstado.ativo); }
 
 function letrasSnapshot() {
   const avulsa = lyricProjecting() ? lyricSession : null;
@@ -48497,7 +48498,7 @@ function letrasSnapshot() {
 
 // Coalescido e serial: o relógio só muda o índice. Nenhuma promessa antiga publica por cima da nova.
 function letrasPublicarAtual(forcar) {
-  if (!letrasDisponivel() || !letrasEstado || !letrasEstado.ativo) return;
+  if (!letrasNoAr()) return;
   letrasForcar = letrasForcar || !!forcar;
   if (letrasEmVoo || letrasTimer !== null) return;
   if (!letrasForcar && Date.now() < letrasEsperaAte) return;
@@ -48507,7 +48508,7 @@ function letrasPublicarAtual(forcar) {
 
 async function letrasEnviar() {
   letrasTimer = null;
-  if (letrasEmVoo || !letrasEstado || !letrasEstado.ativo) return;
+  if (letrasEmVoo || !letrasNoAr()) return;
   const forcar = letrasForcar; letrasForcar = false;
   let s = letrasSnapshot();
   const origem = JSON.stringify(s);
@@ -48542,71 +48543,100 @@ async function letrasEnviar() {
 }
 
 async function lerLetras(forcar) {
-  if (!letrasDisponivel()) { renderLetras(); return; }
+  if (!window.__NATIVE__) return;
   letrasForcar = letrasForcar || !!forcar;
   if (letrasSondando || letrasOcupado) return;
   letrasSondando = true;
-  try {
-    const e = await AVNative.letrasEstado();
-    if (!e || typeof e.ativo !== 'boolean') throw new Error('ponte antiga');
-    const ligou = e.ativo && (!letrasEstado || !letrasEstado.ativo);
+  const vez = letrasVez;
+  let e = null;
+  try { e = await AVNative.letrasEstado(); } catch (_) { /* ponte: tratado como sem resposta */ }
+  letrasSondando = false;
+  if (vez !== letrasVez) return;
+  if (e && typeof e.ativo === 'boolean') {
+    const ligou = e.ativo && !letrasNoAr();
+    if (!e.ativo && letrasNoAr()) diagC('compartilhar letra CAIU: ' + (e.erro || 'sem motivo'));
+    letrasIndisponivel = false;
     letrasEstado = e;
     if (ligou || forcar) letrasPublicarAtual(true);
-    letrasErro = e.erro || '';
-  } catch (_) {
-    letrasIndisponivel = true;
-    letrasErro = 'Atualize o aplicativo para compartilhar a letra.';
-  } finally { letrasSondando = false; renderLetras(); }
+  } else if (!letrasEstado) letrasIndisponivel = true;
+  renderLetras();
 }
 
 async function alternarLetras() {
-  if (letrasOcupado) return;
-  if (!letrasDisponivel()) { renderLetras(); return; }
-  letrasOcupado = true; letrasErro = ''; renderLetras();
-  try {
-    const desligar = !!(letrasEstado && letrasEstado.ativo);
-    const e = await (desligar ? AVNative.letrasDesligar() : AVNative.letrasLigar(letrasViaEscolhida));
+  if (letrasOcupado || !letrasDisponivel()) return;
+  const desligar = letrasNoAr();
+  letrasOcupado = true; letrasVez++; letrasErro = ''; renderLetras();
+  let e = null;
+  try { e = await (desligar ? AVNative.letrasDesligar() : AVNative.letrasLigar(letrasRedeEscolhida)); } catch (_) { /* ponte */ }
+  letrasOcupado = false;
+  if (e && typeof e.ativo === 'boolean') {
+    // Só a consulta de estado enumera as redes; a resposta do toque vem sem elas.
     letrasEstado = { ...e, vias: letrasEstado && letrasEstado.vias || [] };
     letrasUltima = ''; letrasFalhaPublicacao = '';
-    letrasErro = e && e.erro || '';
-    if (e && e.ativo && !desligar) letrasPublicarAtual(true);
-  } catch (_) { letrasErro = 'Atualize o aplicativo para compartilhar a letra.'; }
-  finally { letrasOcupado = false; renderLetras(); lerLetras(); }
+    if (e.ativo) letrasPublicarAtual(true);
+    else if (e.erro) diagC('compartilhar letra RECUSADO: ' + e.erro);
+  } else {
+    letrasErro = 'O compartilhamento não respondeu.';
+    diagC('compartilhar letra: a ponte não respondeu');
+  }
+  renderLetras();
+  lerLetras();
+}
+
+// A escolha da rede: a mesma peça e a mesma regra da transmissão (`renderCastRedes`) — só com
+// mais de uma e com a letra desligada; sem escolha feita o pedido sai vazio e o shell decide.
+function renderLetrasRedes(vias, ativo) {
+  const mostrar = !ativo && vias.length > 1;
+  const alvoEl = document.getElementById('letrasRedes');
+  document.getElementById('letrasRedesGrupo').hidden = !mostrar;
+  if (letrasRedeEscolhida && !vias.some((r) => r.ip === letrasRedeEscolhida)) letrasRedeEscolhida = '';
+  if (!mostrar) return;
+  const alvo = letrasRedeEscolhida || vias[0].ip;
+  const chave = vias.map((r) => r.ip).join('|') + '#' + alvo;
+  if (alvoEl.dataset.chave === chave) return;
+  alvoEl.dataset.chave = chave;
+  alvoEl.textContent = '';
+  vias.forEach((r) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cast-rede' + (r.ip === alvo ? ' active' : '');
+    b.setAttribute('aria-pressed', r.ip === alvo ? 'true' : 'false');
+    b.textContent = r.via === 'ponto-de-acesso' ? 'Ponto de acesso' : 'Wi-Fi';
+    b.addEventListener('click', () => { letrasRedeEscolhida = r.ip; renderLetras(); });
+    alvoEl.appendChild(b);
+  });
 }
 
 function renderLetras() {
-  const e = letrasEstado || {}, ativo = !!e.ativo;
+  const e = letrasEstado || {}, ativo = letrasNoAr();
+  // Só escreve o que mudou: a enquete passa aqui a cada 2,5 s, e reescrever o MESMO texto num
+  // `aria-live` faz o leitor de tela repeti-lo (e desfaz a seleção de quem copia o endereço).
+  const texto = (id, t) => { const el = document.getElementById(id); if (el.textContent !== t) el.textContent = t; };
+  document.getElementById('letrasSecao').hidden = !window.__NATIVE__;
   const btn = document.getElementById('letrasBtn');
   btn.disabled = letrasOcupado || !letrasDisponivel();
-  btn.classList.toggle('ligado', ativo); btn.setAttribute('aria-pressed', String(ativo));
-  document.getElementById('letrasLabel').textContent = letrasOcupado ? 'Aguarde…' : ativo ? 'Desligar compartilhamento' : 'Compartilhar letra';
-  document.getElementById('letrasMsg').textContent = !window.__NATIVE__ ? 'Disponível no aplicativo Android, na rede local.'
-    : !letrasDisponivel() ? 'Atualize o aplicativo para compartilhar a letra.' : letrasErro || letrasFalhaPublicacao;
-  const vias = Array.isArray(e.vias) ? e.vias : [];
-  const select = document.getElementById('letrasVia');
-  document.getElementById('letrasViasGrupo').hidden = ativo || vias.length < 2;
-  if (vias.length && !vias.some((r) => r.ip === letrasViaEscolhida)) letrasViaEscolhida = vias[0].ip;
-  const chave = JSON.stringify(vias);
-  if (select.dataset.chave !== chave) {
-    select.dataset.chave = chave; select.textContent = '';
-    vias.forEach((r) => {
-      const op = document.createElement('option'); op.value = r.ip;
-      op.textContent = (r.via === 'ponto-de-acesso' ? 'Ponto de acesso' : 'Wi-Fi') + ' · ' + r.ip;
-      select.appendChild(op);
-    });
-  }
-  select.value = letrasViaEscolhida;
-  document.getElementById('letrasLive').hidden = !ativo;
-  const link = document.getElementById('letrasUrl');
-  if (ativo && typeof e.url === 'string' && /^http:\/\/\d{1,3}(?:\.\d{1,3}){3}:8788\/letras\/$/.test(e.url)) {
-    link.textContent = e.url; link.href = e.url;
-    const qr = document.getElementById('letrasQr');
-    if (qr.dataset.url !== e.url) { AVQrLocal.desenhar(qr, e.url); qr.dataset.url = e.url; }
-  } else { link.textContent = ''; link.removeAttribute('href'); }
-  document.getElementById('letrasInstrucao').textContent = e.via === 'ponto-de-acesso'
-    ? 'No celular conectado ao ponto de acesso deste aparelho, abra o QR ou o link.'
-    : 'Na mesma Wi-Fi, abra o QR ou o link. Não precisa de internet.';
-  document.getElementById('letrasLeitores').textContent = (Number(e.leitores) || 0) + ' de 50 leitores conectados';
+  btn.classList.toggle('ligado', ativo);
+  texto('letrasLabel', letrasOcupado ? (ativo ? 'Desligando…' : 'Ligando…')
+    : (ativo ? 'Desligar compartilhamento' : 'Compartilhar letra'));
+  texto('letrasMsg', letrasOcupado ? '' : !letrasDisponivel() ? 'Atualize o aplicativo para compartilhar a letra.'
+    : letrasErro || e.erro || (ativo ? letrasFalhaPublicacao : ''));
+  renderLetrasRedes(Array.isArray(e.vias) ? e.vias : [], ativo);
+  // A CLASSE dispara a expansão, como no `#castLive`; e, como lá, o conteúdo NÃO se apaga ao
+  // desligar: ele ainda está à vista enquanto o bloco se recolhe.
+  document.getElementById('letrasLive').classList.toggle('aberto', ativo);
+  if (!ativo) return;
+  texto('letrasRot', e.via === 'ponto-de-acesso'
+    ? 'No celular conectado ao ponto de acesso deste aparelho, aponte a câmera ou acesse'
+    : 'Na mesma Wi-Fi, aponte a câmera ou acesse');
+  // À VISTA vai o endereço CURTO, que é o que se digita (o servidor abre a mesma página nele); o
+  // QR e o Copiar levam o link inteiro.
+  texto('letrasUrl', String(e.url || '').replace(/\/letras\/$/, ''));
+  const qr = document.getElementById('letrasQr');
+  if (e.url && qr.dataset.url !== e.url) { AVQrLocal.desenhar(qr, e.url); qr.dataset.url = e.url; }
+  const n = Number(e.leitores) || 0;
+  document.getElementById('letrasLeitores').classList.toggle('com-leitores', n > 0);
+  texto('letrasLeitores', !n ? 'Nenhum leitor conectado ainda.'
+    : n + ' de 50 leitores conectados');
 }
 
 function abrirCast() {
@@ -48621,6 +48651,7 @@ function abrirCast() {
   // "entrou depois que abri isto". Ver `renderSimpleGate`.
   gateTinhaTela = !!simpleDisplay();
   limparCastMsg();
+  letrasErro = '';   // a recusa do toque anterior, pelo mesmo motivo
   // O espelho na rede só existe no app. No navegador a folha degrada para uma
   // escolha só, que é a honesta.
   if (castNetBtnEl) castNetBtnEl.hidden = !espelhoDisponivel();
@@ -49681,7 +49712,7 @@ document.addEventListener('visibilitychange', () => {
   // O servidor sobrevive ao WebView: publicar inclusive o vazio deste novo documento.
   lerLetras(true);
   setInterval(() => {
-    if ((letrasEstado && letrasEstado.ativo) || castConnVisivel()) lerLetras();
+    if (letrasNoAr() || castConnVisivel()) lerLetras();
   }, 2500);
   setInterval(() => letrasPublicarAtual(), 250);
   // E O PACOTE PRONTO É SEMEADO PELO MESMO MOTIVO, na linha de baixo de
@@ -49826,11 +49857,11 @@ function horaRuimParaPerguntar() {
   return haOQueParar() || bgWorkPedido();
 }
 
-// Momento ruim para INSTALAR O APK: aqui o espelho volta a contar, porque
-// instalar derruba o app inteiro — o servidor da rede vai junto, e as telas
-// ficam sem nada. É o mesmo peso do `#otaRow`, e é o que o Registro mostra.
+// Momento ruim para INSTALAR O APK: aqui o espelho e os leitores de letra voltam a
+// contar, porque instalar derruba o app inteiro — os servidores da rede vão junto, e
+// as telas e os celulares ficam sem nada. É o mesmo peso do `#otaRow`, e é o que o Registro mostra.
 function horaRuimParaAtualizar() {
-  return haOQueParar() || bgWorkPedido() || espelhoLigado();
+  return haOQueParar() || bgWorkPedido() || espelhoLigado() || letrasNoAr();
 }
 
 // O que está esperando, numa forma só. `null` quando não há nada.

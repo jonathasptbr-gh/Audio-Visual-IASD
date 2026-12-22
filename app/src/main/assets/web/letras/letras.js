@@ -7,7 +7,7 @@
   const mais = document.getElementById('mais');
   const tema = document.getElementById('tema');
   let fonte = 1.4, claro = false, follow = true, assinatura = '', indice = -1, estado = 'aguardando';
-  let tentativa = 0, controlador = null, repeticao = null;
+  let tentativa = 0, controlador = null, repeticao = null, ultimoSinal = 0;
   try {
     const n = Number(localStorage.getItem('av.letras.fonte'));
     if (n >= .8 && n <= 3) fonte = n;
@@ -68,7 +68,7 @@
     if (controlador) return;
     controlador = new AbortController();
     let vigia;
-    const renovar = () => { clearTimeout(vigia); vigia = setTimeout(() => controlador && controlador.abort(), 40000); };
+    const renovar = () => { ultimoSinal = Date.now(); clearTimeout(vigia); vigia = setTimeout(() => controlador && controlador.abort(), 40000); };
     renovar();
     let motivo = 'Sem conexão — tentando novamente. A letra abaixo pode estar desatualizada.';
     try {
@@ -102,6 +102,11 @@
     }
   }
   window.addEventListener('online', () => { if (!controlador) { clearTimeout(repeticao); conectar(); } });
+  // Tela que acorda: o servidor fala no mínimo a cada 15 s, então um silêncio maior é conexão
+  // morta com a letra velha na tela. Não espera o vigia, cujo relógio parou com o aparelho.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && controlador && Date.now() - ultimoSinal > 20000) controlador.abort();
+  });
   window.addEventListener('pagehide', () => { clearTimeout(repeticao); if (controlador) controlador.abort(); });
   ajustes(); conectar();
 })();

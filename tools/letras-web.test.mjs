@@ -1,5 +1,6 @@
 // O Controle real publica só texto; o leitor real recebe SSE, sem ponte ou banco.
 import { servirEstatico, abrirNavegador, esperarCortina, RAIZ_WEB, checar, falhas } from './arnes.mjs';
+import fs from 'node:fs';
 import { semRedeExterna } from './sem-rede.mjs';
 
 let atual = { titulo: '', estrofes: [], indice: -1, estado: 'aguardando', revisao: 0 };
@@ -7,6 +8,11 @@ let cheio = false;
 const clientes = new Set();
 const publicar = (s) => { atual = s; for (const r of clientes) r.write('event: snapshot\ndata: ' + JSON.stringify(s) + '\n\n'); };
 const servidor = servirEstatico(RAIZ_WEB, (req, res) => {
+  // O aparelho serve a MESMA página na raiz (`LetrasContrato.estaticos`): é o endereço que se digita.
+  if (req.url === '/') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(fs.readFileSync(RAIZ_WEB + '/letras/index.html')); return true;
+  }
   if (req.url !== '/eventos') return false;
   if (cheio) { res.writeHead(503, { 'Retry-After': '3' }); res.end(); return true; }
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
@@ -30,7 +36,7 @@ try {
     const B = {
       shellVersion: () => 99, role: () => 'controle', appVersion: () => 'teste',
       takeShare: (id) => resolver(id, ''), busPost() {}, otaConfirm() {},
-      letrasEstado: (id) => resolver(id, window.__servidor),
+      letrasEstado: (id) => resolver(id, window.__mudo ? null : window.__servidor),
       letrasLigar: (id, via) => { window.__viaPedida = via; window.__servidor.ativo = true; resolver(id, window.__servidor); },
       letrasDesligar: (id) => { window.__servidor.ativo = false; resolver(id, window.__servidor); },
       letrasPublicar: (id, json) => {
@@ -107,10 +113,58 @@ try {
   checar(await pg.evaluate(() => !haDestinoDeProjecao()), 'leitores não contam como telão ou destino de projeção');
   await pg.evaluate(async () => { await alternarLetras(); });
   await pg.waitForFunction(() => !letrasEstado.ativo && letrasEstado.vias.length === 2);
-  checar(await pg.locator('#letrasViasGrupo').evaluate((e) => !e.hidden), 'seletor aparece com duas redes e servidor desligado');
-  const vias = await pg.locator('#letrasVia option').allTextContents();
-  checar(vias.some((t) => t.startsWith('Wi-Fi')) && vias.some((t) => t.startsWith('Ponto de acesso')),
-    'seletor nomeia Wi-Fi e ponto de acesso com os valores reais do shell', vias.join(' · '));
+  checar(await pg.locator('#letrasRedesGrupo').evaluate((e) => !e.hidden), 'seletor aparece com duas redes e servidor desligado');
+  const vias = await pg.locator('#letrasRedes .cast-rede').allTextContents();
+  checar(vias.join() === 'Wi-Fi,Ponto de acesso', 'seletor nomeia Wi-Fi e ponto de acesso com os valores reais do shell', vias.join(' · '));
+
+  // O PADRÃO DA FOLHA: as peças e o movimento da transmissão, e o endereço dela junto do botão dela.
+  const altura = () => pg.evaluate(() => document.getElementById('letrasLive').getBoundingClientRect().height);
+  await pg.evaluate(() => { hostCastConn(false); castPopupEl.classList.add('open'); });
+  await pg.waitForFunction(() => document.getElementById('letrasLive').getBoundingClientRect().height < 1);
+  await pg.evaluate(() => alternarLetras());
+  await pg.waitForFunction(() => document.getElementById('letrasLive').classList.contains('aberto'));
+  checar(await pg.evaluate(() => document.getElementById('letrasLive').getAnimations()
+    .some((a) => a.transitionProperty === 'grid-template-rows')), 'ligar faz o bloco CRESCER (transição), não saltar');
+  await pg.waitForFunction(() => document.getElementById('letrasLive').getAnimations({ subtree: true }).length === 0);
+  checar(await altura() > 200, 'e aberto ele mostra QR, endereço e contagem');
+  checar(await pg.evaluate(() => window.__viaPedida) === '', 'sem escolha, a rede é decidida pelo shell (pedido vazio), como na transmissão');
+  const pecas = await pg.evaluate(() => {
+    const css = (s, k) => getComputedStyle(document.querySelector(s))[k];
+    const antes = (a, b) => !!(document.querySelector(a).compareDocumentPosition(document.querySelector(b)) & 4);
+    document.getElementById('castNetBtn').classList.add('ligado');
+    const r = { fundo: css('#letrasBtn', 'backgroundColor') === css('#castNetBtn', 'backgroundColor'),
+      cartao: css('#letrasLive .cast-addr', 'backgroundColor') === css('#castLive .cast-addr', 'backgroundColor')
+        && css('#letrasLive .cast-addr', 'borderRadius') === css('#castLive .cast-addr', 'borderRadius'),
+      url: css('#letrasUrl', 'color') === css('#castUrl', 'color') && document.getElementById('letrasUrl').tagName === 'SPAN'
+        && document.getElementById('letrasUrl').textContent === 'http://192.168.1.2:8788',
+      ordem: antes('#castNetBtn', '#castLive') && antes('#castLive', '#letrasBtn') };
+    document.getElementById('castNetBtn').classList.remove('ligado');
+    return r;
+  });
+  checar(Object.values(pecas).every(Boolean), 'botão, cartão e endereço são as peças da transmissão, e o bloco dela vem antes', JSON.stringify(pecas));
+  // UMA RESPOSTA PERDIDA não é "app antigo": o botão de desligar e a publicação continuam.
+  await pg.evaluate(async () => { window.__mudo = true; await lerLetras(); });
+  checar(await pg.evaluate(() => letrasNoAr() && !document.getElementById('letrasBtn').disabled),
+    'uma resposta nula da ponte não trava o botão nem derruba o estado');
+  // A leitura que partiu ANTES do toque volta com a fotografia velha, e é descartada.
+  await pg.evaluate(async () => { window.__mudo = false; await alternarLetras(); });
+  await pg.waitForFunction(() => !letrasNoAr() && !letrasSondando);
+  const corrida = await pg.evaluate(async () => {
+    const real = AVNative.letrasEstado; let soltar;
+    AVNative.letrasEstado = () => new Promise((r) => { soltar = r; });
+    const leitura = lerLetras();
+    AVNative.letrasEstado = real;
+    await alternarLetras();
+    soltar({ ativo: false, vias: [] }); await leitura;
+    return letrasNoAr();
+  });
+  checar(corrida, 'leitura de estado anterior ao toque não desfaz o ligar');
+  // SEM O RECURSO NO APK a ponte responde `null` desde a primeira leitura; e a pergunta segue aberta.
+  await pg.evaluate(async () => { letrasEstado = null; window.__mudo = true; letrasSondando = false; await lerLetras(); });
+  checar(await pg.evaluate(() => document.getElementById('letrasBtn').disabled
+    && document.getElementById('letrasMsg').textContent.includes('Atualize')), 'APK sem o recurso: botão apagado e o que fazer');
+  await pg.evaluate(async () => { window.__mudo = false; letrasSondando = false; await lerLetras(); });
+  checar(await pg.evaluate(() => !document.getElementById('letrasBtn').disabled), 'e a primeira resposta boa o devolve');
 
   // Página pública, em outro contexto: nenhuma herança do Controle/DB.
   const leitorCtx = await navegador.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
@@ -145,6 +199,9 @@ try {
   await leitor.waitForSelector('.lv-row.current[data-i="28"]');
   checar(await leitor.evaluate((p) => document.documentElement.style.getPropertyValue('--lv-fonte') === p[0].trim()
     && document.documentElement.dataset.tema === p[1], prefs), 'fonte/tema persistem localmente; entrada tardia recebe snapshot completo');
+  await leitor.goto(base + '/', { waitUntil: 'domcontentloaded' });
+  await leitor.waitForSelector('.lv-row.current[data-i="28"]');
+  checar(await leitor.evaluate(() => getComputedStyle(document.body).display === 'flex'), 'o endereço curto (só ip:porta) abre a mesma página, com folha e script');
   cheio = true; for (const c of clientes) c.end();
   await leitor.waitForFunction(() => document.getElementById('conexao').textContent.includes('50 leitores'));
   checar(true, '503 informa limite de 50 leitores');

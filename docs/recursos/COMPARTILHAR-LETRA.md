@@ -34,7 +34,8 @@ A página `letras/` carrega só `shared/tokens.css`, `shared/letra-reader.js` e
 destaque por `.current`. O visitante escolhe fonte e tema no seu navegador
 (`localStorage`, chaves `av.letras.*`), não no aparelho do operador. A rolagem
 manual suspende o acompanhamento automático, sem apagar o destaque; **Acompanhar
-ao vivo** volta a centralizar. A entrada tardia e cada reconexão recebem o
+ao vivo** volta a centralizar. A tela que acorda depois de 20 s sem sinal refaz a
+conexão na hora, sem esperar o prazo de 40 s. A entrada tardia e cada reconexão recebem o
 snapshot completo; não há acesso a `/controle/`, `/shared/db.js`,
 `/shared/native.js`, `/m/`, `/par`, `/r` ou `/saf/`. O QR é gerado localmente em
 `shared/qr-local.js`, sem imagem externa.
@@ -43,19 +44,25 @@ snapshot completo; não há acesso a `/controle/`, `/shared/db.js`,
 
 O transporte puro é `LetrasTransporte.kt`; a escolha da rede, serviço em primeiro
 plano e wake lock ficam em `LetrasServidor.kt`. Só liga em IPv4 servível por
-Wi-Fi ou ponto de acesso, nunca `0.0.0.0`, celular ou VPN. A perda da rede é
-confirmada por 6 s e tenta religar **na mesma via** por até três vezes; falhando,
-fecha só as letras. A mesma regra de interfaces é a do telão, sem compartilhar
+Wi-Fi ou ponto de acesso, nunca `0.0.0.0`, celular ou VPN. A perda do endereço é
+confirmada por 6 s e aí há **uma** tentativa de religar, **na mesma via**: sem
+endereço novo nesse instante, ou sem conseguir abrir a porta, fecha só as letras.
+Três é o teto de trocas de endereço bem-sucedidas enquanto estiver ligado, não de
+tentativas por queda. A mesma regra de interfaces é a do telão, sem compartilhar
 `sessões`, tokens ou caminhos dele.
 
-- `GET /` e `GET /letras/`: a página do leitor. Rotas estáticas são um mapa
+- `GET /` e `GET /letras/`: a página do leitor — por isso o `letras/index.html`
+  aponta para os próprios arquivos por `../letras/`, que resolve igual nos dois
+  endereços. `/letras` sem a barra é 404. Rotas estáticas são um mapa
   exato (página, JS, CSS, tokens e a fonte de ícones, se necessária); qualquer
   outra coisa é 404. Host desconhecido, `Origin` estranho, método diferente de
   GET e corpo recusam.
 - `GET /eventos`: SSE público somente leitura, com `event: snapshot` e o JSON
   completo; `: ping` a cada 15 s. Há no máximo 50 fluxos SSE, cada um com sua
   thread depois da promoção; um 51º recebe 503 e a página informa o limite e
-  tenta de novo.
+  tenta de novo. **A vaga só volta quando o TCP desiste:** um celular que sai da
+  rede sem se despedir segue contado até lá (minutos), porque o `ping` só escreve
+  — a contagem da folha pode passar do número real.
 - O pool curto inicial tem 12 workers e fila limitada de 300 pedidos, para não
   confundir uma rajada de carregamento de páginas com 50 fluxos longos. Cada
   publicação substitui UM último snapshot global; não há fila cumulativa por
@@ -68,9 +75,27 @@ A ponte (shell 92) expõe `AVNative.letrasLigar(via)`, `letrasDesligar()`,
 `letrasEstado()` e `letrasPublicar(snapshot)`, com `host == null` recusando no
 telão. `letrasEstado()` devolve `{ativo,url,via,leitores,erro?,vias}`; somente a
 consulta de estado enumera as redes servíveis para o seletor. A opção só aparece
-no app; no navegador ela explica que o compartilhamento é nativo. O botão e o
-QR usam estado próprio, e ligar/desligar letras não altera o espelho, o áudio,
-a mídia ou o Modo Fácil.
+no app; no navegador a seção fica escondida. O botão e o QR usam estado próprio, e
+ligar/desligar letras não altera o espelho, o áudio, a mídia ou o Modo Fácil.
+
+### A seção na folha Conexões (`#letrasSecao`, `renderLetras`)
+
+**As peças e o movimento são os da transmissão**, e não uma segunda anatomia:
+
+| peça | classe | regra |
+|---|---|---|
+| botão | `.cast-acao` / `.ligado` | o rótulo é o recado: `Ligando…`, `Desligando…`, `Desligar compartilhamento` |
+| rede | `.cast-redes` | só com mais de uma e com a letra desligada; sem escolha, `letrasLigar('')` e o shell decide |
+| bloco ligado | `#letrasLive.aberto` + `.cast-live-in` | expande por `grid-template-rows`, nunca por `hidden`; ao desligar o conteúdo fica até o bloco se recolher |
+| endereço | `.cast-addr`, `.cast-url` | à vista o curto (`http://ip:8788`), que é o que se digita; o QR e o Copiar levam o link com `/letras/`. É TEXTO com botão de copiar: o WebView recusa navegar para fora, e um link não faria nada |
+| contagem | `.cast-leitores` | uma linha, sem lista de quem lê |
+
+A seção vem **depois** do `#castLive`: antes dele, separava o botão da transmissão
+do endereço dela. **Uma resposta `null` da ponte não é "APK antigo"**: só vale isso
+enquanto nenhuma leitura respondeu, e a enquete seguinte pergunta de novo; depois
+de haver estado, a resposta perdida não muda nada. A leitura que partiu antes de um
+toque é descartada (`letrasVez`). Recusa e queda deixam linha no Registro, e os
+leitores ligados seguram a oferta de instalar APK (`horaRuimParaAtualizar`).
 
 O `SessionService` recebe uma terceira razão independente, só de letras, e a
 notificação própria quando não há cena nem transmissão. O Controle mantém seu
