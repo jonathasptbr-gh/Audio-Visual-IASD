@@ -76,7 +76,7 @@ operador descreveu e pelo que a medição da abertura já mostra, não pelo cód
 
 **Edição de 2026-11-20.** O operador releu a fila: dos estudos do Pacote 13, *"apenas o 13.2 e o
 13.3 são reais"* — viraram os **Pacotes 48** (transmissão ao vivo) e **49** (layout de paisagem), e o
-13.1 saiu. O **Pacote 29** deixou de ser pacote e virou o LEMBRETE DO GUIA (`docs/BUILD.md`, "A
+13.1 saiu. O **Pacote 29** deixou de ser pacote e virou o LEMBRETE DO GUIA (feito na v1.16.3; `docs/BUILD.md`, "A
 página do site"), que o `tools/portao.sh` imprime quando o lote toca no guia.
 
 **Regra do arquivo:** ele ESVAZIA. Um pacote entregue sai daqui (a nota vai ao

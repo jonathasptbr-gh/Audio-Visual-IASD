@@ -168,8 +168,11 @@ Bundle que exija ponte mais nova que `NativeBridge.SHELL_VERSION` é recusado; o
 app segue no que tinha. **É por isso que `SHELL_VERSION` sobe a cada mudança de
 superfície da ponte** — sem isso a válvula não protege nada.
 
-**O bundle declara `minShell` IGUAL ao `SHELL_VERSION`** desde a v1.0: o shell
-atual é o piso, e não há guarda de versão no lado web. Com isso a válvula deixa
+**O `minShell` é o PISO, e só sobe quando o web passa a EXIGIR um método novo.** Método
+OPCIONAL — aquele sem o qual o recurso se apaga sozinho — sobe o `SHELL_VERSION` e deixa
+o piso onde está: a v1.16.0 subiu os dois, e quem não instalou o APK dela deixou de
+receber a base web por um recurso que nem usaria (desfeito na v1.16.3). Não há guarda de
+versão no lado web. Com isso a válvula deixa
 de ser a rede de um caso raro e passa a ser o único ponto em que a incompatibi-
 lidade é notada.
 

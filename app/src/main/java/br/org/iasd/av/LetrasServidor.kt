@@ -1,8 +1,13 @@
 package br.org.iasd.av
 
 import android.content.Context
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.system.Os
+import android.system.OsConstants
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.Socket
 import kotlin.concurrent.thread
 
 /** Costura Android: escolhe só rede já servível, mantém a via e não toca telões. */
@@ -16,7 +21,25 @@ class LetrasServidor(ctx: Context, private val mudou: () -> Unit) {
     private var snapshot = LetrasContrato.vazio
     private var wake: android.os.PowerManager.WakeLock? = null
 
-    private fun novoTransporte() = LetrasTransporte { path ->
+    /**
+     * O aparelho que sai do Wi-Fi não manda FIN, e o TCP insistiria por ~15 min com a vaga presa.
+     * O prazo conta só o que o TCP do outro lado não CONFIRMOU: tela apagada confirma sozinha e
+     * continua conectada — por isso não é um batimento feito pela página, que o navegador congela.
+     *
+     * Só da API 29 em diante: antes dela o `fromSocket` devolvia o PRÓPRIO descritor em vez de
+     * uma cópia, e o `use` fecharia a conexão do leitor.
+     */
+    private fun limitarSilencio(s: Socket) {
+        if (Build.VERSION.SDK_INT < 29) return
+        try {
+            ParcelFileDescriptor.fromSocket(s).use {
+                Os.setsockoptInt(it.fileDescriptor, OsConstants.IPPROTO_TCP, TCP_USER_TIMEOUT,
+                    LetrasContrato.SILENCIO_MS)
+            }
+        } catch (_: Exception) { /* sem o prazo, a vaga volta quando o TCP desistir */ }
+    }
+
+    private fun novoTransporte() = LetrasTransporte(::limitarSilencio) { path ->
         bundle.handle(path)?.data?.use { entrada ->
             val bytes = entrada.readBytes()
             Pair(bundle.mimeOf(path) + if (bundle.encodingOf(path) != null) "; charset=utf-8" else "", bytes)
@@ -156,6 +179,9 @@ class LetrasServidor(ctx: Context, private val mudou: () -> Unit) {
     }
 
     companion object {
+        /** `linux/tcp.h`; o valor é da ABI do kernel. */
+        private const val TCP_USER_TIMEOUT = 18
+
         private fun nomeVia(r: EspelhoServidor.Rede) =
             if (r.via == EspelhoServidor.Via.WIFI) "wifi" else "ponto-de-acesso"
 

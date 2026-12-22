@@ -166,15 +166,15 @@ app/src/main/
 ├── pages.yml                    # a página, por `workflow_run` — NUNCA `on: release`
 └── dados.yml                    # o cron que fotografa os contadores na branch `dados`
 
-capturas/                        # a ORIGEM das capturas do site (JPEG): material, não bundle
-├── LEIA-ME.md                   #   o que cada pasta é, e como a captura vira `site/telas/`
-└── entrada/                     #   as capturas da entrada (convertidas para `site/telas/`)
+capturas/                        # fotos do aparelho do operador (JPEG): referência, não bundle
+├── LEIA-ME.md                   #   o que cada pasta é; quem gera `site/telas/` é o `tools/capturas-do-guia.mjs`
+└── entrada/                     #   as fotos como chegaram
 
 site/                            # a página pública (GitHub Pages) — todo caminho é RELATIVO
 ├── index.html                   #   a página da versão, do APK e das funções
 ├── CNAME                        #   audiovisualiasd.com.br
 ├── registro/ · sonoplastia/     #   a página do Registro e o guia de sonoplastia
-├── telas/                       #   as capturas do guia (320/: as estreitas)
+├── telas/                       #   as capturas do app (320/: as do guia), geradas por `tools/capturas-do-guia.mjs`
 └── icone.svg · og.jpg · og-sonoplastia.jpg
 
 tools/                           # o arnês e os oráculos — a lista do CI sai do workflow
@@ -184,13 +184,14 @@ tools/                           # o arnês e os oráculos — a lista do CI sai
 ├── checar.mjs                   #   o `checar`, SEM import: roda antes do `npm ci`
 ├── reverter.sh                  #   guardar/restaurar — a reversão por CÓPIA, nunca por git
 ├── previa-visual.mjs            #   a prévia visual: o laço de design (BUILD.md)
+├── capturas-do-guia.mjs         #   refaz `site/telas/` e os números do guia a partir do app (BUILD.md)
 ├── miolo.mjs                    #   o mapa do `controle.js` (docs/arquitetura/MIOLO.md)
 ├── pares-de-comentario.mjs      #   a prova 2 da poda de comentário
 ├── revisao-cobertura.mjs        #   a cobertura dos marcos da revisão geral
 ├── junit-sem-rede.sh            #   os JUnit puros, sem Gradle e sem rede
 ├── sem-rede.mjs                 #   `semRedeExterna(ctx)`: terceiro fora do oráculo
 ├── medicao-desempenho.mjs       #   a medição X3 (só com `[medicao]` no commit)
-├── fixtures/                    #   o vídeo de 20 s que os oráculos de mídia usam
+├── fixtures/                    #   o vídeo de 20 s que os oráculos de mídia usam; `guia/`: as miniaturas do acervo de exemplo
 └── *.test.mjs · smoke.mjs · display-smoke.mjs   # os oráculos (ORACULOS.md)
 
 docs/

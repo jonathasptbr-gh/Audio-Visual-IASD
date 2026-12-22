@@ -702,20 +702,15 @@ Rodar local: `./gradlew assembleDebug` (exige Android SDK).
   `userAgent` VERBATIM (o iPad entre eles, sem código próprio: a asserção
   guarda a PROPRIEDADE, não o mecanismo) e a falha aberta em asserção própria.
 
-- **O LEMBRETE DO GUIA — o próximo lote que mexer no guia refaz duas
-  capturas** (o antigo Pacote 29; o operador o tirou da fila em 2026-11-20:
-  *"apenas um lembrete durante uma futura modificação/atualização do guia"*). O
-  `tools/portao.sh` o imprime, sem reprovar, quando o lote passa um arquivo de
-  `site/sonoplastia/` ou `site/telas/`.
-
-  | captura | o que está velho |
-  |---|---|
-  | a lista de Ferramentas (`site/telas/ferramentas.webp` e `320/`) | a imagem é de antes da v1.14.32: mostra o Itinerário (que virou opção do Cronograma) e não mostra o "Editar mídia" (v1.14.7). As anotações e o texto já descrevem a lista nova |
-  | o Cronograma (`site/telas/cronograma.webp` e `320/`) | não mostra a faixa de opções do itinerário (`#itinBar`) nem as linhas de momento |
-
-  Refazer pede **o app em tela** — não há aparelho nesta máquina: ou o operador
-  manda a captura, ou ela sai da prévia visual no Chromium. **Feitas as duas,
-  este item e o bloco do `portao.sh` saem juntos.**
+- **AS CAPTURAS DO GUIA SAEM DO PRÓPRIO APP** (v1.16.3): `node tools/capturas-do-guia.mjs`
+  abre a base web deste clone no Chromium, com um acervo de exemplo e a ponte de mentira,
+  e grava `site/telas/` (800×1632, o carrossel) e `site/telas/320/` (o guia). **Lote que muda
+  uma tela fotografada refaz a foto dela no mesmo lote** (`… capturas-do-guia.mjs conectar`):
+  é um comando, e não espera aparelho nem operador. Ele também reposiciona os números
+  sobre as capturas do guia, medindo cada peça (`FIGURAS`): peça que sumiu reprova a cena,
+  porque a legenda passou a citar o que não existe. O TEXTO das legendas é à mão. Pede a
+  Roboto na máquina (`apt install fonts-roboto`). O que muda sozinho entre rodadas: as
+  datas da Liturgia e do Histórico.
 
 ## As dependências
 

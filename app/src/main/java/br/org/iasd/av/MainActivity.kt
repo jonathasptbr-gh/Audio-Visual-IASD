@@ -2514,9 +2514,9 @@ class MainActivity : ComponentActivity(), BridgeHost {
     }
 
     /**
-     * Escreve a proteção de projeção/letras nos DOIS lugares de visibilidade.
-     * motor — o WebView do Controle e o contêiner da tela cheia. Só na main
-     * thread.
+     * Escreve a proteção (projeção neste celular ou letra compartilhada) nos
+     * DOIS lugares de que o motor lê a visibilidade — o WebView do Controle e o
+     * contêiner da tela cheia. Só na main thread.
      *
      * O contêiner vem ANTES da guarda do WebView de propósito: ele existe desde
      * o `onCreate` e não morre com o renderer, então não há razão para a

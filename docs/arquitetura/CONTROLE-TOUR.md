@@ -9,7 +9,7 @@ depois do `__avBack`. Oráculo: `tools/tour.test.mjs`.
 
 | tour | quando vale (`qualTour()`) | o que mostra |
 |---|---|---|
-| `conexao` | Modo Fácil com a cortina "sem tela" (`#simpleMode.sem-tela`) | só a cortina: `#simpleConn`, `#castMirrorBtn`, `#castNetBtn`, `#castLocalBtn` |
+| `conexao` | Modo Fácil com a cortina "sem tela" (`#simpleMode.sem-tela`) | só a cortina: `#simpleConn`, `#castMirrorBtn`, `#castNetBtn`, `#castLocalBtn`, `#letrasBtn` |
 | `simples` | Modo Fácil destravado, Biblioteca encaixada (`.corpo-biblioteca`) | `#simpleBarra`/`#libBar`, a lista da janela (`#hymnResults .lib-importar-btn` "Buscar na galeria" `opcional` (o botão do fim, v1.14.42), `.semana-raiz`, `.hymnal-card > .coll-bar`, `.coll-group-bar`, `.coll-bar-dl`), `#sorteioSimplesBtn`, `#volPill`, `#simpleSettingsBtn`, `#simpleCastBtn`, `FIM` |
 | `tocando` | Modo Fácil destravado com a letra e as teclas à vista | `.simple-song`, `.simple-fabs`, `#simpleSlidesRow`, `.simple-nowplaying`, `#simpleStop`, `#simplePlay`, `#simpleTela` |
 | `avancado` | Modo Avançado | `#library`, `#cronoTitulo`, `#itinBarBtn` (`opcional`; a porta da faixa do itinerário, "Toque aqui para abrir as opções…"), `#bibleBtn`, `#toolsBtn`, `#libBar` (o texto cita o primeiro item dela, "Importar arquivo" — sem passo próprio desde a v1.14.40, quando o importar saiu da barra do topo), o deck em nove passos (`.np-seek`, `#slidePrevBtn`+`#preview`+`#slideNextBtn`, `#prev`+`#playpause`+`#next`+`#stop`, `#plBtn`, `#repeat`, `#lyricsViewBtn`, `#viewToggle`, `#muteToggle`, `#pvFullBtn`), `#pvCastBtn`, `#settingsBtn`, `FIM` |
@@ -86,8 +86,8 @@ A raiz de Configurações, a Tela e a Verificação não têm tour: são janelas
 simples. O editor de mídia só existe no avançado — a lista das
 Ferramentas do Fácil não tem o quadrado dele — e tem uma seção por vista (abaixo). Uma seção
 sem NENHUM passo visível não abre nem grava a marca, e o automático volta a tentar a cada
-segundo: por isso toda seção precisa de um passo à vista no estado em que o gatilho a devolve. As três portas de conexão
-(`#castMirrorBtn`, `#castNetBtn`, `#castLocalBtn`) são as mesmas consts no tour
+segundo: por isso toda seção precisa de um passo à vista no estado em que o gatilho a devolve. As quatro portas de conexão
+(`#castMirrorBtn`, `#castNetBtn`, `#castLocalBtn`, `#letrasBtn`) são as mesmas consts no tour
 `conexao` e na seção `conectar`; muda só o texto do "Tocar neste celular" (na
 cortina é a saída sem TV, na janela um interruptor) e o `opcional` da TV.
 

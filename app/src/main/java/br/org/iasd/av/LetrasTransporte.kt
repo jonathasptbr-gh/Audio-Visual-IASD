@@ -1,10 +1,12 @@
 package br.org.iasd.av
 
 import java.io.BufferedInputStream
+import java.io.InputStream
 import java.net.Inet4Address
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.RejectedExecutionException
@@ -16,6 +18,8 @@ import kotlin.concurrent.thread
 
 /** Socket isolado e testável. O adaptador Android é quem autoriza a interface. */
 class LetrasTransporte(
+    /** Só o Android sabe pôr prazo no reconhecimento do TCP; a JVM dos testes passa em branco. */
+    private val limitarSilencio: (Socket) -> Unit = {},
     private val carregar: (String) -> Pair<String, ByteArray>?,
 ) : AutoCloseable {
     private class Cliente(val socket: Socket) {
@@ -120,21 +124,37 @@ class LetrasTransporte(
 
     private fun servirEventos(c: Cliente) {
         try {
+            limitarSilencio(c.socket)
+            c.socket.soTimeout = 1
+            val entrada = c.socket.getInputStream()
             escrever(c, EspelhoHttp.cabecalhoSse(LetrasContrato.cabecalhos))
             var enviada = -1L
+            var escrita = System.nanoTime()
             while (!encerrado.get() && !c.socket.isClosed) {
                 val json = synchronized(monitor) {
-                    if (enviada == versao) monitor.wait(15_000)
+                    if (enviada == versao) monitor.wait(LetrasContrato.RONDA_MS)
                     if (enviada == versao) null else { enviada = versao; ultimo }
                 }
                 if (encerrado.get()) break
+                if (json == null) {
+                    if (foiEmbora(entrada)) break
+                    if (System.nanoTime() - escrita < TimeUnit.MILLISECONDS.toNanos(LetrasContrato.PING_MS)) continue
+                }
                 val evento = if (json == null) ": ping\n\n" else "event: snapshot\ndata: $json\n\n"
                 val bytes = evento.toByteArray(Charsets.UTF_8)
                 escrever(c, EspelhoHttp.chunk(bytes, 0, bytes.size))
+                escrita = System.nanoTime()
             }
         } catch (_: Exception) { /* cliente lento/morto fecha sem segurar os outros */ }
         finally { fechar(c.socket) }
     }
+
+    /**
+     * O leitor não manda nada depois do pedido: fim de fluxo é página fechada, e o prazo de 1 ms
+     * é "continua aí". Conexão que o TCP já condenou lança, e o `catch` de [servirEventos] fecha.
+     */
+    private fun foiEmbora(entrada: InputStream): Boolean =
+        try { entrada.read() == -1 } catch (_: SocketTimeoutException) { false }
 
     private fun escrever(c: Cliente, bytes: ByteArray) {
         c.escrevendo = System.nanoTime()

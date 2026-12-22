@@ -33,7 +33,9 @@ class LetrasContratoTest {
             "/saf/token", "/display/display.js", "/shared/../controle/controle.js").forEach {
             assertNull(it, LetrasContrato.estaticos[it])
         }
-        assertEquals("web/letras/index.html", LetrasContrato.estaticos["/"])
+        for (r in listOf("/", "/letras", "/letras/")) {
+            assertEquals("web/letras/index.html", LetrasContrato.estaticos[r])
+        }
         assertTrue(LetrasContrato.cabecalhos.any { it.contains("default-src 'none'") })
         assertFalse(LetrasContrato.cabecalhos.any { it.startsWith("Access-Control") })
     }

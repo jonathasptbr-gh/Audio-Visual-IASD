@@ -51,18 +51,21 @@ Três é o teto de trocas de endereço bem-sucedidas enquanto estiver ligado, n�
 tentativas por queda. A mesma regra de interfaces é a do telão, sem compartilhar
 `sessões`, tokens ou caminhos dele.
 
-- `GET /` e `GET /letras/`: a página do leitor — por isso o `letras/index.html`
-  aponta para os próprios arquivos por `../letras/`, que resolve igual nos dois
-  endereços. `/letras` sem a barra é 404. Rotas estáticas são um mapa
+- `GET /`, `GET /letras` e `GET /letras/`: a página do leitor — por isso o `letras/index.html`
+  aponta para os próprios arquivos por `../letras/`, que resolve igual nos três
+  endereços. Rotas estáticas são um mapa
   exato (página, JS, CSS, tokens e a fonte de ícones, se necessária); qualquer
   outra coisa é 404. Host desconhecido, `Origin` estranho, método diferente de
   GET e corpo recusam.
 - `GET /eventos`: SSE público somente leitura, com `event: snapshot` e o JSON
   completo; `: ping` a cada 15 s. Há no máximo 50 fluxos SSE, cada um com sua
   thread depois da promoção; um 51º recebe 503 e a página informa o limite e
-  tenta de novo. **A vaga só volta quando o TCP desiste:** um celular que sai da
-  rede sem se despedir segue contado até lá (minutos), porque o `ping` só escreve
-  — a contagem da folha pode passar do número real.
+  tenta de novo. **A vaga volta por dois caminhos** (`LetrasContrato`): quem fecha
+  a página é visto na ronda (`RONDA_MS`, 5 s: `foiEmbora` lê o fim do fluxo); quem
+  some da rede sem se despedir, pelo `TCP_USER_TIMEOUT` do socket (`SILENCIO_MS`,
+  30 s sem confirmação ⇒ ~35 s medidos no kernel; sem ele, ainda preso aos 100 s).
+  O segundo só existe em Android 10+ (`LetrasServidor.limitarSilencio`): antes
+  dele o descritor do socket não se duplica, e a vaga espera o TCP desistir.
 - O pool curto inicial tem 12 workers e fila limitada de 300 pedidos, para não
   confundir uma rajada de carregamento de páginas com 50 fluxos longos. Cada
   publicação substitui UM último snapshot global; não há fila cumulativa por

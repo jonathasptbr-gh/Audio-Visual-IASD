@@ -79,7 +79,7 @@
     texto: 'Toque em "Projetar no telão" para mostrar este cartão na TV agora; o botão vira "Tirar do telão". Os dois quadrados ao lado guardam o cartão no Cronograma ou nos Favoritos, para usar na hora certa.', opcional: true };
   const SUBLINHA = { alvo: '#toolsBody input.misc-text', titulo: 'Legenda',
     texto: 'Digite um texto curto para aparecer embaixo do cartão na TV, como "Início do culto". Pode ficar vazio.', opcional: true };
-  // AS TRÊS PORTAS DE CONEXÃO: as mesmas peças na cortina "sem tela" do Fácil
+  // AS QUATRO PORTAS DE CONEXÃO: as mesmas peças na cortina "sem tela" do Fácil
   // (`TOURS.conexao`) e na janela de conexão (`SECOES.conectar`). Cada tour acrescenta
   // o que muda com o lugar: o texto do "Tocar neste celular" (na cortina ele é a
   // saída sem TV; na janela, um interruptor) e o `opcional` da TV.
@@ -88,6 +88,8 @@
   const PORTA_PC = { alvo: '#castNetBtn', titulo: 'Conectar um computador',
     texto: 'Toque e digite, no navegador do computador, o endereço que aparece logo abaixo. Ele precisa estar no mesmo Wi-Fi.', opcional: true };
   const PORTA_CELULAR = { alvo: '#castLocalBtn', titulo: 'Tocar neste celular', opcional: true };
+  const PORTA_LETRA = { alvo: '#letrasBtn', titulo: 'Compartilhar letra',
+    texto: 'Toque para as pessoas lerem a letra no próprio celular, sem instalar nada. Elas entram no mesmo Wi-Fi e apontam a câmera para o QR Code. Vai só o texto.', opcional: true };
 
   // OS TOURS PRINCIPAIS — um por estado da tela (`g.qual()`), só as portas.
   const TOURS = {
@@ -99,6 +101,7 @@
       PORTA_PC,
       Object.assign({}, PORTA_CELULAR, {
         texto: 'Sem TV hoje? Toque para usar o app só no celular, com o som saindo dele ou da caixa de som ligada a ele.' }),
+      PORTA_LETRA,
     ],
     simples: [
       { alvo: ['#simpleBarra', '#libBar'], titulo: 'Biblioteca',
@@ -269,6 +272,7 @@
       PORTA_TV,
       PORTA_PC,
       Object.assign({}, PORTA_CELULAR, { texto: 'Toque para usar o app só no celular, sem TV. Toque de novo para desligar.' }),
+      PORTA_LETRA,
     ] },
     biblioteca: { modos: ['full'], passos: [
       { alvo: '#hymnSearchInput', titulo: 'Buscar',

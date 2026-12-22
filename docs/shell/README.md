@@ -44,9 +44,9 @@ para a TV com `android.app.Presentation`.
 | `EspelhoEnergia.kt` | 348 | idem |
 | `EspelhoCert.kt` | 298 | idem (TLS opcional; **sem UI desde a v5.196**) |
 | `EspelhoDiag.kt` | 116 | idem |
-| `LetrasContrato.kt` | 75 | [`../recursos/COMPARTILHAR-LETRA.md`](../recursos/COMPARTILHAR-LETRA.md) — snapshot fechado e rotas exatas |
-| `LetrasTransporte.kt` | 169 | idem — HTTP/SSE puro, 50 fluxos e pool curto |
-| `LetrasServidor.kt` | 168 | idem — rede servível, wake lock e ciclo de vida |
+| `LetrasContrato.kt` | 82 | [`../recursos/COMPARTILHAR-LETRA.md`](../recursos/COMPARTILHAR-LETRA.md) — snapshot fechado e rotas exatas |
+| `LetrasTransporte.kt` | 189 | idem — HTTP/SSE puro, 50 fluxos e pool curto |
+| `LetrasServidor.kt` | 194 | idem — rede servível, wake lock e ciclo de vida |
 | `YoutubeGrab.kt` | 2.682 | `CLAUDE.md` — "Trabalho em segundo plano"; [`../DIVERGENCIAS-WEB-NATIVO.md`](../DIVERGENCIAS-WEB-NATIVO.md) |
 | `MuxMp4.kt` | 215 | [`../DIVERGENCIAS-WEB-NATIVO.md`](../DIVERGENCIAS-WEB-NATIVO.md) (acima de 720p o YouTube entrega vídeo sem som; o `MediaMuxer` junta as duas faixas por CÓPIA de amostras, sem recodificar, e pares de contêineres diferentes o muxer recusa DEPOIS de tudo baixado) |
 | `TrilhaAudio.kt` | 138 | `CLAUDE.md` — "Séries do YouTube" |

@@ -490,10 +490,10 @@ class SessionService : Service() {
         )
 
         /**
-         * O MONITOR DAS DUAS RAZÕES DE VIVER ([scene] e [transmissao]) e dos
-         * marcos da extrapolação (`lastPub*`).
+         * O MONITOR DAS TRÊS RAZÕES DE VIVER ([scene], [transmissao] e
+         * [letras]) e dos marcos da extrapolação (`lastPub*`).
          *
-         * `@Volatile` dá VISIBILIDADE, nunca ATOMICIDADE — e as duas são
+         * `@Volatile` dá VISIBILIDADE, nunca ATOMICIDADE — e as três são
          * escritas por LER-CALCULAR-GRAVAR a partir de threads diferentes:
          * [update] e [stop] chegam pela ponte do CONTROLE (e o [stop] também da
          * main, no fechamento do app), [updateFromDisplay] pela ponte do TELÃO
@@ -522,8 +522,8 @@ class SessionService : Service() {
          * A SEGUNDA razão de viver: o servidor das telas da rede está no ar.
          *
          * Independente da [Scene] de propósito — ela nasce e morre com o lado
-         * web, esta com o toque do operador, e o serviço só para quando as duas
-         * caem (ver o KDoc da classe).
+         * web, esta com o toque do operador, e o serviço só para quando ela, a
+         * cena e as [letras] caem (ver o KDoc da classe).
          */
         data class Transmissao(val endereco: String = "", val telas: Int = 0)
 

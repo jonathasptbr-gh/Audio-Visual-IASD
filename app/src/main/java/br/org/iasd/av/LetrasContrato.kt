@@ -6,10 +6,17 @@ object LetrasContrato {
     const val MAX_LEITORES = 50
     const val MAX_SNAPSHOT = 128 * 1024
     const val MAX_ESTROFES = 200
+    /** De quanto em quanto tempo o fluxo parado confere se o leitor ainda está lá. */
+    const val RONDA_MS = 5_000L
+    /** O sinal de vida. A página se dá por desconectada com 20 s (tela que acorda) e 40 s. */
+    const val PING_MS = 15_000L
+    /** Sem o TCP do outro lado confirmar NADA por este tempo, a vaga é devolvida. */
+    const val SILENCIO_MS = 30_000
 
     // Mapa EXATO: nenhum prefixo do bundle, db, ponte, controle, mídia ou SAF.
     val estaticos = mapOf(
         "/" to "web/letras/index.html",
+        "/letras" to "web/letras/index.html",
         "/letras/" to "web/letras/index.html",
         "/letras/index.html" to "web/letras/index.html",
         "/letras/letras.js" to "web/letras/letras.js",

@@ -1,5 +1,16 @@
 [
   {
+    "versao": "1.16.3",
+    "itens": [
+      "No Compartilhar letra, o lugar de quem fecha a página volta a ficar livre em segundos.",
+      "Quem perde o Wi-Fi também libera o lugar sozinho, em cerca de meio minuto (Android 10 ou mais novo).",
+      "O tour agora explica o botão Compartilhar letra.",
+      "O guia do site ganhou a explicação do Compartilhar letra e todas as telas atuais do app.",
+      "Quem ainda não instalou o aplicativo novo volta a receber as atualizações comuns.",
+      "Esta versão tem aplicativo novo para instalar: aceite quando o app oferecer."
+    ]
+  },
+  {
     "versao": "1.16.2",
     "itens": [
       "Compartilhar letra agora abre e fecha animado, com o mesmo visual da transmissão.",

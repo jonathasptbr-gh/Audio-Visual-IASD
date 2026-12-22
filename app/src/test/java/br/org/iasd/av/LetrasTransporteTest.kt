@@ -8,10 +8,12 @@ import java.net.Socket
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 class LetrasTransporteTest {
     private class Sessao : AutoCloseable {
-        val servidor = LetrasTransporte { Pair("text/plain", "asset".toByteArray()) }
+        val limitados = AtomicInteger()
+        val servidor = LetrasTransporte({ limitados.incrementAndGet() }) { Pair("text/plain", "asset".toByteArray()) }
         val porta = servidor.ligar(InetAddress.getByName("127.0.0.1") as Inet4Address, 0)
         val sockets = ArrayList<Socket>()
         fun abrir(rota: String, host: String = "127.0.0.1:$porta", metodo: String = "GET", extra: String = ""): Socket {
@@ -85,6 +87,22 @@ class LetrasTransporteTest {
         r.readLine()
         assertEquals("event: snapshot", r.readLine())
         assertTrue(r.readLine().endsWith("\"revisao\":999}"))
+    }
+
+    /** Sem publicação nenhuma no meio: quem devolve a vaga é a ronda, não uma escrita que falhou. */
+    @Test fun leitorQueSaiDevolveAVagaSemEsperarOPing() = Sessao().use { t ->
+        val ficam = (1..2).map { t.abrir("/eventos") }
+        val sai = t.abrir("/eventos")
+        (ficam + sai).forEach { assertTrue(it.getInputStream().read() >= 0) }
+        assertEquals(3, t.servidor.quantidade)
+        assertEquals("cada leitor recebe o prazo de silêncio", 3, t.limitados.get())
+        val inicio = System.nanoTime()
+        sai.close()
+        while (t.servidor.quantidade == 3 &&
+            TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - inicio) < LetrasContrato.PING_MS) Thread.sleep(50)
+        assertTrue(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - inicio) < LetrasContrato.RONDA_MS + 2000)
+        Thread.sleep(LetrasContrato.RONDA_MS + 1000)
+        assertEquals("quem continua lendo não é tomado por ausente", 2, t.servidor.quantidade)
     }
 
     @Test fun desligarFechaTodosENaoAceitaPublicacao() = Sessao().use { t ->

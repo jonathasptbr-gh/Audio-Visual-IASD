@@ -364,7 +364,7 @@ try {
     checar(r === true, 'A · o tour da CONEXÃO abre na primeira vez (depois da janela, que o arnês aceita)', porque(r));
     const passos = await percorrer(pg);
     const fora = passos.filter((m) => !(Array.isArray(m.alvo) ? m.alvo : [m.alvo])
-      .every((s) => ['#simpleConn', '#castMirrorBtn', '#castNetBtn', '#castLocalBtn'].includes(s)));
+      .every((s) => ['#simpleConn', '#castMirrorBtn', '#castNetBtn', '#castLocalBtn', '#letrasBtn'].includes(s)));
     checar(passos.length >= 2 && fora.length === 0,
       'A · ele fala SÓ das opções de conexão (o que está na cortina)', passos.map((m) => m.alvo).join(' '));
     const ruins = passos.filter((m) => !recorteBate(m) || m.centro);

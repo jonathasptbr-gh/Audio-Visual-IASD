@@ -142,8 +142,8 @@ android {
     androidResources {
         // Comprimir .js/.css/.html no APK é bom; a fonte woff2 já vem
         // comprimida e recomprimi-la só gastaria CPU na instalação. Só ela:
-        // png/jpg já estão na lista padrão do AAPT e não há nenhum em assets (o
-        // único vetor, `shared/wallpaper-padrao.svg`, é texto e comprime como
+        // png/jpg já estão na lista padrão do AAPT e não há nenhum em assets (os
+        // vetores de lá, `.svg`, são texto e comprimem como
         // texto) — as entradas extras eram no-op.
         noCompress += listOf("woff2")
     }

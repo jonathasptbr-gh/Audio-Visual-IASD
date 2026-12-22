@@ -256,8 +256,7 @@ meio de um culto. Sem o degrau, a válvula não protege nada.
 > é a linha "Procura:" do Registro. O CI confere o teto lendo o
 > `SHELL_VERSION` do próprio Kotlin.
 
-**O bundle declara `minShell` IGUAL ao `SHELL_VERSION`**: o shell atual é o
-PISO, todo método existe sempre, e **guarda de versão no lado web é proibida** —
+**O `minShell` é o PISO: todo método até ele existe sempre**, e **guarda de versão no lado web é proibida** —
 o que separa navegador de app é `if (!window.__NATIVE__)`, e nada mais. Em
 troca, mudar a ponte deixou de ser higiene e virou pré-requisito: antes a guarda
 `< N` escondia o recurso quando a Release faltava; sem guardas, o web chama um
@@ -267,10 +266,11 @@ isso mudança de ponte é um lote **APK + web publicado JUNTO**, com `shellTag` 
 `version.json`.
 
 **A exceção declarada: método OPCIONAL** (o volume do shell 86, o `abrirGuia` do
-87, o Não perturbe do 89 e o pacote do culto do 90). O `native.js` pergunta `typeof B.<nome> === 'function'` e, sem ele, devolve o
-desfecho de "não há" (`null`/`false`) NA HORA — sem esperar 60 s — e quem chama
+87, o Não perturbe do 89, o pacote do culto do 90, o canal do 91 e as letras do 92). O `native.js` pergunta `typeof B.<nome> === 'function'` (ou deixa o `call`, que apanha a
+chamada a método inexistente) e devolve o desfecho de "não há" (`null`/`false`) NA HORA — sem esperar 60 s — e quem chama
 tem um caminho para isso (o guia cai no `openExternal`). É capacidade, não versão:
-o piso (`minShell`) não sobe por um método opcional.
+o piso (`minShell`, hoje **83**) não sobe por um método opcional: subi-lo corta a base web
+de quem não instalou o APK novo.
 
 ### `abrirGuia(url)` — o guia de sonoplastia numa tela do app (shell 87)
 
@@ -675,8 +675,9 @@ de terceiro ali ganharia `pickFolder`, `listFolder`, `pickDoc`, `openExternal` e
 
 ## Ao mexer nesta ponte
 
-1. **Mudou a superfície? Suba `SHELL_VERSION`** em `NativeBridge.kt` **e o
-   `minShell` do `version.json` para o mesmo número.** Forma de retorno e
+1. **Mudou a superfície? Suba `SHELL_VERSION`** em `NativeBridge.kt`; **o
+   `minShell` do `version.json` só acompanha se o web EXIGIR o que mudou** (método
+   opcional não o sobe). Forma de retorno e
    comportamento contam.
 2. **Campo novo num objeto composto? Remonte-o no `native.js`** e acrescente a
    asserção no `tools/ponte.test.mjs`.

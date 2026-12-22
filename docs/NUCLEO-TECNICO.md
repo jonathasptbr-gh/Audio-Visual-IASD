@@ -167,11 +167,12 @@ regras abaixo por extenso estão em [`docs/shell/PONTE.md`](shell/PONTE.md).**
 
 ### `SHELL_VERSION` — subir SEMPRE que a superfície mudar
 
-Hoje vale **92**, e o **PISO** é 92: o bundle declara `minShell: 92`; os métodos
+Hoje vale **92**, e o **PISO** é 83: o bundle declara `minShell: 83`; os métodos
 do 86 (volume), do 87 (`abrirGuia`, o guia num WebView sem ponte), do 89
 (Não perturbe), do 90 (o pacote do culto: `pacoteCriarCulto`, `pacoteCapa`,
 `pacoteCompartilharCulto`; e o `takeShare` passa a trazer o `.avpkg` tocado,
-`{ pacote }`) e do 91 (o canal do OTA: `otaCanal`, `otaCanalDefinir`) são OPCIONAIS —
+`{ pacote }`) do 91 (o canal do OTA: `otaCanal`, `otaCanalDefinir`) e do 92 (as letras:
+`letrasLigar`, `letrasDesligar`, `letrasEstado`, `letrasPublicar`) são OPCIONAIS —
 o `native.js` pergunta `typeof` e degrada (ver `shell/PONTE.md`) — e **não há
 guarda de versão no lado web** — o que separa navegador
 de app é `if (!window.__NATIVE__)`, e nada mais. "Superfície" inclui **forma de

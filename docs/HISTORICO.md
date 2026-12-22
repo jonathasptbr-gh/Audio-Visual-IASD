@@ -30,6 +30,7 @@ apagada da que a criou.
 
 ## Índice
 
+- **v1.16.3** — os leitores do **Compartilhar letra** devolvem a vaga (ronda de 5 s e `TCP_USER_TIMEOUT`), `minShell` volta a 83, tour e guia explicam a função, e as capturas do guia passam a sair do próprio app (APK + web).
 - **v1.16.2** — revisão do **Compartilhar letra**: a seção veste as peças e a animação da transmissão e vai para depois do endereço dela; `GET /` abria sem folha nem script; uma resposta nula da ponte travava o botão (só web).
 - **v1.16.1** — correção somente web: preserva o título da letra maior que o corpo no Modo Fácil após mover seu CSS para o módulo compartilhado (sem novo APK).
 - **v1.16.0** — **Compartilhar letra** na rede local: QR/link, leitor no navegador só texto, até 50 conexões independentes dos telões; shell 92 (APK + web).
@@ -835,6 +836,41 @@ apagada da que a criou.
 - **v5.156** — é METADE OTA e METADE APK, de novo.
 
 ---
+
+## v1.16.3 — as pendências do Compartilhar letra e o guia com as telas de hoje
+
+**O PEDIDO** (operador, 22/12): *"pode também fazer o app novo para corrigir de vez as
+pendências. E pode escrever a explicação da função no guia e no tour"*; e refazer os
+prints do guia *"que estão desatualizados ou faltando"*. **CORREÇÃO, APK + web, com
+`shellTag`.** A ponte não muda: `SHELL_VERSION` segue 92.
+
+**A vaga que não voltava.** O fluxo SSE só escrevia, e o servidor só sabia da saída
+quando uma escrita falhava. Dois casos, dois mecanismos:
+
+| como o leitor sai | antes | agora |
+|---|---|---|
+| fecha a página (FIN) | até o `ping` seguinte falhar | a ronda lê o fim do fluxo: até 5 s (`RONDA_MS`, `foiEmbora`) |
+| some da rede (sem FIN) | o TCP desistia em minutos | `TCP_USER_TIMEOUT` de 30 s no socket: 35 s medidos no kernel, com a rede cortada por `iptables`; sem a opção, ainda preso aos 100 s |
+
+O segundo vale em Android 10+: antes da API 29 o `ParcelFileDescriptor.fromSocket` não
+duplica o descritor, e fechá-lo fecharia o socket do leitor. `/letras` sem a barra
+deixou de ser 404.
+
+**O PISO VOLTA A 83.** A v1.16.0 subiu o `minShell` para 92 por quatro métodos que
+degradam sozinhos (o `call` resolve `null` na hora e o botão diz "Atualize o
+aplicativo"). O efeito: quem não instalou aquele APK parou de receber a base web, e só
+via o convite de instalar. A regra (`shell/OTA.md`, `shell/PONTE.md`) passou a dizer que
+o piso só sobe quando o web EXIGE o método.
+
+**O guia.** Das capturas do ar, quase todas eram da v1.13.62: transporte em outra
+ordem, importar no lugar do itinerário, Ferramentas sem o Editar mídia, conexão com três
+botões. Elas agora saem de `tools/capturas-do-guia.mjs`, da própria base web, com os
+números das legendas medidos na tela; o lembrete do antigo Pacote 29 sai do `BUILD.md` e
+do portão. Junto caíram afirmações que o app já desmentia: "não há modelo de
+cronograma", "o app sempre abre no Modo simples", "não liga o Não Perturbe", o importar
+no cabeçalho e a fita do itinerário.
+
+**Não medido:** aparelho real, 50 leitores reais.
 
 ## v1.16.2 — a revisão do Compartilhar letra
 
