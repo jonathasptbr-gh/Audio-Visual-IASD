@@ -1005,6 +1005,38 @@
     return px / util;
   }
 
+  // ===== O RITMO DA LETRA (v1.16.5) =====
+  //
+  // A letra aberta pela Biblioteca rola sozinha pelo mesmo motor da cifra, e a
+  // diferença mora aqui: a duração é a DELA (o catálogo a traz), não a da cena.
+  // E o piso é de LINHAS, não de px/s: a letra é grande e curta, e uma que quase
+  // cabe na tela daria 1 px/s — um botão que parece quebrado. Uma linha a cada
+  // quatro segundos é o compasso de quem canta, em qualquer degrau do A+/A−.
+  const LETRA = { segundosPorLinha: 4, pisoPx: 4 };
+
+  /** Quantos segundos dura a música deste item; 0 quando nada o diz. */
+  function duracaoDaLetra(item) {
+    const seg = Number(item && item.seconds) || 0;
+    if (seg > 0) return seg;
+    // Sem duração no registro, os tempos das estrofes a dizem: o começo da
+    // última mais o tamanho médio de uma.
+    const l = (item && Array.isArray(item.lyrics)) ? item.lyrics : [];
+    const ultimo = l.reduce((m, e) => Math.max(m, Number(e && e.time) || 0), 0);
+    return ultimo > 0 ? ultimo * (l.length / Math.max(1, l.length - 1)) : 0;
+  }
+
+  /**
+   * Pixels por segundo da letra. `fator` multiplica o compasso da PRÓPRIA música
+   * (2 é o dobro do 1×) — ao contrário da cifra, em que os degraus numéricos
+   * multiplicam um ritmo fixo.
+   */
+  function ritmoDaLetra(rolavel, dur, linhaPx, fator) {
+    if (!(Number(rolavel) > 0)) return 0;
+    const base = Math.max(ritmoDaRolagem(rolavel, dur),
+      (Number(linhaPx) || 0) / LETRA.segundosPorLinha);
+    return Math.max(LETRA.pisoPx, base * (Number(fator) || 1));
+  }
+
   // ===== A RAMPA DE ARRANQUE: começar devagar, nunca parado (v1.6.2) =====
   //
   // **Isto REVOGA a espera parada da v1.5.20.** Pedido do operador: *"ao invés
@@ -1179,7 +1211,7 @@
     lerFolha, lerPagina, lerBusca, varianteSemCifra,
     ordenarBusca, parentesco, ehCaminhoDeMusica, radiografia,
     quebrarPares, pontoDeQuebra,
-    janelaDeRolagem, ritmoDaRolagem,
+    janelaDeRolagem, ritmoDaRolagem, duracaoDaLetra, ritmoDaLetra,
     rampaInicialDaRolagem, ritmoDaRampa,
   };
 })(this);

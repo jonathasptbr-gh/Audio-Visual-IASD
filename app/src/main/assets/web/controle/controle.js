@@ -298,6 +298,12 @@ async function passoTamanhoDaLetra(passo) {
   // continua onde deixou).
   lvScroll(lyricsViewBodyEl, lvFollow, false);
   lvScroll(simpleLyricsEl, lvSimpleFollow, false);
+  // A LETRA ROLANDO SOZINHA continua no mesmo pedaço do texto.
+  if (cifraRolando && lvActiveSource() === 'lyrics') {
+    cifraPos = fracao * lyricsViewBodyEl.scrollHeight;
+    cifraAplicarPos(lyricsViewBodyEl);
+  }
+  cifraPintarRolar();   // o corpo novo pode ter passado a caber (ou deixado de)
   // A CIFRA quebra por CARACTERE, então mudar o corpo muda quantos cabem: sem
   // esta linha a folha ficaria quebrada para o tamanho anterior — estourando a
   // caixa ao aumentar, ou desperdiçando metade da largura ao diminuir.
@@ -498,7 +504,7 @@ let cronos = { ativo: '', itens: [{ id: '', nome: 'Cronograma', qtd: 0, usado: 0
 // instalando um APK —, e por isso o Registro os mostra à parte: "web v1.0.7 ·
 // shell v1.0.3" diz na hora que o OTA chegou e o APK não. Manter `WEB_VERSION` igual ao
 // `version` do version.json: é ele que dispara (ou não) a atualização.
-const WEB_VERSION = '1.16.4';
+const WEB_VERSION = '1.16.5';
 
 // O ESTADO DA ATUALIZAÇÃO NASCE AQUI, NO TOPO, e isso não é organização:
 // **estado lido por qualquer caminho de render nasce junto do resto do estado
@@ -4321,6 +4327,7 @@ async function load(opts) {
   const storedRot = await AVDB.getState('rotate');
   const lvFonteV = await AVDB.getState('lyricsFont');
   const cifraVelV = await AVDB.getState('cifraVelocidade');
+  const leituraVelV = await AVDB.getState('leituraVelocidade');
   const cifraFonteCheiaV = await AVDB.getState('cifraFonteCheia');
   const cifraAcervoV = (await AVDB.getState(CIFRA_ACERVO_CHAVE)) === true;
   const lyricsBgV = (await AVDB.getState('lyricsBg')) === 'black' ? 'black' : 'image';
@@ -4378,6 +4385,7 @@ async function load(opts) {
   // encolher numa versão futura, e o que estava salvo continua sendo lido.
   lvTamanho = LV_TAMANHOS.includes(lvFonteV) ? lvFonteV : LV_PADRAO;
   cifraAdotarVelocidade(cifraVelV);
+  leituraAdotarVelocidade(leituraVelV);
   // A SEGUNDA ESCADA (v1.6.0): o corpo da cifra em tela cheia é uma escolha
   // INDEPENDENTE da do retrato, e ausente ela é semeada na primeira entrada.
   cifraAdotarFonteCheia(cifraFonteCheiaV);
@@ -17405,8 +17413,10 @@ function lvSignature(src) {
   // baixo de quem está lendo.
   if (src === 'lyrics') {
     const a = lvItem();
+    // O MODO DO BOTÃO entra: a música começar (ou acabar) com a folha aberta
+    // troca "seguir a estrofe" por "rolar sozinho", e a fila é outra.
     return avail + '|lyrics|' + (lvAlvo ? 'alvo:' + (a.id || a.name) : currentId)
-      + '|' + a.lyrics.length;
+      + '|' + a.lyrics.length + (lvSegueEstrofe() ? '|segue' : '');
   }
   if (src === 'bible') {
     const s = bibleSession;
@@ -17515,7 +17525,7 @@ function openLyricsPopup(item) {
   // Depois de aberto (a folha ainda está subindo): o scroll só é possível com
   // o elemento já medido — e a MEDIDA da cifra também. No `renderLyricsView`
   // acima o popup ainda não tinha largura, então a folha saiu sem quebrar.
-  requestAnimationFrame(() => { cifraRemedir(); lvScrollToCurrent(false); });
+  requestAnimationFrame(() => { cifraRemedir(); lvScrollToCurrent(false); cifraPintarRolar(); });
 }
 
 function closeLyricsPopup() {
@@ -17643,12 +17653,13 @@ function renderLyricsView() {
   // fechada meia dúzia de vezes num culto seguraria a memória de meia dúzia de
   // apresentações num processo que já hospeda os dois WebViews e a Presentation.
   lvDeckSoltarUrls();
-  // A FILA DE CONTROLES é da cifra e de mais ninguém: limpar aqui, num ponto só,
+  // A FILA DE CONTROLES é da cifra e da letra: limpar aqui, num ponto só,
   // evita que trocar de fonte deixe os controles da folha anterior de pé sobre a
   // Bíblia. Ela mora no CABEÇALHO desde a v1.6.3, e o cabeçalho é compartilhado
-  // pelas quatro fontes — então o mesmo ponto devolve o título e o ícone, que a
-  // cifra esconde para caber (ver o comentário no `index.html`).
+  // pelas quatro fontes — então o mesmo ponto devolve o título e o ícone, que as
+  // duas escondem para caber (ver o comentário no `index.html`).
   lyricsCifraCtlEl.innerHTML = '';
+  lyricsCifraCtlEl.classList.toggle('lv-leitura-ctl', src === 'lyrics');
   lyricsCifraCtlEl.hidden = true;
   lyricsPopupEl.classList.remove('lv-cifra-cabecalho');
   if (!src) {
@@ -17660,6 +17671,7 @@ function renderLyricsView() {
   }
   if (src === 'lyrics') {
     lvBuildSong(lyricsViewBodyEl, lvCurIdx, lvTituloDaLetra(lvItem()));
+    lvBuildLetraCtl();
   } else if (src === 'deck') {
     const a = lvItem();
     // O TÍTULO É O NOME, e a posição NÃO entra nele: quem diz qual página está
@@ -18334,11 +18346,13 @@ async function cifraDiscoMesclar(collId, novas) {
  * que falta entre as duas é pouco: o nome, a procedência e a letra.
  *
  * **A letra vem do que JÁ EXISTE no aparelho** (`songLyricStanzas`: o acervo de
- * texto ou os slides do arquivo baixado), nunca de uma requisição nova — abrir
- * uma folha no ensaio não pode depender da rede da igreja. E os TEMPOS não são
+ * texto ou os slides do arquivo baixado) — abrir uma folha no ensaio não pode
+ * depender da rede da igreja; a única requisição é a que conserta uma letra sem
+ * divisão, e ela tem prazo. E os TEMPOS não são
  * reconstruídos de propósito: sem cena não há posição a destacar
  * (`lvCurrentIndex` devolve -1), então um `time` aqui seria um número que
- * ninguém lê e que sugeriria uma sincronia que não existe.
+ * ninguém lê e que sugeriria uma sincronia que não existe. O que a rolagem da
+ * letra precisa é da DURAÇÃO, e essa o catálogo traz (`seconds`).
  *
  * `kind: 'audio'` é o que faz o `cifraCabe` aceitar a faixa mesmo sem letra
  * guardada: é conteúdo musical, e a cifra é justamente o que se foi buscar.
@@ -18358,6 +18372,7 @@ async function lvItemDaBiblioteca(coll, s) {
     // É por ELE que o `cifraColecaoDoItem` reencontra a coleção — e com ela o
     // catálogo, o álbum-como-artista e o arquivo de cifras no aparelho.
     hymnAlbum: coll.name || '',
+    seconds: segundosDaMusica(s),
     lyrics,
   };
 }
@@ -19290,6 +19305,8 @@ const CIFRA_PX_POR_S = 22;
 const CIFRA_DT_MAX = 250;
 
 let cifraVelIdx = CIFRA_VEL_PADRAO;
+/** O degrau da LETRA: a mesma escada, uma escolha à parte (`leituraVelocidade`). */
+let leituraVelIdx = CIFRA_VEL_PADRAO;
 let cifraRolando = false;
 /**
  * A RAMPA DE ARRANQUE ESTÁ CORRENDO — o estado que diz "ainda não é o compasso
@@ -19414,7 +19431,97 @@ function cifraVelRotuloDe(v) {
 }
 
 function cifraVelRotulo() {
-  return cifraVelRotuloDe(CIFRA_VELOCIDADES[cifraVelIdx]);
+  return cifraVelRotuloDe(CIFRA_VELOCIDADES[rolagemVelIdx()]);
+}
+
+/** O degrau da fonte EM CENA na folha — a letra e a cifra têm cada uma o seu. */
+function rolagemVelIdx() {
+  return lvActiveSource() === 'lyrics' ? leituraVelIdx : cifraVelIdx;
+}
+
+// ===== A LETRA TAMBÉM ROLA SOZINHA (v1.16.5) =====
+//
+// O MESMO motor e os MESMOS botões da cifra; o que muda é o que o ▶ governa:
+//
+//  - **a música está no ar** — a letra já segue a estrofe, e a estrofe é a
+//    verdade: rolar por ritmo ao lado dela seria uma segunda resposta, sempre um
+//    pouco errada. O ▶ é o interruptor do `lvFollow`, que o dedo desliga e que
+//    até aqui só a reabertura da folha religava. Sem botão de velocidade: não há
+//    o que ele regule;
+//  - **não está** (a letra aberta pela Biblioteca, ou o que sobrou selecionado
+//    depois do fim) — a rolagem por ritmo, no compasso da própria música.
+
+/**
+ * A folha tem uma estrofe NO AR para seguir? Uma letra sem tempos não tem: o
+ * destaque ficaria na primeira linha para sempre.
+ */
+function lvSegueEstrofe() {
+  if (!lvNaCena() || !midiaNoAr) return false;
+  const l = currentItem && currentItem.lyrics;
+  return Array.isArray(l) && l.some((e) => Number(e.time) > 0);
+}
+
+/** A altura de uma linha da letra, medida uma vez por degrau do A+/A−. */
+let leituraLinha = { corpo: '', px: 0 };
+function leituraLinhaPx() {
+  if (leituraLinha.corpo !== lvTamanho) {
+    const row = lyricsViewBodyEl.querySelector('.lv-row--letra');
+    if (!row) return 0;
+    leituraLinha = { corpo: lvTamanho, px: parseFloat(getComputedStyle(row).lineHeight) || 0 };
+  }
+  return leituraLinha.px;
+}
+
+function leituraPxPorS(rolavel) {
+  const v = CIFRA_VELOCIDADES[leituraVelIdx];
+  return AVCifra.ritmoDaLetra(rolavel, AVCifra.duracaoDaLetra(lvItem()),
+    leituraLinhaPx(), v === 'auto' ? 1 : v);
+}
+
+function leituraRolarAlternar() {
+  if (!lvSegueEstrofe()) { cifraRolarAlternar(); return; }
+  lvFollow = !lvFollow;
+  if (lvFollow) lvScrollToCurrent(true);
+  cifraPintarRolar();
+}
+
+/** Os dois botões da rolagem, novos a cada render — o estado vive fora do DOM. */
+function rolagemCriarBotoes(aoTocar) {
+  cifraRolarBtnEl = document.createElement('button');
+  cifraRolarBtnEl.type = 'button';
+  cifraRolarBtnEl.className = 'lv-fonte-btn lv-cifra-rolar';
+  cifraRolarBtnEl.addEventListener('click', aoTocar);
+  cifraVelBtnEl = document.createElement('button');
+  cifraVelBtnEl.type = 'button';
+  cifraVelBtnEl.className = 'lv-fonte-btn lv-cifra-vel';
+  cifraVelBtnEl.setAttribute('aria-haspopup', 'true');
+  cifraVelBtnEl.addEventListener('click', cifraVelFilaAlternar);
+}
+
+/** A fila da LETRA no cabeçalho. Roda DEPOIS do texto: pinta pela altura dele. */
+function lvBuildLetraCtl() {
+  const segue = lvSegueEstrofe();
+  if (cifraRolando && (segue || cifraRolandoChave !== cifraChave(lvItem()))) {
+    cifraRolarParar();
+    // A rolagem desligou o acompanhamento ao ligar; a música começando, ele volta.
+    if (segue) lvFollow = true;
+  }
+  const ctl = lyricsCifraCtlEl;
+  ctl.hidden = false;
+  lyricsPopupEl.classList.add('lv-cifra-cabecalho');
+  cifraVelAberta = false;
+  rolagemCriarBotoes(leituraRolarAlternar);
+  if (segue) {
+    cifraVelBtnEl = null;
+    ctl.append(cifraRolarBtnEl);
+  } else {
+    ctl.append(cifraRolarBtnEl, cifraVelBtnEl, cifraVelFila());
+  }
+  cifraPintarRolar();
+  cifraPintarVels();
+  // UM REDESENHO NO MEIO DA ROLAGEM (a aba da cifra chegando) não pode devolver
+  // a folha ao topo: o corpo foi esvaziado, e a posição é nossa.
+  if (cifraRolando) cifraAplicarPos(lyricsViewBodyEl);
 }
 
 /**
@@ -19445,6 +19552,9 @@ function cifraVelTitulo() {
   // degrau —, e as três frases dizem isso porque elas são a única superfície que
   // responde por extenso: num WebView Android não há hover, então este texto
   // vive para o leitor de tela.
+  if (lvActiveSource() === 'lyrics') {
+    return cifraVelRotulo() + ': velocidade da rolagem; 1× é o ritmo da música (toque para escolher)';
+  }
   if (CIFRA_VELOCIDADES[cifraVelIdx] !== 'auto') {
     return 'Ritmo fixo, mais rápido ou mais devagar que o 1× (toque para escolher outro)';
   }
@@ -19467,16 +19577,25 @@ function cifraPintarRolar() {
     cifraVelBtnEl.setAttribute('aria-label', t);
   }
   if (!cifraRolarBtnEl) return;
-  cifraRolarBtnEl.classList.toggle('ativa', cifraRolando);
+  const letra = lvActiveSource() === 'lyrics';
+  const segue = letra && lvSegueEstrofe();
+  const andando = segue ? lvFollow : cifraRolando;
+  // UMA LETRA QUE CABE INTEIRA não tem o que rolar: apagado, e não um ▶ que se
+  // desliga no quadro seguinte. Só com a folha aberta há medida.
+  cifraRolarBtnEl.disabled = letra && !segue && !andando && lyricsPopupEl.classList.contains('open')
+    && lyricsViewBodyEl.scrollHeight - lyricsViewBodyEl.clientHeight < 2;
+  cifraRolarBtnEl.classList.toggle('ativa', andando);
   cifraRolarBtnEl.innerHTML = '';
   // Pelo `ICON`, nunca por um caractere literal solto: é a tabela que o
   // `tools/glifos.test.mjs` varre, e um glifo fora dela não desenha NADA sem
   // erro nenhum — o botão existiria, tocável e invisível.
-  const ico = msym(cifraRolando ? ICON.pause : ICON.play);
+  const ico = msym(andando ? ICON.pause : ICON.play);
   ico.setAttribute('aria-hidden', 'true');
   cifraRolarBtnEl.appendChild(ico);
   // O NOME DO BOTÃO É A AÇÃO DELE, e mais nada — nunca o estado da rampa.
-  const rotulo = cifraRolando ? 'Parar a rolagem' : 'Rolar sozinho';
+  const rotulo = segue
+    ? (andando ? 'Parar de seguir a música' : 'Seguir a música')
+    : (andando ? 'Parar a rolagem' : 'Rolar sozinho');
   cifraRolarBtnEl.title = rotulo;
   cifraRolarBtnEl.setAttribute('aria-label', rotulo);
 }
@@ -19496,7 +19615,8 @@ function cifraRolarQuadro(t) {
   cifraRaf = 0;
   if (!cifraRolando) return;
   // As mesmas condições do `cifraRemedir`: fora daqui não há folha para rolar.
-  if (!lyricsPopupEl.classList.contains('open') || lvActiveSource() !== 'cifra') {
+  const src = lvActiveSource();
+  if (!lyricsPopupEl.classList.contains('open') || (src !== 'cifra' && src !== 'lyrics')) {
     cifraRolarParar();
     return;
   }
@@ -19530,9 +19650,10 @@ function cifraRolarQuadro(t) {
   // como código.
   const ehAuto = CIFRA_VELOCIDADES[cifraVelIdx] === 'auto';
   const ritmo = ehAuto ? cifraRitmoDoRelogio(rolavel) : 0;
-  const pxPorS = ritmo > 0
+  const daCifra = ritmo > 0
     ? ritmo
     : CIFRA_PX_POR_S * (ehAuto ? 1 : CIFRA_VELOCIDADES[cifraVelIdx]);
+  const pxPorS = src === 'lyrics' ? leituraPxPorS(rolavel) : daCifra;
 
   // ===== A RAMPA DE ARRANQUE: começa devagar, nunca parada =====
   //
@@ -19631,6 +19752,12 @@ function cifraAdotarVelocidade(v) {
   cifraVelIdx = i >= 0 ? i : CIFRA_VEL_PADRAO;
 }
 
+/** O irmão do de cima, para o degrau da LETRA. */
+function leituraAdotarVelocidade(v) {
+  const i = CIFRA_VELOCIDADES.indexOf(v);
+  leituraVelIdx = i >= 0 ? i : CIFRA_VEL_PADRAO;
+}
+
 /**
  * ===== A GAVETA DA VELOCIDADE: UM SLIDER, QUE DESLIZA =====
  *
@@ -19675,8 +19802,10 @@ function cifraVelFilaAlternar() {
  * Aplica um degrau. **Não fecha a gaveta**: quem fecha é o ✕.
  */
 async function cifraVelEscolher(i) {
-  const antes = cifraVelIdx;
-  cifraVelIdx = Math.max(0, Math.min(CIFRA_VELOCIDADES.length - 1, i));
+  const daLetra = lvActiveSource() === 'lyrics';
+  const antes = rolagemVelIdx();
+  const novo = Math.max(0, Math.min(CIFRA_VELOCIDADES.length - 1, i));
+  if (daLetra) leituraVelIdx = novo; else cifraVelIdx = novo;
   // Nada a zerar: os dois modos integram a partir da posição atual, e o degrau
   // só troca o px/s do próximo quadro.
   cifraPintarRolar();
@@ -19684,8 +19813,8 @@ async function cifraVelEscolher(i) {
   // O MESMO degrau não gasta uma transação — e com o slider isso deixou de ser
   // um caso de borda: um arrasto dispara um `input` por pixel, e quase todos
   // caem no degrau em que o dedo já estava.
-  if (cifraVelIdx === antes) return;
-  try { await AVDB.setState('cifraVelocidade', CIFRA_VELOCIDADES[cifraVelIdx]); }
+  if (novo === antes) return;
+  try { await AVDB.setState(daLetra ? 'leituraVelocidade' : 'cifraVelocidade', CIFRA_VELOCIDADES[novo]); }
   catch (_) { /* sem banco: vale a sessão */ }
 }
 
@@ -19705,11 +19834,11 @@ function cifraPintarVels() {
   if (slider) {
     // O VALOR do slider é o índice, e ele é reescrito aqui porque o degrau muda
     // por fora dele também — a hidratação do banco na abertura da folha.
-    slider.value = String(cifraVelIdx);
+    slider.value = String(rolagemVelIdx());
     // A FRAÇÃO PINTA O TRILHO (`--vel`), a mesma gramática do fader do volume:
     // `appearance: none` desliga o preenchimento nativo, então quem mostra "até
     // onde" é um gradiente que precisa do número.
-    slider.style.setProperty('--vel', String(cifraVelIdx / (CIFRA_VELOCIDADES.length - 1)));
+    slider.style.setProperty('--vel', String(rolagemVelIdx() / (CIFRA_VELOCIDADES.length - 1)));
     // O QUE O LEITOR DE TELA ANUNCIA é o RÓTULO ("1,5×"), nunca o índice cru:
     // "3 de 4" não é uma velocidade.
     slider.setAttribute('aria-valuetext', cifraVelRotulo());
@@ -19766,7 +19895,7 @@ function cifraVelFila() {
   slider.min = '0';
   slider.max = String(fim);
   slider.step = '1';
-  slider.value = String(cifraVelIdx);
+  slider.value = String(rolagemVelIdx());
   slider.setAttribute('aria-label', 'Velocidade da rolagem');
   // O `input` (e não o `change`) porque o ajuste tem de ser OUVIDO enquanto o
   // dedo anda: a folha muda de ritmo no degrau em que ele está, e é assim que
@@ -19954,15 +20083,7 @@ function lvBuildCifra(el) {
   // durante a música inteira, e a transposição é a que se usa uma vez, antes.
   // Os dois botões nascem AQUI porque `renderLyricsView` refaz a folha inteira
   // a cada transposição — o estado vive fora do DOM e eles vêm perguntar.
-  cifraRolarBtnEl = document.createElement('button');
-  cifraRolarBtnEl.type = 'button';
-  cifraRolarBtnEl.className = 'lv-fonte-btn lv-cifra-rolar';
-  cifraRolarBtnEl.addEventListener('click', cifraRolarAlternar);
-  cifraVelBtnEl = document.createElement('button');
-  cifraVelBtnEl.type = 'button';
-  cifraVelBtnEl.className = 'lv-fonte-btn lv-cifra-vel';
-  cifraVelBtnEl.setAttribute('aria-haspopup', 'true');
-  cifraVelBtnEl.addEventListener('click', cifraVelFilaAlternar);
+  rolagemCriarBotoes(cifraRolarAlternar);
   // `prepend` E NÃO `append`: o ⛶ já está no `ctl` desde antes dos retornos
   // cedo, e ele é o ÚLTIMO da fila (o pedido). Inserir os cinco na frente dele
   // mantém UM ponto de anexo para a saída — dois `append` do mesmo nó em ramos
@@ -23156,12 +23277,22 @@ async function fetchCollectionIndex(coll) {
     s.duration = row.duration;
     // A API PODE mandar a letra já no índice (o app-ja busca por esse campo —
     // ver docs/FONTE-DE-DADOS-LOUVORJA.md §5.3). Quando manda, é de graça:
-    // aproveitamos e a música nem entra na fila de download de letras.
+    // aproveitamos.
+    //
+    // MAS O TEXTO CORRIDO SERVE SÓ À BUSCA (v1.16.5). Em `string` ela vem com as
+    // estrofes coladas por um ESPAÇO: MEDIDO em 151 hinos, 72% das quebras de
+    // linha somem ("Deus onipotente! Cedo de manhã" numa linha só). Por isso ela
+    // entra no formato de linhas soltas, que a fila de letras troca pela dividida,
+    // e só onde não há nada — este índice é relido a cada volta ao app.
     if (row.lyric) {
-      const est = typeof row.lyric === 'string'
-        ? [{ a: null, l: normalizeLyricText(row.lyric).split('\n').map((x) => x.trim()).filter(Boolean) }]
-        : lyricStanzasFromMeta(row);
-      if (est && est.length) { lyricStoreFor(coll.id)[row.id_music] = est; colheu = true; }
+      const store = lyricStoreFor(coll.id);
+      if (typeof row.lyric !== 'string') {
+        const est = lyricStanzasFromMeta(row);
+        if (est) { store[row.id_music] = est; colheu = true; }
+      } else if (store[row.id_music] === undefined) {
+        const ls = normalizeLyricText(row.lyric).split('\n').map((x) => x.trim()).filter(Boolean);
+        if (ls.length) { store[row.id_music] = ls; colheu = true; }
+      }
     }
     s.has_instrumental_music = !!row.has_instrumental_music;
     s._norm = normalizeForSearch(row.name);
@@ -25963,6 +26094,15 @@ function lyricIsStanzas(v) {
   return Array.isArray(v) && v.length > 0 && typeof v[0] === 'object' && v[0] !== null;
 }
 
+// ESTÁ SEM A DIVISÃO DE VERDADE? As linhas soltas do legado, e a estrofe ÚNICA
+// sem rótulo: até a v1.16.4 o texto corrido do índice era gravado assim, com cara
+// de dividido, e nada mais o corrigia. `m` marca a que veio do `music_{id}` e é
+// mesmo uma só — sem ele, ela voltaria à fila em toda abertura.
+function lyricSemDivisao(v) {
+  if (!Array.isArray(v) || !v.length) return false;
+  return !lyricIsStanzas(v) || (v.length === 1 && !v[0].a && !v[0].m);
+}
+
 // Sempre `[{a, l}]`, venha do formato novo ou do antigo. Uma letra legada vira
 // UMA estrofe só — que é exatamente o que ela era na tela antes disto.
 function lyricStanzas(v) {
@@ -26000,6 +26140,7 @@ function lyricStanzasFromMeta(meta) {
     if (!ls.length && !rotulo) continue;
     out.push({ a: rotulo || null, l: ls });
   }
+  if (out.length === 1) out[0].m = 1;   // ver `lyricSemDivisao`
   return out.length ? out : null;
 }
 
@@ -26106,6 +26247,11 @@ function invalidateLyricIndex() { lyricIndex = null; }
 // Linhas da letra de UMA música, das duas fontes (acervo de texto primeiro,
 // slides do arquivo baixado como complemento). Assíncrona por causa do
 // `fileGet`; o acervo de texto, que cobre os hinários, resolve sem esperar IDB.
+//
+// A REDE ENTRA NUM CASO SÓ (v1.16.5): o que há no aparelho está sem a divisão, e
+// as linhas sairiam coladas. É um JSON de poucos kB, com prazo curto; sem
+// resposta, vale o que havia.
+const LETRA_PRAZO_MS = 3000;
 async function songLyricStanzas(coll, s) {
   const store = lyricStore[coll.id];
   const doAcervo = store ? lyricStanzas(store[s.id_music]) : null;
@@ -26113,7 +26259,7 @@ async function songLyricStanzas(coll, s) {
   // "estrofe" só) perde para os slides do arquivo baixado, que trazem a divisão
   // de verdade. Enquanto a fila não reescreve o legado, quem já tem a música no
   // aparelho já vê a letra dividida.
-  if (doAcervo && (doAcervo.length > 1 || doAcervo[0].a)) return doAcervo;
+  if (doAcervo && !lyricSemDivisao(store[s.id_music])) return doAcervo;
   for (const fid of [s.fileIdFull, s.fileIdPlayback]) {
     if (!fid) continue;
     const rec = await AVDB.fileGet(fid).catch(() => null);
@@ -26121,7 +26267,14 @@ async function songLyricStanzas(coll, s) {
     const est = stanzasFromSlides(rec.lyrics);
     if (est.length) return est;
   }
-  return doAcervo;
+  if (!doAcervo) return null;
+  const dividida = await comPrazo(Louvorja.fetchList('music_' + s.id_music)
+    .then(lyricStanzasFromMeta).catch(() => null), LETRA_PRAZO_MS);
+  if (!dividida) return doAcervo;
+  store[s.id_music] = dividida;
+  saveLyricStore(coll.id).catch(() => { /* a fila de letras tenta de novo */ });
+  invalidateLyricIndex();
+  return lyricStanzas(dividida);
 }
 
 // Devolve a LINHA da letra que casa com a busca, ou null.
@@ -26147,16 +26300,16 @@ function lyricMatch(coll, s, q) {
 // parte dos aparelhos, e exigir Wi-Fi CONFIRMADO faria o recurso nunca rodar
 // neles — no-op silencioso. Na dúvida, baixa. A assimetria com `syncCollection`
 // é deliberada: lá são centenas de MB de áudio, aqui é JSON de texto.
-// Falta letra, OU a que existe está no formato antigo (linhas soltas, sem
-// estrofe). O legado entra na mesma fila: inferir estrofes a partir de linhas
-// achatadas não é possível, então o upgrade custa uma releitura do `music_{id}`.
+// Falta letra, OU a que existe está sem a divisão (`lyricSemDivisao`). Ela entra
+// na mesma fila: inferir estrofes a partir de linhas achatadas não é possível,
+// então o upgrade custa uma releitura do `music_{id}`.
 // `LYRIC_NONE` (0) NÃO entra: já sabemos que essa música não tem letra.
 function songsMissingLyric(coll) {
   const store = lyricStoreFor(coll.id);
   return collSongs(coll.id).filter((s) => {
     const v = store[s.id_music];
     if (v === undefined) return true;
-    return Array.isArray(v) && v.length > 0 && !lyricIsStanzas(v);
+    return lyricSemDivisao(v);
   });
 }
 
@@ -45893,8 +46046,14 @@ lyricsViewSegEl.addEventListener('click', (e) => {
 // automático para de disputar o scroll com ele, até reabrir o popup (ou trocar
 // de fonte). Sem isso, a estrofe seguinte puxaria a lista de volta no meio da
 // leitura.
-lyricsViewBodyEl.addEventListener('pointerdown', () => { lvFollow = false; });
-lyricsViewBodyEl.addEventListener('wheel', () => { lvFollow = false; }, { passive: true });
+// O ▶ da letra diz se ela está seguindo, então a mudança o repinta.
+for (const ev of ['pointerdown', 'wheel']) {
+  lyricsViewBodyEl.addEventListener(ev, () => {
+    if (!lvFollow) return;
+    lvFollow = false;
+    cifraPintarRolar();
+  }, { passive: true });
+}
 // A ROLAGEM AUTOMÁTICA NÃO BRIGA COM O DEDO — e também não se desliga por ele.
 // O avanço é relativo (`scrollTop += px`), então um arrasto só muda a origem e
 // a folha segue de onde o dedo a deixou; o que não pode é somar pixels ENQUANTO
@@ -49164,10 +49323,10 @@ function secaoDoTour() {
     if (!backdrop.classList.contains('open')) continue;
     if (backdrop === hymnSearchPopupEl && appMode === 'simple' && simplesBibliotecaDocada()) continue;
     if (backdrop === fadePopupEl && secaoAberta) return 'cfg-' + secaoAberta;
-    // A CIFRA É OUTRA SEÇÃO (v1.14.20): a folha abre na Letra, e a barra COMPLETA da cifra — o ▶
-    // dela é a peça que prova isso; `!hidden` não basta, porque o "Procurando a cifra…" também a
+    // A CIFRA É OUTRA SEÇÃO (v1.14.20): a folha abre na Letra, e a barra COMPLETA da cifra — o −½
+    // é a peça que prova isso (o ▶ a letra também tem); `!hidden` não basta, porque o "Procurando a cifra…" também a
     // mostra — só existe com a aba "Cifra" montada.
-    if (backdrop === lyricsPopupEl && lyricsCifraCtlEl && lyricsCifraCtlEl.querySelector('.lv-cifra-rolar')) return 'letra-cifra';
+    if (backdrop === lyricsPopupEl && lyricsCifraCtlEl && lyricsCifraCtlEl.querySelector('.lv-cifra-tom')) return 'letra-cifra';
     return SECAO_DO_POPUP[backdrop.id] || backdrop.id;
   }
   if (ferramentasAbertas()) {

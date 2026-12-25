@@ -503,6 +503,12 @@ podem existir, mas só `version_number` é lido.
   com `v-html`; aqui convertemos `<br>`/`<br/>`/`<br />` → `\n` real
   (`normalizeLyricText`) e usamos `white-space: pre-line` (sem `innerHTML`, sem
   risco de injeção). **Não** trate o texto como HTML confiável de forma geral.
+  MEDIDO em 2026-12-25 (~280 músicas): hoje a quebra vem como `\r\n`, e nenhum
+  `<br>` apareceu; o código aceita os dois.
+- **O `lyric` das LISTAS de hinário (`{locale}_hymnal*`) é texto corrido e NÃO
+  serve para ler:** é uma `string` com as estrofes coladas por um espaço, e 72%
+  das quebras de linha somem (151 hinos comparados com o `music_{id}`). Serve à
+  busca; a letra que se mostra vem do `music_{id}` (`lyricSemDivisao`).
 - **Booleanos**: costumam vir como `0`/`1` (ex.: `show_slide`,
   `has_instrumental_music`). Normalize com `!!campo` ou `campo === 1`.
 - **`categories[]` de álbum**: array de **strings**; itens `"hymnal.{id}"`

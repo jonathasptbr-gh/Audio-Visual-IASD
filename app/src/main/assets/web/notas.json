@@ -1,5 +1,15 @@
 [
   {
+    "versao": "1.16.5",
+    "itens": [
+      "A letra aberta pela Biblioteca agora rola sozinha: toque no ▶ no alto da folha.",
+      "O botão 1× ao lado muda a velocidade, e o app lembra a escolha, separada da cifra.",
+      "Com a música tocando, o ▶ volta a seguir a estrofe depois que você rola com o dedo.",
+      "Corrigida a letra da Biblioteca que juntava duas linhas em uma em alguns aparelhos.",
+      "Atualização somente de web; não precisa instalar aplicativo novo."
+    ]
+  },
+  {
     "versao": "1.16.4",
     "itens": [
       "O download do YouTube usa o método mais novo que existe para o app.",

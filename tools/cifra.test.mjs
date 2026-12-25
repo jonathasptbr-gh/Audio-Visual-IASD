@@ -481,6 +481,26 @@ secao('9. quebrarPares');
   checar(C.quebrarPares(gigante, 8).length > 0, 'linha sem espaço nenhum termina', undefined);
 }
 
+// ── 9b. O RITMO DA LETRA ────────────────────────────────────────────────────
+secao('9b. duracaoDaLetra / ritmoDaLetra (v1.16.5)');
+{
+  checar(C.duracaoDaLetra({ seconds: 180, lyrics: [{ time: 900 }] }) === 180,
+    'a duração do catálogo vence os tempos das estrofes');
+  checar(C.duracaoDaLetra({ lyrics: [{ time: 0 }, { time: 50 }, { time: 100 }] }) === 150,
+    'sem ela, a última estrofe mais o tamanho médio de uma');
+  checar(C.duracaoDaLetra({ lyrics: [{ time: 0 }, { time: 0 }] }) === 0 && C.duracaoDaLetra(null) === 0,
+    'e sem tempo nenhum é 0, nunca NaN');
+  checar(C.ritmoDaLetra(6000, 240, 34, 1) === C.ritmoDaRolagem(6000, 240),
+    'letra longa: o 1× é o ritmo da própria música');
+  checar(C.ritmoDaLetra(6000, 240, 34, 2) === 2 * C.ritmoDaRolagem(6000, 240),
+    'e o 2× é o DOBRO dele — os degraus multiplicam o compasso da música');
+  // REVERSÃO: tirar o piso de linha devolve ~1 px/s, o botão que parece quebrado.
+  checar(C.ritmoDaLetra(200, 240, 34, 1) === 34 / 4,
+    'letra curta: nunca abaixo de uma linha a cada quatro segundos', C.ritmoDaLetra(200, 240, 34, 1));
+  checar(C.ritmoDaLetra(200, 240, 24, 0.5) === 4, 'e o degrau mais lento continua perceptível (4 px/s)');
+  checar(C.ritmoDaLetra(0, 240, 34, 1) === 0, 'sem o que percorrer, 0');
+}
+
 // ── 10. A JANELA DA ROLAGEM AUTOMÁTICA ──────────────────────────────────────
 // A folha rola no tempo da MÚSICA, e a tradução "onde a música está" → "onde a
 // folha deve estar" é a regra que esta seção trava. Ela erra CALADA nos dois

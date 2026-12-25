@@ -423,7 +423,7 @@ e ler *"Nada em exibição"*.
   **A fila fica FORA da caixa que rola** (ela subiu para o cabeçalho na v1.6.3,
   quando o tom desceu para dentro da caixa e a barra ficou só com botões):
   dentro, os controles rolavam com o texto e o pausar saía de cena em segundos.
-  Ela existe só na cifra e é limpa em `renderLyricsView`, num ponto só.
+  Ela existe na cifra e na letra (v1.16.5) e é limpa em `renderLyricsView`, num ponto só.
 
   **A VELOCIDADE ABRE UMA GAVETA, e não cicla** (v1.7.4). Pedido do operador:
   *"faça com que o botão de velocidade abra uma gaveta, substituindo seus botões
@@ -519,6 +519,29 @@ e ler *"Nada em exibição"*.
   RENDERIZADA. Os dois mecanismos estão no `CLAUDE.md`, com o que cada um recusa
   fazer; as regras puras (a janela da rolagem, a quebra do par) estão em
   `controle/cifra.js`, com oráculo.
+- **A LETRA TAMBÉM ROLA SOZINHA** (v1.16.5), com o motor e os botões da cifra no
+  mesmo lugar do cabeçalho (o título e o ícone cedem a vez). O ▶ tem **dois
+  papéis**, e quem escolhe é `lvSegueEstrofe`:
+
+  | a folha | o ▶ | velocidade |
+  |---|---|---|
+  | a música está NO AR e a letra tem tempos | liga e desliga o `lvFollow` — a estrofe é a verdade, e rolar por ritmo ao lado dela seria uma segunda resposta | não há botão |
+  | aberta pela Biblioteca, ou a música acabou | rola por ritmo (`cifraRolarQuadro`) | a gaveta da cifra, com degrau próprio (`leituraVelocidade`) |
+
+  - **O 1× é o compasso da PRÓPRIA música** (`AVCifra.duracaoDaLetra`: a duração
+    do catálogo, ou os tempos das estrofes), e os degraus o MULTIPLICAM — ao
+    contrário da cifra, em que multiplicam um ritmo fixo.
+  - **O piso é de LINHAS** (uma a cada 4 s): uma letra curta que quase cabe daria
+    ~1 px/s, e um ▶ que não parece andar se lê como quebrado. A que cabe inteira
+    deixa o ▶ apagado.
+  - **O modo entra na `lvSignature`**: a música começar ou acabar com a folha
+    aberta troca a fila.
+  - Bíblia, apresentação e a tela do Modo Fácil ficaram de fora por escolha do
+    operador. Oráculo: `leitura-rolagem.test.mjs`.
+- **A LETRA DA BIBLIOTECA PODE ESTAR SEM DIVISÃO** (v1.16.5): o texto corrido do
+  índice do hinário serve à busca e não à leitura. `lyricSemDivisao` o reconhece,
+  a fila de letras o troca, e `songLyricStanzas` pede a boa na hora (3 s de
+  prazo). Oráculo: `letra-dividida.test.mjs`.
 - **O TAMANHO DA LETRA É DO OPERADOR** (v1.1.6): um par **A+ / A−** no cabeçalho
   desta folha **e** como dois FABs na zona de leitura do Modo Fácil — duas casas, um
   estado, o token `--lv-fonte`. *"Aproveite para criar dois botões de A+ e A− nestas seções
@@ -613,7 +636,7 @@ e ler *"Nada em exibição"*.
 - **Acompanha sozinho, mas não disputa**: a linha no ar fica destacada
   (`.lv-row.current`) e a lista rola até centralizá-la — até o operador rolar
   com o dedo (`lvFollow`, desligado no primeiro `pointerdown`/`wheel`, religado
-  ao reabrir ou ao trocar de fonte). Sem isso, ler adiante seria impossível:
+  pelo ▶ da letra, ao reabrir ou ao trocar de fonte). Sem isso, ler adiante seria impossível:
   a estrofe seguinte puxaria a lista de volta no meio da leitura.
 - **Sem timer próprio**: `refreshLyricsView()` é chamada de `renderSlideNav()`,
   que já roda a cada tick de tempo e a cada troca de versículo/mensagem. Com o

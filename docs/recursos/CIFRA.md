@@ -646,9 +646,10 @@ a congregação vê continua sendo a letra, pelo caminho de sempre.
   eles rolavam com o texto: com a rolagem ligada, o pausar saía de cena em
   segundos, e alcançá-lo exigia rolar de volta ao topo — brigando com a rolagem
   que se queria parar. **Um controle que some é um controle que não existe no
-  momento em que ele importa.** A barra é da cifra e de mais ninguém, e é limpa
-  num ponto só (`renderLyricsView`), senão trocar de fonte deixaria os controles
-  da folha de pé sobre a Bíblia.
+  momento em que ele importa.** A barra é da cifra e, desde a v1.16.5, também da
+  letra (o ▶ e o 1×, com o MESMO motor: [`CONTROLE-LEITURA`](../arquitetura/CONTROLE-LEITURA.md)),
+  e é limpa num ponto só (`renderLyricsView`), senão trocar de fonte deixaria os
+  controles da folha de pé sobre a Bíblia.
 
   **O dedo não briga e não desliga.** O avanço é relativo nos DOIS modos desde a
   v1.5.6, então um arrasto só muda a origem — para trás ou para frente, *"vale

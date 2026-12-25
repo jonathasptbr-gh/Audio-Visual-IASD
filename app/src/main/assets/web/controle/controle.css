@@ -12334,6 +12334,11 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
    sem dar ao contêiner da fila uma caixa que cresce: os botões continuam com a
    largura deles, e o que estica é o vão. */
 #lyricsPopup.lv-cifra-cabecalho .lv-cifra-ctl { margin-right: auto; }
+/* NA LETRA a fila tem só o ▶ e a velocidade, e a gaveta não teria o que cobrir:
+   a fila toma o vão até o A+/A− e é sobre ele que o slider desliza. O teto é
+   para uma tela larga não esticar o trilho. */
+.lv-cifra-ctl.lv-leitura-ctl { flex: 1 1 auto; }
+.lv-leitura-ctl > .lv-cifra-vels { max-width: 12rem; }
 
 /* ===== O CABEÇALHO DA OBRA, DENTRO DA CAIXA QUE ROLA (v1.6.3) =====
 

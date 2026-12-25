@@ -396,10 +396,12 @@
     letra: { modos: ['full'], passos: [
       { alvo: '#lyricsPopup .popup-sheet', abertura: true, titulo: 'Letra',
         texto: 'A letra inteira do que está tocando. Role com o dedo para ler e acompanhar o que está na TV.' },
+      { alvo: '#lyricsCifraCtl .lv-cifra-rolar', titulo: 'Rolar sozinho', opcional: true,
+        texto: 'Com a música tocando, a letra segue a estrofe; se você rolar com o dedo, toque no ▶ para voltar a seguir. Numa letra aberta pela Biblioteca, o ▶ faz a letra descer sozinha.' },
     ] },
     // A CIFRA É UMA SEÇÃO À PARTE (v1.14.20): a folha abre na aba "Letra", e a barra da cifra só
-    // existe com a aba "Cifra" montada — o `secaoDoTour()` devolve `letra-cifra` quando o ▶ da
-    // barra está no DOM. Com uma seção só, a marca gravava na primeira abertura (na Letra) e a
+    // existe com a aba "Cifra" montada — o `secaoDoTour()` devolve `letra-cifra` quando o −½ da
+    // barra está no DOM (o ▶ também existe na letra). Com uma seção só, a marca gravava na primeira abertura (na Letra) e a
     // cifra nunca se explicava. Sem `opcional`: o gatilho já garante as peças.
     'letra-cifra': { modos: ['full'], passos: [
       { alvo: '#lyricsViewBody', abertura: true, titulo: 'Cifra',

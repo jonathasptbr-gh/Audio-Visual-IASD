@@ -45,6 +45,10 @@ medição em aparelho não é fino.**
 
 | quando · lote | onde | o que ficou | dono | por que não foi agora |
 |---|---|---|---|---|
+| 2026-12-25 · v1.16.5 | a rolagem da letra | o compasso (o 1× e o piso de uma linha a cada 4 s) foi visto só no Chromium, a 360 e 430 px, com letra de marcador | medição | conferir no aparelho com um hino curto e um longo, no 1× e no 0,5× |
+| 2026-12-25 · v1.16.5 | letra em tela estreita ou com a fonte do sistema grande | a linha dobra por falta de largura (41% das linhas a 360 px com a fonte a 1,3); não se sabe se algum aparelho do relato é este caso | medição | saber se o relato some com esta versão; se não, o caso é este |
+| 2026-12-25 · v1.16.5 | `cifraRolarAlternar`, na letra e na cifra | tocar no ▶ com a folha já no FIM não faz nada visível (ele se desliga no quadro seguinte) | higienização | comportamento antigo da cifra; mudar pede a decisão de voltar ao topo |
+| 2026-12-25 · v1.16.5 | `cifra-tela-cheia`, `fonte-so-do-par` | saem 1 no contêiner do lote (`Browser.setWindowBounds` em tela cheia, Playwright fora da versão fixada), IGUAL na v1.16.4; com o viewport trocado por CDP, os dois passam | CI | o CI usa a versão fixada: conferir os dois no primeiro run |
 | 2026-12-22 · v1.16.4 | `NewPipeExtractor` v0.27.1 | a extração foi provada ao vivo e o APK compila, mas nenhum byte de vídeo foi baixado: a rede da sessão não alcança o `googlevideo` | medição | no aparelho: baixar um vídeo e conferir no Registro a altura e `clientes VISIONOS` |
 | 2026-12-22 · v1.16.4 | vídeo "made for kids" | não extrai, nem na v0.26.4 nem na v0.27.1 (o visionOS o recusa e não há segundo cliente); a mensagem de erro que o operador vê não foi conferida | medição | depende da biblioteca: testar de novo a cada bump, com o `it3OtbTxQk0` |
 | 2026-12-22 · v1.16.4 | actions nos majors novos, `dependencias.yml` | o YAML foi conferido e as entradas lidas em cada `action.yml`; a execução não | CI | só o runner prova: olhar o primeiro *Build APK*, a página e um disparo manual do *Peças em dia* |

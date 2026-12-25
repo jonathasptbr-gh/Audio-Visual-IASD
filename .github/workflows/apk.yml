@@ -804,6 +804,8 @@ jobs:
           rodar tools/busca-limpar.test.mjs
           rodar tools/servidor-indisponivel.test.mjs
           rodar tools/leitor-letra-topo.test.mjs
+          rodar tools/leitura-rolagem.test.mjs
+          rodar tools/letra-dividida.test.mjs
           rodar tools/letras-web.test.mjs
           rodar tools/modo-simples-corpo.test.mjs
           rodar tools/modo-simples-busca.test.mjs

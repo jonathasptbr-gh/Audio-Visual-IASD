@@ -159,7 +159,8 @@
     'lyricsFont',        // corpo da letra no leitor
     'lyricsBg',          // o fundo da letra
     'cifraFonteCheia',   // corpo da cifra em tela cheia
-    'cifraVelocidade',   // o degrau da rolagem automática
+    'cifraVelocidade',   // o degrau da rolagem automática da cifra
+    'leituraVelocidade', // e o da letra
     'chronoPrefs',       // o cronômetro
     'drawPrefs',         // a Camada de Texto
     'sorteioPrefs',      // os filtros da playlist automática

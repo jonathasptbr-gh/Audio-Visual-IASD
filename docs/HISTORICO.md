@@ -30,6 +30,7 @@ apagada da que a criou.
 
 ## Índice
 
+- **v1.16.5** — a letra aberta pela Biblioteca rola sozinha, o ▶ volta a seguir a estrofe no ar, e a letra do hinário deixa de colar duas linhas em uma (só web).
 - **v1.16.4** — as peças de terceiro em dia: `NewPipeExtractor` v0.27.1, `pptx-renderer` 1.4.0, actions do GitHub e o lockfile no registro oficial; as barras dos gráficos do PowerPoint aparecem; e um aviso mensal de versão nova (APK + web).
 - **v1.16.3** — os leitores do **Compartilhar letra** devolvem a vaga (ronda de 5 s e `TCP_USER_TIMEOUT`), `minShell` volta a 83, tour e guia explicam a função, e as capturas do guia passam a sair do próprio app (APK + web).
 - **v1.16.2** — revisão do **Compartilhar letra**: a seção veste as peças e a animação da transmissão e vai para depois do endereço dela; `GET /` abria sem folha nem script; uma resposta nula da ponte travava o botão (só web).
@@ -837,6 +838,41 @@ apagada da que a criou.
 - **v5.156** — é METADE OTA e METADE APK, de novo.
 
 ---
+
+## v1.16.5 — a letra rola sozinha, e quebra onde foi definido
+
+**OS PEDIDOS** (operador, 25/12): *"precisamos aplicar um sistema de rolamento
+automático para o auxiliar de leitura normal e não apenas para as cifras"*, e, no
+meio do lote, *"em alguns aparelhos, a quebra de linha do auxiliar de leitura aberto
+pela biblioteca não está funcionando corretamente, não quebrando a linha onde foi
+definido"*. **CORREÇÃO, só web.**
+
+**A rolagem — o que ele escolheu**, perguntado antes de executar: na letra aberta
+pela Biblioteca; com a música no ar o ▶ *volta a seguir a estrofe*, em vez de rolar
+contínuo; controles iguais aos da cifra; velocidade à parte. Bíblia e Modo Fácil
+ficaram de fora por escolha.
+
+O motor é o da cifra, com outra fonte de px/s. O que não se herdou, e por quê: na
+cifra os degraus numéricos multiplicam um ritmo FIXO e o 1× é o da música (decisão
+dele, v1.6.1), o que deixa o 1,5× poder ser mais lento que o 1×; na letra os degraus
+multiplicam o 1×. E a cifra aberta pela Biblioteca não tem relógio nenhum, porque o
+da cena seria o de outro louvor; a letra usa a duração DELA, que o catálogo traz.
+
+O tour da cifra se reconhecia pelo ▶ na barra; com o ▶ também na letra, passou a se
+reconhecer pelo −½.
+
+**A quebra de linha.** `fetchCollectionIndex` aproveitava a letra que vem de graça na
+lista do hinário. Ela é um texto corrido em que as estrofes se colam por um ESPAÇO:
+MEDIDO em 151 hinos contra o `music_{id}`, 0 iguais e 3.341 de 4.650 linhas perdidas.
+Três coisas a mantinham de pé: era gravada como uma estrofe única, que a fila de
+letras lia como já dividida; sobrescrevia a boa a cada volta ao app; e quem tinha o
+áudio baixado não a via, porque a letra do arquivo vence — daí *"em alguns
+aparelhos"*. A letra avulsa projetada sem áudio bebia da mesma fonte.
+
+**Medido e deixado como está:** numa tela estreita ou com a fonte do sistema grande a
+linha também dobra por falta de largura. A 1,4rem, em 130 hinos: 0% das linhas a
+393 px, 3% a 360, 18% a 320; com a fonte do sistema a 1,3, 41% a 360. Para isso
+existe o A−.
 
 ## v1.16.4 — as peças de terceiro em dia, e quem avisa quando não estiverem
 
