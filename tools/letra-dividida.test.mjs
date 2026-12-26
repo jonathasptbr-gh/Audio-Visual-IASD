@@ -49,7 +49,9 @@ try {
       { order: 1, lyric: 'um a\r\num b' }, { order: 2, lyric: 'dois a' }, { order: 3, lyric: 'dois b\r\ndois c' }] };
     const linha = { id_music: 9001, track: 1, name: 'Marcador', duration: '00:03:00',
       lyric: 'um a\r\num b dois a dois b\r\ndois c' };
-    const respostas = { [coll.source]: [linha], music_9001: meta, music_9002: { lyric: [{ order: 1, lyric: 'so uma' }] } };
+    // A `music_9001` só entra no passo 3: o app busca as letras que faltam por conta
+    // própria, e com ela servida desde já a boa podia chegar antes da primeira medida.
+    const respostas = { [coll.source]: [linha], music_9002: { lyric: [{ order: 1, lyric: 'so uma' }] } };
     const pedidos = [];
     Louvorja.fetchList = async (n) => {
       pedidos.push(n);
@@ -72,7 +74,6 @@ try {
     s.buscavel = (lyricFlatLines(store[9001]) || []).join(' ').includes('dois b');
 
     // 5 · sem rede, antes de haver a boa
-    delete respostas.music_9001;
     const t0 = performance.now();
     s.semRede = await folha();
     s.semRedeMs = performance.now() - t0;
@@ -87,9 +88,10 @@ try {
 
     // 2 · a volta ao app relê o índice
     await fetchCollectionIndex(coll);
-    const antes = pedidos.length;
+    const daMusica = () => pedidos.filter((n) => n === 'music_9001').length;
+    const antes = daMusica();
     s.depoisDoIndice = await folha();
-    s.pedidosDaSegunda = pedidos.length - antes;
+    s.pedidosDaSegunda = daMusica() - antes;
 
     // 6 · uma estrofe só, de verdade
     store[9001] = lyricStanzasFromMeta(respostas.music_9002);
