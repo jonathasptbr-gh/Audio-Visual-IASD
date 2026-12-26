@@ -341,7 +341,10 @@ try {
     + 'senão ela mede um branco que não existe', contraste);
 
   await pg.click('#sorteioBtn');
-  await assentada('#sorteioPopup');
+  // O FATO, e não a opacidade: o miolo mora na gaveta e é opaco também fechado, e a
+  // abertura espera a leitura das preferências — num runner lento, medir sem isto lê antes.
+  await pg.waitForFunction(() => sorteioAberto() && !!sorteioPopupEl.getClientRects().length
+    && !!document.querySelector('#sorteioList .fit-seg'), null, { timeout: 10000 });
   // O RESULTADO PASSOU A SER A PÍLULA MAIS A LISTA (v1.8.84). Era um cartão de
   // uma frase, e o operador o tirou: *"repete as informações que já temos nas
   // seleções acima, como os filtros usados, e etc… Uma ação inútil, pois
