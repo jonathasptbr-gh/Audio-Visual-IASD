@@ -63,7 +63,7 @@ import { servirEstatico, abrirNavegador, esperarCortina, esperar, porque, checar
 // SEIS PASTAS, que a leitura editorial das coletâneas junta em DOIS álbuns —
 // mais a seção dos Favoritos, que é o terceiro bloco de raiz. É o suficiente:
 // o defeito é a diferença entre a tampa medida e a barra nua, e com `--tampa-h`
-// no teto (66px contra os 45,2 da barra) ele aparece inteiro. MEDIDO neste
+// folgada contra os 45,2 da barra ele aparece inteiro. MEDIDO neste
 // mesmo cenário, o título saltava 24,0 → 34,4.
 const SEMEAR = `
   const bytes = (n) => new Blob([new Uint8Array(n).fill(7)], { type: 'audio/mp4' });
@@ -93,8 +93,10 @@ const pg = await ctx.newPage();
 // A DISTÂNCIA DO TÍTULO AO TOPO DO PRÓPRIO CARD — é o que o olho segue, e é o
 // que o relato descreve. Medir a posição na TELA misturaria o deslize das
 // vizinhas; o que o operador vê é o título andando DENTRO da caixa dele.
-// O BOTÃO DO IMPORTAR (`li.lib-importar`, no fim da lista desde a v1.14.42) não é coleção: não tem
+// O BOTÃO DO IMPORTAR (`li.lib-importar`, o primeiro da lista) não é coleção: não tem
 // título a medir, e o índice dele não entra na conta.
+// A altura em que as três caixas ficam entre a barra e o teto.
+const ALTURA_BAIXA = 780;
 const medir = () => pg.evaluate(() => [...document.querySelectorAll('#hymnResults > li:not(.lib-importar)')]
   .map((li, i) => {
     // O NOME de um álbum, ou a barra da seção dos Favoritos — os dois são o
@@ -108,6 +110,7 @@ const medir = () => pg.evaluate(() => [...document.querySelectorAll('#hymnResult
       t: (nome && nome.textContent || '').trim().slice(0, 14),
       aberto: li.classList.contains('expanded') || li.classList.contains('aberto'),
       dentro: rn ? +(rn.top - rl.top).toFixed(1) : null,
+      letra: nome ? +parseFloat(getComputedStyle(li.querySelector('.coll-bar-name, .coll-group-name') || nome).fontSize).toFixed(2) : null,
     };
   }));
 
@@ -131,17 +134,26 @@ try {
     'e todos nascem FECHADOS, com um título a medir — a linha de base',
     antes.map((r) => r.t + ':' + r.dentro));
 
+  // A LETRA acompanha o bloco (até 1,12×), e neste cenário há folga: a premissa do caso 2b.
+  const menor = await pg.evaluate(() => {
+    const s = document.createElement('i'); s.style.fontSize = 'var(--fs-lg)';
+    document.body.appendChild(s); const v = parseFloat(getComputedStyle(s).fontSize); s.remove(); return v;
+  });
+  const cresceu = Math.min(...antes.map((r) => r.letra)) / menor;
+  checar(cresceu > 1.03 && cresceu <= 1.121,
+    'com folga na altura, a letra dos títulos cresce com o bloco — e não passa de 1,12×', { cresceu, menor });
+
   // ── 1. O TÍTULO DO BLOCO ABERTO ─────────────────────────────────────────
-  await pg.evaluate(() => document.querySelectorAll('#hymnResults > li')[1].click());
+  await pg.evaluate(() => document.querySelectorAll('#hymnResults > li:not(.lib-importar)')[1].click());
   const abriu = await esperar(pg, () => {
-    const li = document.querySelectorAll('#hymnResults > li')[1];
+    const li = document.querySelectorAll('#hymnResults > li:not(.lib-importar)')[1];
     return li.classList.contains('expanded') || li.classList.contains('aberto');
   }, null, 5000);
   checar(abriu === true, 'a segunda coleção abre ao toque', porque(abriu));
   // A ANIMAÇÃO DO CORPO leva 220 ms; a tampa mudava em DOIS quadros. Espera-se
   // o FATO (a altura parar de mudar), nunca um prazo.
   const assentou = await esperar(pg, () => {
-    const li = document.querySelectorAll('#hymnResults > li')[1];
+    const li = document.querySelectorAll('#hymnResults > li:not(.lib-importar)')[1];
     const h = li.getBoundingClientRect().height;
     const igual = window.__ultimaAltura === h;
     window.__ultimaAltura = h;
@@ -167,20 +179,43 @@ try {
     'e os títulos das coleções VIZINHAS ficam onde estavam — a tampa é uma '
     + 'medida da lista, não do bloco que foi tocado', andou);
 
+  // ── 2b. NEM A LETRA ─────────────────────────────────────────────────────
+  // Numa tela BAIXA: com a tampa no teto, aberta e fechada dão o mesmo número e o caso passaria
+  // sem a regra. A premissa é medida (a tampa muda ao abrir os Favoritos).
+  // REVERSÃO: escrever `--tampa-letra` com a tampa de agora encolhe todas ao abrir os Favoritos.
+  await pg.setViewportSize({ width: 430, height: ALTURA_BAIXA });
+  const comFavoritos = async (abertos) => {
+    await pg.evaluate(async (v) => { favAberto = v; renderSearchResults('');
+      await new Promise((f) => setTimeout(f, 500)); }, abertos);
+    return { linhas: await medir(), tampa: await pg.evaluate(() => parseFloat(
+      document.getElementById('hymnResults').style.getPropertyValue('--tampa-h'))) };
+  };
+  const semFav = await comFavoritos(false);
+  const comFav = await comFavoritos(true);
+  checar(comFav.linhas[0].aberto && semFav.tampa - comFav.tampa > 5 && semFav.linhas[0].letra > menor * 1.01
+    && comFav.linhas.every((r, i) => r.letra === semFav.linhas[i].letra)
+    && depois.every((r, i) => r.letra === antes[i].letra),
+    'abrir uma coleção ou os Favoritos não troca a LETRA de título nenhum, nem com a tampa mudando',
+    { tampa: [semFav.tampa, comFav.tampa], menor,
+      letras: comFav.linhas.map((r, i) => [r.t, semFav.linhas[i].letra, r.letra]) });
+  await comFavoritos(false);
+  await pg.setViewportSize({ width: 430, height: 900 });
+  await comFavoritos(false);
+
   // ── 3. FECHAR DEVOLVE TUDO AO LUGAR ─────────────────────────────────────
   // O respiro é RECOMPOSTO a cada render, e não uma coordenada guardada. Um
   // conserto de mão única — escrevê-lo ao abrir e nunca revisá-lo — passaria nas
   // duas metades acima e deixaria o vão pendurado sobre uma barra que já voltou
   // ao tamanho natural.
-  await pg.evaluate(() => document.querySelectorAll('#hymnResults > li')[1].click());
+  await pg.evaluate(() => document.querySelectorAll('#hymnResults > li:not(.lib-importar)')[1].click());
   const fechou = await esperar(pg, () => {
-    const li = document.querySelectorAll('#hymnResults > li')[1];
+    const li = document.querySelectorAll('#hymnResults > li:not(.lib-importar)')[1];
     return !li.classList.contains('expanded') && !li.classList.contains('aberto');
   }, null, 5000);
   checar(fechou === true, 'a coleção fecha ao segundo toque', porque(fechou));
   await pg.evaluate(() => { window.__ultimaAltura = -1; });
   await esperar(pg, () => {
-    const h = document.querySelectorAll('#hymnResults > li')[1].getBoundingClientRect().height;
+    const h = document.querySelectorAll('#hymnResults > li:not(.lib-importar)')[1].getBoundingClientRect().height;
     const igual = window.__ultimaAltura === h;
     window.__ultimaAltura = h;
     return igual;

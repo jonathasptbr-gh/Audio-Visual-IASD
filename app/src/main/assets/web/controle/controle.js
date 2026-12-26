@@ -462,9 +462,9 @@ const toolsBodyEl = document.getElementById('toolsBody');
 // O RODAPÉ FIXO da folha (v1.8.89), irmão do corpo — ver `renderFoot`.
 const toolsFootEl = document.getElementById('toolsFoot');
 const toolsCloseEl = document.getElementById('toolsClose');
-// A SETA DE VOLTAR À LISTA (v1.14.26) — no canto DIREITO do cabeçalho, o mesmo
-// lugar do ✕ (v1.14.27), à vista só quando a ferramenta foi aberta PELA lista
-// (ver `pintarCabecalhoDasFerramentas`).
+// O ✕ da ESQUERDA e a SETA de voltar (no canto do `toolsClose`): os dois só
+// quando a ferramenta foi aberta PELA lista (`pintarCabecalhoDasFerramentas`).
+const toolsSairEl = document.getElementById('toolsSair');
 const toolsVoltarEl = document.getElementById('toolsVoltar');
 // O TÍTULO da folha (v1.13.3) — ver `pintarCabecalhoDasFerramentas`.
 const toolsTitleEl = document.getElementById('toolsTitle');
@@ -504,7 +504,7 @@ let cronos = { ativo: '', itens: [{ id: '', nome: 'Cronograma', qtd: 0, usado: 0
 // instalando um APK —, e por isso o Registro os mostra à parte: "web v1.0.7 ·
 // shell v1.0.3" diz na hora que o OTA chegou e o APK não. Manter `WEB_VERSION` igual ao
 // `version` do version.json: é ele que dispara (ou não) a atualização.
-const WEB_VERSION = '1.16.5';
+const WEB_VERSION = '1.16.6';
 
 // O ESTADO DA ATUALIZAÇÃO NASCE AQUI, NO TOPO, e isso não é organização:
 // **estado lido por qualquer caminho de render nasce junto do resto do estado
@@ -763,6 +763,11 @@ const hymnSearchPopupEl = document.getElementById('hymnSearchPopup');
 const hymnSearchInputEl = document.getElementById('hymnSearchInput');
 const hymnSearchLimparEl = document.getElementById('hymnSearchLimpar');
 const hymnResultsEl = document.getElementById('hymnResults');
+// O MIOLO DA PLAYLIST AUTOMÁTICA, o outro estado da MESMA gaveta (ver `abrirSorteio`). Aqui no topo
+// porque `closeHymnSearch` roda na CARGA do módulo e pergunta por ele.
+const sorteioPopupEl = document.getElementById('sorteioPopup');
+const sorteioBtnEl = document.getElementById('sorteioBtn');
+function sorteioAberto() { return sorteioPopupEl.classList.contains('open'); }
 const bibleVerPopupEl = document.getElementById('bibleVerPopup');
 const bibleVerListEl = document.getElementById('bibleVerList');
 const bibleVerCloseEl = document.getElementById('bibleVerClose');
@@ -2178,7 +2183,7 @@ function previaCheia() { return pvInteira || document.fullscreenElement === prev
 // `let` declarado depois dela seria zona morta temporal. `simpleSel` é a linha que o
 // operador acabou de tocar; os tempos estão em `SIMPLE_FEEDBACK_MS` e vizinhos.
 const SIMPLE_FEEDBACK_MS = 420;   // quanto a linha escolhida FICA marcada antes de a tela sair
-const SIMPLE_SAIDA_MS = 320;      // a Biblioteca recolhe (o `--pop-anim` da janela, com folga)
+const SIMPLE_SAIDA_MS = 320;      // a Biblioteca recolhe (o `--pop-anim` da janela, com folga); nos dois modos
 const SIMPLE_ENTRADA_MS = 520;    // a leitura entra (atraso + duração da animação)
 const SIMPLE_SEL_JANELA_MS = 3000;
 let simpleSel = { em: 0, chave: '', termo: '', emVoo: false };
@@ -6072,6 +6077,7 @@ function hideBibleVerse() {
 function projectBibleVerse(idx) {
   const s = bibleSession;
   if (!s || idx < 0 || idx >= s.verses.length) return;
+  const jaNoAr = s.projecting;
   soUmProvedorDeTexto('bible');   // cartão único: um provedor por vez
   s.idx = idx;
   s.projecting = true;
@@ -6081,6 +6087,7 @@ function projectBibleVerse(idx) {
   persistCurrent();
   // Camada de texto unificada: modo 'verse' (sublinha = referência dourada).
   cmd({ type: 'text', mode: 'verse', main: v.text, sub: ref, view: 'visual' });
+  historicoCena('verse', { versionId: s.versionId, bookIdx: s.bookIdx, chapter: s.chapter, verse: v.n }, ref, jaNoAr);
   renderControls();
   renderNowPlaying();
   renderSlideNav();
@@ -6917,6 +6924,7 @@ function projetarMensagemCue(d, cueId) {
   view = 'visual';
   persistCurrent();
   cmd({ type: 'text', mode: 'message', main: texto, sub: '', view: 'visual' });
+  historicoCena('message', { text: texto }, texto);
   renderControls();
   renderNowPlaying();
   renderSlideNav();
@@ -7049,7 +7057,7 @@ async function projectSongLyricsOnly(coll, s) {
       return;
     }
     soUmProvedorDeTexto('songlyrics');
-    lyricSession = { title: songLabel(coll, s), slides, idx: 0, projecting: true };
+    lyricSession = { title: songLabel(coll, s), slides, idx: 0, projecting: true, collId: coll.id, songId: s.id_music };
     projectLyricStanza(0);
   } finally {
     bg.soltar();
@@ -7104,8 +7112,12 @@ async function lyricSlidesFor(coll, s) {
 
 function projectLyricStanza(idx) {
   if (!lyricSession) return;
+  // `noHistorico` distingue passar estrofe de pôr a letra no ar.
+  const jaNoAr = lyricSession.projecting && lyricSession.noHistorico;
   lyricSession.idx = Math.min(Math.max(idx, 0), lyricSession.slides.length - 1);
   lyricSession.projecting = true;
+  lyricSession.noHistorico = true;
+  historicoCena('songlyrics', { collId: lyricSession.collId, songId: lyricSession.songId }, lyricSession.title, jaNoAr);
   view = 'visual';
   persistCurrent();
   // ===== A LETRA AVULSA USA A CAMADA DA LETRA, NÃO O CARTÃO (v1.9.7) =====
@@ -7404,6 +7416,7 @@ function cenaDeRoteiroNoAr() {
 // um texto manual por vez).
 function projectMessage(idx) {
   if (idx < 0 || idx >= messages.length) return;
+  const jaNoAr = msgProjecting() && msgSession.idx === idx;
   soUmProvedorDeTexto('message');
   msgSession = { idx, projecting: true };
   view = 'visual';
@@ -7413,6 +7426,7 @@ function projectMessage(idx) {
   // quem tem o registro na mão é o Controle, no instante em que emite.
   cmd({ type: 'text', mode: 'message', main: messages[idx].text, sub: '',
     estilo: messages[idx].estilo || null, view: 'visual' });
+  historicoCena('message', { msgId: messages[idx].id, text: messages[idx].text }, messages[idx].text, jaNoAr);
   renderControls();
   renderNowPlaying();
   renderSlideNav();
@@ -7435,6 +7449,7 @@ function projetarVisualSobre(rec) {
   view = 'visual';
   persistCurrent();
   cmd({ type: 'text', mode: 'image', mediaId: rec.id, page: 0, sub: '', view: 'visual' });
+  historicoRegistrar(rec.id, rec);
   renderControls();
   renderNowPlaying();
   renderSlideNav();
@@ -10653,9 +10668,9 @@ function renderMsg() {
 // A LISTA das sete, uma linha por ferramenta (`FERRAMENTAS`), dividindo a altura da
 // folha — um nível de escolha só até a ferramenta. O toque abre a ferramenta; o voltar
 // devolve a lista quando ela foi aberta POR ela — a seta no cabeçalho e o voltar do
-// Android fazem o mesmo (v1.14.26). Aberta DIRETO (a engrenagem do Cronograma e dos
-// Favoritos, o tour, a porta dos oráculos), o cabeçalho mostra o ✕, que fecha a folha,
-// e não a seta: `ferrVeioDaLista` é a pergunta que separa os dois caminhos. Na lista
+// Android fazem o mesmo (v1.14.26), e o ✕ da esquerda fecha tudo. Aberta DIRETO (a
+// engrenagem do Cronograma e dos Favoritos, o tour, a porta dos oráculos), o cabeçalho
+// mostra só o ✕ da direita: `ferrVeioDaLista` é a pergunta que separa os dois caminhos. Na lista
 // quem fecha é a seta na casa da porta (`#toolsFechar`). Os nomes internos
 // (`ferrNaGrade`, `renderGradeDeFerramentas`, `#ferrGrade`, `.ferr-tile`) são da GRADE
 // que a lista substituiu — renomeá-los não muda um pixel.
@@ -10676,8 +10691,8 @@ function renderMsg() {
 let miscTool = 'msg';
 let ferrNaGrade = true;
 // DE ONDE A FERRAMENTA FOI ABERTA (v1.14.26): `true` = o toque na linha da lista (a
-// seta volta para ela); `false` = a folha abriu DIRETO na ferramenta pela engrenagem
-// do Cronograma/Favoritos, pelo tour ou pelos oráculos (o ✕ fecha a folha). Escrito
+// seta volta para ela, o ✕ da esquerda fecha); `false` = a folha abriu DIRETO na
+// ferramenta pela engrenagem do Cronograma/Favoritos, pelo tour ou pelos oráculos. Escrito
 // por `abrirFerramenta` e lido por `pintarCabecalhoDasFerramentas` e `__avBack`.
 let ferrVeioDaLista = false;
 
@@ -10917,12 +10932,12 @@ function pintarCabecalhoDasFerramentas() {
   const atual = ferramentaAtual();
   const f = FERRAMENTAS.find((x) => x.id === atual);
   toolsTitleEl.textContent = ferrNaGrade || !f ? 'Ferramentas' : f.nome;
-  // AS DUAS SAÍDAS SÃO EXCLUSIVAS e dividem o MESMO canto (v1.14.27): aberta
-  // pela lista, a seta volta para ela; aberta direto (a engrenagem, o tour, os
-  // oráculos), o ✕ fecha a folha. Na lista o cabeçalho inteiro é escondido pelo
-  // CSS, e o par fica sem uso.
+  // Aberta pela lista: ✕ à esquerda (fecha tudo) e seta à direita (volta à
+  // lista). Aberta direto (a engrenagem, o tour, os oráculos): só o ✕ da direita.
+  // Na lista o CSS esconde o cabeçalho inteiro.
   const dentro = !ferrNaGrade && !!f;
   if (toolsVoltarEl) toolsVoltarEl.hidden = !(dentro && ferrVeioDaLista);
+  if (toolsSairEl) toolsSairEl.hidden = !(dentro && ferrVeioDaLista);
   if (toolsCloseEl) toolsCloseEl.hidden = !(dentro && !ferrVeioDaLista);
   toolsTitleEl.hidden = false;
 }
@@ -11806,8 +11821,8 @@ function importarArquivos() {
 // importar arquivo da barra de topo do app para dentro da biblioteca … Isso vai valer também para o
 // modo simples, mas lá … 'buscar na galeria' ou algo do tipo que seja mais didático"*. Nos DOIS modos.
 //
-// É UM BOTÃO NO FIM DA LISTA, e não um bloco de coleção (v1.14.42, pedido do operador: *"uma cor
-// e design de botão e não de uma coleção"* e *"que ele fique no fim da lista e não no topo"*): o
+// É UM BOTÃO, O PRIMEIRO ITEM DA LISTA (logo abaixo da busca, rolando com ela), e não um bloco
+// de coleção (v1.14.42, pedido do operador: *"uma cor e design de botão e não de uma coleção"*): o
 // `li` é `bloco-fixo` (a altura é a do botão, fora da repartição da tampa) e o alvo é o
 // `<button>` de dentro — o par `--btn-accent`/`--accent` e o `--press` dos controles. Avançado:
 // "Importar arquivo" (`#icoArquivoMais`); Modo Fácil: "Buscar na galeria" (`#icoGaleria`).
@@ -13056,17 +13071,27 @@ function categoryCards(cat) {
   return out;
 }
 
-// O MIOLO do cabeçalho de grupo — contador (busy/done/fração) + botão de
-// lote/cancelar — hoje usado só pelo `header()` da lista, por CATEGORIA.
-function montarResumoGrupo(host, key, text, colls, gOpts) {
+// O MIOLO do cabeçalho de grupo — o peso (ou o progresso do lote) e o botão de
+// baixar/cancelar —, usado pelo `grupo()` da lista, por CATEGORIA.
+//
+// O PESO VAI SOB O NOME, na coluna `info`, com as MESMAS classes do card
+// (`.coll-bar-meta` > `.coll-bar-sync`): na raiz, seção e card são linhas irmãs, e
+// uma receita só é o que as impede de divergir. Sem dado, silêncio, como no card.
+function montarResumoGrupo(host, info, key, text, colls, gOpts) {
   const g = gui(key);
   const complete = grupoCompleto(colls);
 
-  const info = document.createElement('span');
-  // `busy` fica (ele diz que ALGO está acontecendo, que o número não diz).
-  info.className = 'coll-group-count' + (g.busy ? ' busy' : '');
-  info.textContent = g.status || fracaoPeso(colls.map((c) => c.id)) || '—';
-  host.appendChild(info);
+  const resumo = g.status || fracaoPeso(colls.map((c) => c.id));
+  if (resumo) {
+    const meta = document.createElement('div');
+    meta.className = 'coll-bar-meta';
+    const peso = document.createElement('span');
+    // `busy` fica (ele diz que ALGO está acontecendo, que o número não diz).
+    peso.className = 'coll-bar-sync coll-group-count' + (g.busy ? ' busy' : '');
+    peso.textContent = resumo;
+    meta.appendChild(peso);
+    info.appendChild(meta);
+  }
 
   // COM O GRUPO INTEIRO BAIXADO O BOTÃO SAI DA LINHA (v5.135) — a MESMA regra
   // da barra do card. Enquanto o download ROLA ele continua, porque ali ele é
@@ -13120,6 +13145,9 @@ function renderCollectionsListMiolo(alvo, redesenhar) {
   alvo = alvo || libraryEl;
   redesenhar = redesenhar || renderLibrary;
   redesenharAcervo = redesenhar;
+  // O IMPORTAR ABRE A LISTA, nos dois modos, e rola com ela — ver `blocoImportar`. Não conta
+  // como coleção (`any`): sem acervo, o "Nenhuma coleção" continua dito, abaixo dele.
+  alvo.appendChild(blocoImportar());
   const byId = new Map(allCollections().map((c) => [c.id, c]));
   let any = false;
   // ===== AS COLETÂNEAS DISSOLVIDAS (v1.5.16) =====
@@ -13206,7 +13234,11 @@ function renderCollectionsListMiolo(alvo, redesenhar) {
     const name = document.createElement('span');
     name.className = 'coll-group-name';
     name.textContent = text;
-    bar.appendChild(name);
+    // A coluna nome + peso, a mesma do card (ver `montarResumoGrupo`).
+    const info = document.createElement('div');
+    info.className = 'coll-bar-info';
+    info.appendChild(name);
+    bar.appendChild(info);
     // O RESUMO do grupo é o mesmo de antes, e ele importa mais agora: fechado,
     // ele é a única coisa que o cabeçalho diz sobre o que há lá dentro.
     if (gOpts && gOpts.acoes) {
@@ -13230,7 +13262,7 @@ function renderCollectionsListMiolo(alvo, redesenhar) {
         bar.appendChild(b);
       });
     } else if (colls && colls.length) {
-      montarResumoGrupo(bar, 'grp:' + text, text, colls, gOpts);
+      montarResumoGrupo(bar, info, 'grp:' + text, text, colls, gOpts);
     }
     li.appendChild(bar);
 
@@ -13482,10 +13514,6 @@ function renderCollectionsListMiolo(alvo, redesenhar) {
     empty.textContent = 'Nenhuma coleção disponível.';
     alvo.appendChild(empty);
   }
-  // O IMPORTAR FECHA A LISTA, nos dois modos — ver `blocoImportar`. Não conta como coleção
-  // (`any`): sem acervo, o "Nenhuma coleção" continua dito, acima dele.
-  alvo.appendChild(blocoImportar());
-
   if (alvo === hymnResultsEl) acertarAvisoDaFonte(true);
 }
 
@@ -14411,7 +14439,7 @@ let collRefreshTimer = null;
 // pela espera abaixo — duas escritas da mesma pergunta divergiriam no primeiro
 // ajuste, e a de baixo passaria a segurar (ou a soltar) o redesenho errado.
 function acervoAVista() {
-  return hymnSearchPopupEl.classList.contains('open')
+  return hymnSearchPopupEl.classList.contains('open') && !sorteioAberto()
     && searchIsBrowsing(normalizeForSearch(hymnSearchInputEl.value).trim());
 }
 /**
@@ -14785,15 +14813,15 @@ function reconciliarAcervo() {
       acervoSoEsqueleto = true;
       try { renderCollectionsListMiolo(raizSombra, redesenharAcervo); } finally { acervoSoEsqueleto = false; }
       if (JSON.stringify(esqueletoDoAcervo(hymnResultsEl)) !== JSON.stringify(esqueletoDoAcervo(raizSombra))) return false;
-      // Os resumos dos grupos (progresso do download do grupo, contagem): só o que vem DEPOIS da
-      // seta e do nome; os Favoritos ficam fora.
+      // Os resumos dos grupos (progresso do download do grupo, peso): tudo o que vem DEPOIS da
+      // seta; os Favoritos ficam fora.
       const gV = [...hymnResultsEl.children].filter((e) => e.classList.contains('coll-group'));
       const gS = [...raizSombra.children].filter((e) => e.classList.contains('coll-group'));
       gV.forEach((g, i) => {
         if (g.classList.contains('coll-group--fav')) return;
         const bv = g.querySelector(':scope > .coll-group-bar');
         const bs = gS[i] && gS[i].querySelector(':scope > .coll-group-bar');
-        if (bv && bs) morphPassivo(bv, bs, 2);
+        if (bv && bs) morphPassivo(bv, bs, 1);
       });
       const vivos = cartoesDoAcervo(hymnResultsEl);
       const stubs = cartoesDoAcervo(raizSombra);
@@ -15886,6 +15914,8 @@ window.addEventListener('resize', () => acertarEscalaDaBiblioteca());
 
 function limparTampa(lista) {
   lista.style.removeProperty('--tampa-h');
+  lista.style.removeProperty('--tampa-letra');
+  lista.style.removeProperty('--titulo-teto');
   lista.style.removeProperty('--tampa-topo');
   // O RESPIRO É POR BLOCO (ver abaixo), então limpá-lo na lista não basta: um
   // valor de ontem preso num `<li>` sobrevive a todo desvio desta função.
@@ -15904,8 +15934,7 @@ function calcularTampa(lista, favFechada) {
   if (!blocos.length) return null;
   const cs = getComputedStyle(lista);
   const gap = parseFloat(cs.rowGap) || 0;
-  // O RESPIRO DO PRIMEIRO FILHO (v1.5.20)
-  // (`.coll-group--drop:first-child`) é margem, e ela consome espaço da coluna
+  // O RESPIRO DO PRIMEIRO FILHO (v1.5.20) é margem, e ela consome espaço da coluna
   // sem entrar em `clientHeight`/padding/gap.
   const margemTopo = parseFloat(getComputedStyle(blocos[0]).marginTop) || 0;
   const util = lista.clientHeight - (parseFloat(cs.paddingTop) || 0)
@@ -15933,14 +15962,38 @@ function calcularTampa(lista, favFechada) {
       : b.getBoundingClientRect().height);
   }
   if (!n) return null;
-  // SÓ CRESCE, e nunca acima do teto de hoje: o `--bar-raiz-max` existe porque
-  // a lista pode ter POUCOS blocos (três coleções dariam 183px cada).
-  // NO MODO FÁCIL o teto é o do escopo da lista (v1.13.9), lido da `--lib-teto-px` — registrada
-  // como `<length>`, então resolvida em pixels. Fora dele ela vale 0 e o caminho é o de sempre.
-  const tetoDaLista = parseFloat(getComputedStyle(lista).getPropertyValue('--lib-teto-px')) || 0;
-  const teto = tetoDaLista > 0 ? tetoDaLista : (parseFloat(getComputedStyle(document.documentElement)
-    .getPropertyValue('--bar-raiz-max')) || 66);
+  // SÓ CRESCE, e nunca acima do teto: o `--bar-raiz-max` existe porque a lista pode ter
+  // POUCOS blocos (três coleções dariam 183px cada). Ele é lido da `--lib-teto-px`, registrada
+  // como `<length>` (resolvida em pixels) e declarada na `.acervo` para os dois modos.
+  const teto = parseFloat(cs.getPropertyValue('--lib-teto-px')) || 0;
   return { h: Math.max(base / n, Math.min(sobra / n, teto)), base, n, blocos };
+}
+
+// ATÉ ONDE A LETRA DO TÍTULO CRESCE: 1,12× (ver `--titulo-extra` na folha), ou menos, para que
+// nenhum nome que cabe inteiro no tamanho de sempre passe a sair com "…". O nome que já não
+// cabia não conta: um só prenderia a lista inteira. Um bloco ABERTO tem botões a mais na barra;
+// para ele vale a folga de quando estava fechado, senão abrir trocaria a letra de todos.
+const TITULO_MAX = 1.12;
+const folgaDoTitulo = new Map();   // nome → { w: largura da lista, f: quanto a letra pode crescer }
+function tetoDoTitulo(lista) {
+  // A medida é no tamanho de sempre, e não no que a passada anterior escreveu.
+  lista.style.removeProperty('--titulo-teto');
+  const w = lista.clientWidth;
+  const faixa = document.createRange();
+  let teto = TITULO_MAX;
+  for (const b of lista.children) {
+    const nome = b.querySelector(':scope > .coll-bar .coll-bar-name, :scope > .coll-group-bar .coll-group-name');
+    if (!nome) continue;
+    let folga = folgaDoTitulo.get(nome.textContent);
+    if (!folga || folga.w !== w || blocoDeRaizFechado(b)) {
+      faixa.selectNodeContents(nome);
+      const texto = faixa.getBoundingClientRect().width;
+      folga = { w, f: nome.scrollWidth > nome.clientWidth || !texto ? 0 : nome.clientWidth / texto };
+      folgaDoTitulo.set(nome.textContent, folga);
+    }
+    if (folga.f >= 1) teto = Math.min(teto, folga.f);
+  }
+  return teto;
 }
 
 function medirTampa(lista) {
@@ -15953,13 +16006,31 @@ function medirTampa(lista) {
     limparTampa(lista);
     return;
   }
+  const respiro = (b, alvo) => {
+    const barra = b.querySelector('.coll-group-bar, .coll-bar, .row');
+    return Math.max(0, (alvo - (barra || b).getBoundingClientRect().height) / 2);
+  };
+  // OS FAVORITOS ABERTOS USAM A TAMPA DE QUANDO FECHAM (v1.12.58): a deles some da conta
+  // quando abrem, e o respiro calculado na tampa de agora descia
+  // o título 10,4px ao fechar. A tampa de depois é a mesma régua, com eles fechados.
+  // E O RESPIRO DELES SE ESCREVE ANTES DA CONTA: ele é parte da altura que ela desconta, e
+  // escrito depois a mesma tela só acertava na medida seguinte (85,8 → 90,6px, MEDIDO).
+  const fav = [...lista.children].find((b) => b.classList.contains('coll-group--fav')
+    && b.classList.contains('aberto'));
+  const contaFechada = fav ? calcularTampa(lista, true) : null;
+  if (contaFechada) fav.style.setProperty('--tampa-topo', respiro(fav, contaFechada.h).toFixed(2) + 'px');
   const conta = calcularTampa(lista, false);
   if (!conta) { limparTampa(lista); return; }
   const { h, base, n, blocos } = conta;
+  const hFav = contaFechada ? contaFechada.h : h;
   lista.style.setProperty('--tampa-h', h.toFixed(2) + 'px');
+  // A LETRA do título segue a altura com TUDO fechado (ver `--tampa-letra` na folha): com a de
+  // agora, abrir os Favoritos encolheria a letra de todo título à vista.
+  if (appMode !== 'simple') lista.style.setProperty('--titulo-teto', tetoDoTitulo(lista).toFixed(3));
+  lista.style.setProperty('--tampa-letra', hFav.toFixed(2) + 'px');
   // ===== E O RESPIRO ACIMA DA BARRA, PARA O TÍTULO NÃO SE MEXER (v1.8.50) =====
   //
-  // MEDIDO a 430×900 com três blocos de raiz (`--tampa-h` no teto de 66px):
+  // MEDIDO a 430×900 com três blocos de raiz e a tampa em 66px:
   // abrindo um hinário, o título DELE ia de 24,0 para 34,4px do topo do próprio
   // card — um pulo de 10,4px no instante do toque, no único elemento que o olho
   // estava seguindo.
@@ -15989,22 +16060,10 @@ function medirTampa(lista) {
   // `topo + barra + topo = --tampa-h`, e ela só fecha se `barra` for a daquele
   // bloco: a de uma seção e a de um card diferem (MEDIDO, 0,86px a 430×900), e
   // uma média erraria nos dois. O laço já tem a barra na mão.
-  // OS FAVORITOS ABERTOS USAM A TAMPA DE QUANDO FECHAM (v1.12.58): a deles some da conta
-  // quando abrem, e o respiro calculado na tampa de agora descia
-  // o título 10,4px ao fechar. A tampa de depois é a mesma régua, com eles fechados.
-  const favAbertos = blocos.some((b) => b.classList.contains('coll-group--fav')
-    && b.classList.contains('aberto'));
-  const contaFechada = favAbertos ? calcularTampa(lista, true) : null;
-  const hFav = contaFechada ? contaFechada.h : h;
-  const topoDe = (b) => {
-    const barra = b.querySelector('.coll-group-bar, .coll-bar, .row');
-    const alt = barra ? barra.getBoundingClientRect().height
-      : b.getBoundingClientRect().height;
-    const alvo = b.classList.contains('coll-group--fav') ? hFav : h;
-    return Math.max(0, (alvo - alt) / 2);
-  };
   for (const b of blocos) {
-    if (!b.classList.contains('bloco-fixo')) b.style.setProperty('--tampa-topo', topoDe(b).toFixed(2) + 'px');
+    if (b !== fav && !b.classList.contains('bloco-fixo')) {
+      b.style.setProperty('--tampa-topo', respiro(b, h).toFixed(2) + 'px');
+    }
   }
   // O da LISTA fica como piso herdado: um bloco acrescentado entre esta medição
   // e a próxima nasce com um respiro plausível em vez de nenhum.
@@ -16024,7 +16083,11 @@ function medirTampa(lista) {
 // conteúdo dela inteiro.
 function acertarTampa(lista) {
   if (!lista) return;
-  requestAnimationFrame(() => { if (lista.isConnected) medirTampa(lista); });
+  requestAnimationFrame(() => {
+    if (!lista.isConnected) return;
+    medirTampa(lista);
+    if (lista === hymnResultsEl) acertarVeu(lista);   // a tampa muda a altura do conteúdo
+  });
 }
 
 // ===== OS FAVORITOS ABREM E FECHAM NUM MOVIMENTO SÓ (v1.12.56) =====
@@ -16124,6 +16187,7 @@ function remedirTampa() {
   cancelAnimationFrame(tampaRaf);
   tampaRaf = requestAnimationFrame(() => {
     tampaRaf = 0;
+    if (!hymnResultsEl.clientHeight) return;   // o sorteio está no lugar dela (ver o observador)
     if (!hymnResultsEl.isConnected || !hymnResultsEl.classList.contains('acervo')) return;
     // OS BLOCOS ACOMPANHAM SEM SALTO (v1.13.9): a lista cresce quando a linha de controles do
     // Modo Fácil recolhe (v1.13.8), e a tampa nova chega ao FIM da animação da janela. Os blocos
@@ -16134,6 +16198,9 @@ function remedirTampa() {
     const antes = fechados.map((b) => b.getBoundingClientRect().height);
     medirTampa(hymnResultsEl);
     fechados.forEach((b, i) => animarAlturaDeBloco(b, antes[i], b.getBoundingClientRect().height));
+    // O véu respondeu à lista ANTES da tampa nova: sem remedir, o de baixo fica aceso sobre
+    // uma lista que voltou a caber (abrir o teclado).
+    acompanharVeu(hymnResultsEl, ACC_MS);
   });
 }
 if (typeof ResizeObserver === 'function' && hymnResultsEl) {
@@ -16141,6 +16208,9 @@ if (typeof ResizeObserver === 'function' && hymnResultsEl) {
     const h = hymnResultsEl.clientHeight;
     if (h === tampaAlturaVista) return;
     tampaAlturaVista = h;
+    // SEM ALTURA = o sorteio está no lugar dela: medir ali escreveria tampas de zero. A volta muda
+    // a altura de 0 para a de verdade, e este mesmo observador mede de novo.
+    if (!h) return;
     if (!hymnSearchPopupEl.classList.contains('open')) return;
     if (janelaDaBibliotecaAndando()) { tampaPendente = true; return; }
     remedirTampa();
@@ -16652,7 +16722,7 @@ async function send(id, daFila, recPronto) {
   diagC('entrou em cena: ' + ((currentItem && currentItem.name) || id)
     + (daFila ? ' ← fila' : ''));
   // E O HISTÓRICO DO CULTO, pelo mesmo argumento da linha acima: `send` é o
-  // ponto por onde TODOS os caminhos passam. Ver `historicoRegistrar`.
+  // ponto por onde TODA MÍDIA passa. Ver `historicoRegistrar`.
   historicoRegistrar(id, currentItem);
   // ESTE `load` COMEÇA SEMPRE DO ZERO E TOCANDO — projetar é começar. Quem
   // entra no meio da mídia é a RECONEXÃO do telão, e ela tem caminho próprio
@@ -26601,7 +26671,7 @@ new MutationObserver(() => pedirVeus())
  * a mesma resposta e ela seria a errada em um dos dois casos.
  */
 function openHymnSearch(comFoco) {
-  hymnSearchInputEl.placeholder = 'Nome, número ou trecho da letra…';
+  pintarMioloDaBiblioteca();
   // Com o servidor da biblioteca fora, abrir a Biblioteca pergunta de novo (v1.12.43).
   reapurarFonteSePreciso('biblioteca aberta');
   // (O CAMPO É LIMPO AO FECHAR, não aqui — ver `closeHymnSearch`. Continua
@@ -26649,7 +26719,7 @@ function openHymnSearch(comFoco) {
 /**
  * AS DUAS MEDIDAS DA JANELA (v1.5.2), e as duas saem de uma leitura só.
  *
- * A Biblioteca é uma coluna `[barra][lista]` de tela cheia. Aberta, ela é
+ * A Biblioteca é uma coluna `[barra][miolo]` de tela cheia. Aberta, ela é
  * `translateY(0)` — a barra no topo da tela. Fechada, ela desce até a barra
  * pousar no LUGAR dela: o topo da caixa de controles, acima do nome da mídia em
  * exibição.
@@ -26770,6 +26840,7 @@ function medirBarraDaBiblioteca() {
   // transição, e ficar presa atrás da caixa oculta era o mesmo defeito por outra
   // porta.
   if (mudou) semAnimarAJanela();
+  acertarCoberturaDoSorteio();
 }
 
 /**
@@ -26846,6 +26917,7 @@ function resetarBiblioteca() {
 
 function closeHymnSearch(opts) {
   const calma = !!(opts && opts.calma);
+  desligarSorteio();
   // A ESCOLHA DE UMA MÚSICA NÃO FECHA NADA NA HORA (v1.11.12). `playSongVariant` e os
   // outros chamam isto no instante do toque, e fechar ali trocava a tela debaixo do
   // dedo. Com uma linha TOCADA há pouco, a saída vira coreografia (`simpleAguardarSaida`).
@@ -26865,6 +26937,10 @@ function closeHymnSearch(opts) {
   // a tira de cena é `renderSimpleCorpo`, quando a mídia entra no ar e a pergunta
   // muda.
   const docada = simplesBibliotecaDocada();
+  // ENCAIXADA a janela fica à vista, então a lista volta ao lugar já; fechando, o miolo do sorteio
+  // desce com ela, e a lista só o troca com a janela já no lugar — não pisca no caminho.
+  if (docada) pintarMioloDaBiblioteca();
+  else if (sorteioPopupEl.parentElement.classList.contains('com-sorteio')) setTimeout(pintarMioloDaBiblioteca, SIMPLE_SAIDA_MS);
   if (!docada) {
     hymnSearchPopupEl.classList.remove('open');
     document.body.classList.remove('lib-aberta');
@@ -26917,6 +26993,8 @@ function closeHymnSearch(opts) {
 function searchIsBrowsing(q) { return !q; }
 
 function renderSearchResults(query) {
+  // COM O SORTEIO NO LUGAR a lista está escondida, e quem volta a ela a redesenha (`fecharSorteio`).
+  if (sorteioAberto()) return;
   const q = normalizeForSearch(query).trim();
   // Digitou outra coisa: os resultados do YouTube da busca anterior saem de
   // cena. Deixá-los ali embaixo de um termo novo é oferecer a resposta errada.
@@ -28075,9 +28153,12 @@ let ytAutoTimer = 0;
 // pela metade ("Fir"), uma vez por letra digitada. Meio segundo parado é o
 // sinal de que o operador terminou de escrever.
 const YT_AUTO_MS = 500;
-function armarAutoBuscaYt(sentinela, termo) {
+function desarmarAutoBuscaYt() {
   if (ytAutoObs) { ytAutoObs.disconnect(); ytAutoObs = null; }
   clearTimeout(ytAutoTimer);
+}
+function armarAutoBuscaYt(sentinela, termo) {
+  desarmarAutoBuscaYt();
   // Nada a fazer se já pesquisou este termo, se está pesquisando, ou se o shell
   // não sabe pesquisar (ali o botão abre o YouTube por fora — disparar isso
   // sozinho seria tirar o operador do app sem ele ter pedido).
@@ -30106,10 +30187,7 @@ async function addSongToDestinos(coll, s, variant, destinos, btn) {
 // isso a folha se redesenha quando ela resolve (senão o contador anuncia menos
 // faixas do que existem, e é ele que o operador lê antes de tocar).
 
-const sorteioPopupEl = document.getElementById('sorteioPopup');
-const sorteioBtnEl = document.getElementById('sorteioBtn');
 const sorteioSimplesBtnEl = document.getElementById('sorteioSimplesBtn');
-const sorteioCloseEl = document.getElementById('sorteioClose');
 const sorteioListEl = document.getElementById('sorteioList');
 
 // A escolha do operador, guardada entre sessões. Os padrões são os do
@@ -30429,7 +30507,7 @@ function sorteioAquecer() {
   sorteioAquecendo = true;
   sorteioAqueceTimer = setTimeout(() => {
     sorteioAquecendo = false;
-    if (sorteioPopupEl.classList.contains('open')) atualizarContaSorteio();
+    if (sorteioAberto()) atualizarContaSorteio();
   }, SORTEIO_AQUECE_MS);
 }
 
@@ -30445,10 +30523,67 @@ function sorteioPool() {
 
 // ---- A folha ----------------------------------------------------------------
 
+// ===== UM ESTADO DA GAVETA DA BIBLIOTECA =====
+// Uma janela, uma barra, um ✕, dois miolos: `#hymnResults` e `#sorteioPopup`. `.open` no
+// `#sorteioPopup` é o ESTADO; `com-sorteio` na folha é o DESENHO, e os dois só discordam enquanto a
+// janela desce (o miolo do sorteio vai com ela).
+//
+// | gesto            | veio da Biblioteca  | veio de fora        |
+// |------------------|---------------------|---------------------|
+// | ✕ da barra       | fecha a gaveta      | fecha a gaveta      |
+// | voltar do Android| volta à lista       | fecha a gaveta      |
+// | o dado (aceso)   | volta à lista       | vai à lista         |
+// | Tocar agora      | fecha a gaveta      | fecha a gaveta      |
+let sorteioVeioDaBiblioteca = false;
+
+function pintarMioloDaBiblioteca() {
+  const sorteio = sorteioAberto();
+  sorteioPopupEl.parentElement.classList.toggle('com-sorteio', sorteio);
+  pintarBarraDaGaveta();
+}
+function pintarBarraDaGaveta() {
+  const sorteio = sorteioAberto();
+  hymnSearchInputEl.placeholder = sorteio ? 'Palavra tema' : 'Nome, número ou trecho da letra…';
+  sorteioBtnEl.classList.toggle('active', sorteio);
+  sorteioBtnEl.setAttribute('aria-pressed', String(sorteio));
+  sorteioBtnEl.title = sorteio ? 'Voltar à lista da Biblioteca' : 'Playlist automática — sortear por tema';
+}
+// A entrada de um miolo que troca no lugar (o sorteio, a lista na volta e as vistas do Editar mídia).
+function entrarMiolo(el) {
+  el.classList.remove('edicao-entra');
+  void el.offsetWidth;
+  el.classList.add('edicao-entra');
+  // Sai no fim: o `transform` retido faria do miolo a referência de todo `position: fixed` dentro dele.
+  el.onanimationend = (e) => { if (e.target === el) el.classList.remove('edicao-entra'); };
+}
+
+// O PISO da lista dos resultados, o `min-height` do `.sorteio-res` no CSS.
+const SORTEIO_LISTA_MIN_REM = 9;
+// ===== EM TELA BAIXA A GAVETA DO SORTEIO COBRE OS CONTROLES =====
+// Filtros, roleta e botões têm altura própria, e com a prévia aberta numa tela baixa a lista ficava
+// com ~35 px (360×640). Só quando ela não alcança o piso a janela vai até a base. A conta usa o que
+// NÃO depende dos resultados (o vão abaixo da contagem): digitar não pode mover os botões. Com o
+// teclado no ar a janela já vai até ele, e a decisão fica para a volta da caixa de controles.
+function acertarCoberturaDoSorteio() {
+  if (!sorteioAberto() || document.body.classList.contains('teclado')) return;
+  const res = sorteioListEl.querySelector('.sorteio-res');
+  if (!res) return;
+  document.body.classList.remove('sorteio-cobre');
+  const topo = res.getBoundingClientRect().top - sorteioListEl.getBoundingClientRect().top + sorteioListEl.scrollTop;
+  const vao = sorteioListEl.clientHeight - topo - parseFloat(getComputedStyle(sorteioListEl).paddingBottom);
+  const piso = SORTEIO_LISTA_MIN_REM * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  document.body.classList.toggle('sorteio-cobre', vao < piso);
+}
+
 async function abrirSorteio() {
   // ANTES de abrir, e não depois: a folha desenhada com os padrões e corrigida
   // um quadro depois faria a escolha da semana passada piscar por cima da nova.
   await lerSorteioPrefs();
+  const janelaAberta = hymnSearchPopupEl.classList.contains('open');
+  if (!sorteioAberto()) {
+    sorteioVeioDaBiblioteca = janelaAberta;
+    listaAoSortear = { termo: hymnSearchInputEl.value, rolagem: hymnResultsEl.scrollTop };
+  }
   // ===== CADA ABERTURA É UM SORTEIO NOVO =====
   //
   // As marcas voltam ao padrão: uma exclusão que sobrevive fechada é uma música
@@ -30461,46 +30596,67 @@ async function abrirSorteio() {
   // ===== E OS FILTROS TAMBÉM =====
   //
   // O mesmo argumento um nível acima: os filtros (as coleções marcadas, "só no
-  // aparelho") e a palavra tema voltam a zero — "nenhuma marcada" é o acervo
-  // inteiro, o estado de que toda decisão parte.
+  // aparelho") voltam a zero — "nenhuma marcada" é o acervo inteiro, o estado de
+  // que toda decisão parte. A PALAVRA é a que está no campo: digitou "natal" na
+  // Biblioteca e tocou no dado, sorteia "natal"; de fora o campo está vazio.
   sorteioPrefs.categorias = [];
   sorteioPrefs.soNoAparelho = false;
-  sorteioPrefs.tema = '';
+  sorteioPrefs.tema = hymnSearchInputEl.value;
   saveSorteioPrefs();
   // A LISTA COMEÇA DE NOVO NO TOPO, e não em quantas páginas o operador tinha
   // aberto na sessão passada: cada abertura é um sorteio novo.
   sorteioVistos = SORTEIO_PAGINA;
   sorteioAquecer();
+  // Uma busca do YouTube armada pela lista não dispara com ela escondida.
+  desarmarAutoBuscaYt();
+  // O ESTADO ANTES DA JANELA: `openHymnSearch` já a abre com este miolo, sem montar o acervo atrás.
   sorteioPopupEl.classList.add('open');
+  if (janelaAberta) { pintarMioloDaBiblioteca(); entrarMiolo(sorteioPopupEl); } else {
+    sorteioPopupEl.classList.remove('edicao-entra');
+    openHymnSearch(false);
+  }
   renderSorteio();
   // O índice de letras é o que faz a palavra tema alcançar o que não está no
   // título. Pedido AQUI e não no primeiro caractere: a folha inteira depende
   // dele, e montá-lo enquanto o operador ainda escolhe o modo é o único
   // instante em que a espera não custa nada.
-  ensureLyricIndex().then(() => {
-    if (sorteioPopupEl.classList.contains('open')) renderSorteio();
-  });
+  ensureLyricIndex().then(() => { if (sorteioAberto()) renderSorteio(); });
 }
-function fecharSorteio() {
+
+// O ESTADO SAI, e só ele: quem fecha a janela (`closeHymnSearch`) e quem volta à lista
+// (`fecharSorteio`) passam por aqui.
+function desligarSorteio() {
+  if (!sorteioAberto()) return;
   sorteioPopupEl.classList.remove('open');
+  document.body.classList.remove('sorteio-cobre');
+  pintarBarraDaGaveta();
   calarSorteio();
   // O PRAZO DO AQUECIMENTO MORRE COM A FOLHA. Sem isto, fechar e reabrir
   // depressa deixa o prazo VELHO desarmando o aquecimento do novo — e o que se
   // vê é a lista aparecendo antes da animação de entrada terminar, que é
   // exatamente o travamento que o respiro veio tirar.
   sorteioPararAquecimento();
-  // A CAIXA DA PALAVRA É LIMPA A CADA FECHAMENTO.
-  // A folha é reaberta em outro momento do culto, para outra coisa — e o campo
-  // preenchido a espera com um filtro que ela não pediu, que é o pior estado
-  // possível para um recurso cujo botão dispara sem tela intermediária. Fechar
-  // sem sortear é o gesto de quem desistiu daquela palavra.
-  //
-  // AQUI e não no `abrirSorteio`: os dois pontos limpariam o mesmo campo, e este
-  // é o único que também vale para o ✕, o toque no fundo e o botão voltar do
-  // aparelho — os três caminhos que a tabela `POPUPS` liga a esta função.
+  // A PALAVRA NÃO ATRAVESSA UM FECHAMENTO: a folha é reaberta em outro momento do
+  // culto, para outra coisa. (O texto do CAMPO é do `closeHymnSearch`; na volta à
+  // lista ele fica, com os resultados dele.)
   sorteioPrefs.tema = '';
   saveSorteioPrefs();
 }
+
+// DE VOLTA À LISTA DA BIBLIOTECA, com o que está no campo. Ela é REDESENHADA: enquanto esteve
+// escondida nada a atualizou (`renderSearchResults`, `acervoAVista`). Com o mesmo texto, no ponto da
+// rolagem em que estava.
+let listaAoSortear = { termo: '', rolagem: 0 };
+function fecharSorteio() {
+  if (!sorteioAberto()) return;
+  desligarSorteio();
+  pintarMioloDaBiblioteca();
+  renderSearchResults(hymnSearchInputEl.value);
+  hymnResultsEl.scrollTop = listaAoSortear.termo === hymnSearchInputEl.value ? listaAoSortear.rolagem : 0;
+  entrarMiolo(hymnResultsEl);
+}
+// O DEGRAU DO VOLTAR (a linha dele em `POPUPS`).
+function voltarDoSorteio() { if (sorteioVeioDaBiblioteca) fecharSorteio(); else closeHymnSearch(); }
 
 // A CONTA, atualizada sem remontar a folha — é o único caminho que pode rodar
 // com o campo de texto em foco, e remontar ali apagaria o foco no meio da
@@ -30891,39 +31047,7 @@ function renderSorteio() {
   const alvo = sorteioListEl;
   limparFolha(alvo);
 
-  // ---- A PALAVRA TEMA ----
-  const liCampo = document.createElement('li');
-  liCampo.className = 'sorteio-campo';
-  const campo = document.createElement('div');
-  campo.className = 'lib-search-campo';
-  campo.innerHTML = '<svg class="lib-search-lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
-    + ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-    + '<use href="#icoLupa"/></svg>';
-  const inp = document.createElement('input');
-  inp.className = 'lib-search';
-  inp.type = 'search';
-  inp.placeholder = 'Palavra tema';
-  inp.value = sorteioPrefs.tema;
-  inp.setAttribute('aria-label', 'Palavra tema');
-  // (O teclado SOBREPÕE — o padrão do app desde a v1.13.7, ver `keyboardShift`;
-  //  quem desconta o teclado é a própria folha, por `--kb-folha`.)
-  // A PALAVRA É ASSINADA NA HORA; SÓ A CONTA ESPERA.
-  //
-  // O `debounce` cobria a atribuição TAMBÉM, e isso era um defeito latente:
-  // digitar "natal" e tocar no botão dentro dos 130 ms sorteava com a palavra
-  // ANTERIOR — sem erro, sem sinal, e com a conta ainda por cima mostrando o
-  // número certo, porque ela e o sorteio liam a mesma variável defasada.
-  //
-  // O que precisa do atraso é só o RECONTAR: ele varre os dois hinários mais
-  // todos os álbuns indexados e, para cada faixa que não casa pelo título, o
-  // texto inteiro da letra — a mesma varredura que o campo ao lado já paga com
-  // `debounce`. Digitar depressa não pode custar uma passada pelo acervo por
-  // tecla; escrever uma string, pode.
-  const recontar = debounce(atualizarContaSorteio, SEARCH_DEBOUNCE_MS);
-  inp.addEventListener('input', () => { sorteioPrefs.tema = inp.value; recontar(); });
-  campo.appendChild(inp);
-  liCampo.appendChild(campo);
-  alvo.appendChild(liCampo);
+  // (A PALAVRA TEMA é o campo da barra da gaveta — ver `atenderBusca`.)
 
   // ---- A VARIANTE: o quê? ----
   // "Músicas cantadas" e "apenas o instrumental" são os DOIS valores da mesma
@@ -31066,32 +31190,25 @@ function renderSorteio() {
   liGo.appendChild(sorteioBotaoDeSortear(pool));
   liGo.appendChild(botao('Tocar agora', 'song-menu-go',
     (b) => executarSorteio(b, 'tocar')));
-  // OS TRÊS DESTINOS NÃO EXISTEM NO MODO FÁCIL. Ele não tem Cronograma, nem
-  // Favoritos, nem fila à vista: `body.mode-simple` esconde o `main` e a barra
-  // inteiros, e o que fosse guardado ali só reapareceria para quem trocasse de
-  // modo. Um botão que promete um destino invisível é pior que um botão a
-  // menos. (Mesma razão da seção de Favoritos — ver `renderCollectionsList`.)
-  if (appMode !== 'simple') {
-    for (const d of DESTINOS) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'song-menu-btn sorteio-acao sorteio-dest';
-      // QUAL destino, num atributo: sem rótulo não há texto por onde achá-lo —
-      // nem para um oráculo, nem para quem depurar a folha no console.
-      b.dataset.dest = d.chave;
-      b.innerHTML = SORTEIO_ICONE[d.chave]();
-      // A FRASE INTEIRA no `title` e no `aria-label`, que é tudo que um botão
-      // sem rótulo deve a quem o encontra — e ela diz o VERBO, não o lugar:
-      // este botão sorteia antes de guardar, e "Cronograma" sozinho leria como
-      // se houvesse algo escolhido esperando destino.
-      const frase = (fila ? 'Sortear a playlist e guardar ' : 'Sortear uma e guardar ')
-        + (LISTA_ROTULO[d.lista] || ROTULO_PADRAO).em;
-      b.title = frase;
-      b.setAttribute('aria-label', frase);
-      b.disabled = travado;
-      b.addEventListener('click', () => executarSorteio(b, d.chave));
-      liGo.appendChild(b);
-    }
+  for (const d of DESTINOS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'song-menu-btn sorteio-acao sorteio-dest';
+    // QUAL destino, num atributo: sem rótulo não há texto por onde achá-lo —
+    // nem para um oráculo, nem para quem depurar a folha no console.
+    b.dataset.dest = d.chave;
+    b.innerHTML = SORTEIO_ICONE[d.chave]();
+    // A FRASE INTEIRA no `title` e no `aria-label`, que é tudo que um botão
+    // sem rótulo deve a quem o encontra — e ela diz o VERBO, não o lugar:
+    // este botão sorteia antes de guardar, e "Cronograma" sozinho leria como
+    // se houvesse algo escolhido esperando destino.
+    const frase = (fila ? 'Sortear a playlist e guardar ' : 'Sortear uma e guardar ')
+      + (LISTA_ROTULO[d.lista] || ROTULO_PADRAO).em;
+    b.title = frase;
+    b.setAttribute('aria-label', frase);
+    b.disabled = travado;
+    b.addEventListener('click', () => executarSorteio(b, d.chave));
+    liGo.appendChild(b);
   }
   // A BARRA É A ÚLTIMA PEÇA DO FECHO, depois do recibo e da roleta (ver "A BASE
   // DA FOLHA" acima).
@@ -31105,6 +31222,7 @@ function renderSorteio() {
   // ---- A LISTA DOS RESULTADOS ----
   alvo.appendChild(sorteioCabecalhoDaLista(pool));
   alvo.appendChild(sorteioListaDeResultados(lista, escolhidos, pool));
+  acertarCoberturaDoSorteio();
 }
 
 /**
@@ -31447,7 +31565,7 @@ async function executarSorteio(btn, desfecho) {
 // `.popup-fecho`, IRMÃO da `.popup-list`, e um `sorteioListEl.querySelectorAll`
 // não acharia botão nenhum — um laço sobre zero nós, sem erro.
 function acertarTravaSorteio(pool) {
-  if (!sorteioPopupEl.classList.contains('open')) return;
+  if (!sorteioAberto()) return;
   const p = pool || sorteioPool();
   const travado = !p.itens.length || sorteioRodando;
   sorteioPopupEl.querySelectorAll('.sorteio-acao').forEach((b) => { b.disabled = travado; });
@@ -31455,10 +31573,10 @@ function acertarTravaSorteio(pool) {
 
 // UMA SÓ. `playSongVariant` já faz tudo — fecha o acervo, abre o cartão de
 // espera sobre a preview, baixa se faltar, substitui a fila e envia. O que sobra
-// aqui é fechar ESTA folha antes, para a resposta aparecer numa tela livre.
+// aqui é fechar a gaveta antes, para a resposta aparecer numa tela livre.
 async function tocarSorteada(escolha) {
   if (!escolha.noAparelho && !(await ensureDownloadConsent())) return false;
-  fecharSorteio();
+  closeHymnSearch();
   await playSongVariant(escolha.coll, escolha.s, escolha.variante);
   return true;
 }
@@ -31628,7 +31746,7 @@ function falarNoSorteio(texto) {
   atualizarContaSorteio();
   sorteioFalaTimer = setTimeout(() => {
     sorteioFala = '';
-    if (sorteioPopupEl.classList.contains('open')) atualizarContaSorteio();
+    if (sorteioAberto()) atualizarContaSorteio();
   }, 3000);
 }
 // A FALA NÃO ATRAVESSA UMA ABERTURA. Fechar e reabrir a folha é o gesto de
@@ -31644,7 +31762,6 @@ async function montarFilaSorteada(escolhidos) {
   const faltam = escolhidos.filter((i) => !i.noAparelho).length;
   // UM consentimento para o lote, nunca um por faixa.
   if (faltam && !(await ensureDownloadConsent())) return false;
-  fecharSorteio();
   closeHymnSearch();
 
   sorteioCancelado = false;
@@ -42389,29 +42506,32 @@ let customWallpaper = false;
 
 // O ITINERÁRIO VESTE O WALLPAPER, na preview como no telão — a gêmea
 // do `pintarFundoDoCartao` do `display.js`: a imagem escolhida é copiada da
-// cortina da preview, e todo ponto que a troca chama esta função.
-function pintarFundoDoPvCartao() {
-  pvTextEl.style.backgroundImage = pvTextEl.classList.contains('mode-itinerario')
-    ? (pvWallEl.style.backgroundImage || '') : '';
+// cortina da preview, e todo ponto que a troca chama esta função (com `suave`).
+function pintarFundoDoPvCartao(suave) {
+  const noItinerario = pvTextEl.classList.contains('mode-itinerario');
+  createStage.trocarFundoDaCortina(pvTextEl, noItinerario ? (pvWallEl.style.backgroundImage || '') : '', !(suave && noItinerario));
 }
 
-async function applyPvWallpaper() {
+// `suave`: a troca ao vivo, com a transição do telão (sem TV, a preview É a
+// projeção); a carga pinta na hora.
+let pvWallpaperSeq = 0;
+async function applyPvWallpaper(suave) {
+  const seq = ++pvWallpaperSeq;
   let blob = null;
   try { blob = await AVDB.getState('wallpaper'); } catch (_) { /* segue no padrão */ }
-  customWallpaper = blob instanceof Blob;
-  renderWallTile();
-  if (pvWallpaperUrl) { URL.revokeObjectURL(pvWallpaperUrl); pvWallpaperUrl = null; }
-  if (blob instanceof Blob) {
-    pvWallpaperUrl = URL.createObjectURL(blob);
-    pvWallEl.style.backgroundImage = 'url("' + pvWallpaperUrl + '")';
-  } else {
-    pvWallEl.style.backgroundImage = '';
+  if (seq !== pvWallpaperSeq) return;
+  const url = blob instanceof Blob ? URL.createObjectURL(blob) : null;
+  if (url && suave) {
+    try { await createStage.fundoCarregar(url, 0); } catch (_) { /* pinta assim mesmo */ }
+    if (seq !== pvWallpaperSeq) { URL.revokeObjectURL(url); return; }
   }
-  pintarFundoDoPvCartao();
-  // A PRÉVIA DA SEÇÃO DO WALLPAPER é a mesma imagem (e, vazia, o mesmo desenho
-  // padrão pela folha). Por `getElementById`: isto roda na carga.
-  const previa = document.getElementById('wallPrevia');
-  if (previa) previa.style.backgroundImage = pvWallEl.style.backgroundImage;
+  customWallpaper = !!url;
+  renderWallTile();
+  createStage.soltarFundoDaCortina(pvWallpaperUrl);
+  pvWallpaperUrl = url;
+  createStage.trocarFundoDaCortina(pvWallEl, url ? 'url("' + url + '")' : '', !suave);
+  pintarFundoDoPvCartao(suave);
+  wallSeguirOAr();
 }
 
 // Reduz a imagem escolhida para caber num telão 1080p. O operador costuma
@@ -42445,13 +42565,18 @@ async function fitWallpaperImage(file) {
 }
 
 // GRAVA o wallpaper pronto (ou `null` = o padrão). Quem reduz a foto é quem a
-// recebe (`wallEscolherFoto`); a composição já nasce em 1920x1080.
-async function setWallpaper(blob) {
+// recebe (`wallEscolherFoto`); a composição já nasce em 1920x1080. `juntos` são as
+// chaves da ESCOLHA, na mesma transação: ou o telão e a escolha mudam, ou nenhum.
+// `vale` é lido DENTRO dela: `false` não escreve nem emite.
+async function setWallpaper(blob, juntos, vale) {
   if (!(blob instanceof Blob)) blob = null;
-  await AVDB.setState('wallpaper', blob);
-  customWallpaper = blob instanceof Blob;
-  renderWallTile();
-  await applyPvWallpaper();
+  let valeu = true;
+  await AVDB.updateStateLote([...(juntos || []), { chave: 'wallpaper', valor: blob }], (atual, v) => {
+    valeu = valeu && (!vale || vale());
+    return valeu ? v : atual;
+  });
+  if (!valeu) return;
+  await applyPvWallpaper(true);
   // O Display lê o mesmo state — o comando só avisa que mudou.
   AVDB.sendCommand({ type: 'wallpaper' });
 }
@@ -42467,6 +42592,11 @@ async function setWallpaper(blob) {
 // | o FUNDO: `padrao` · `biblioteca` (um `imageOpfsPath` de estrofe) · `foto` | `wallpaperCfg` |
 // | a foto do aparelho, já reduzida (`fitWallpaperImage`) | `wallpaperFoto` (Blob) |
 // | a IDENTIFICAÇÃO (`nivel`): `nenhuma` · `logo` · `iasd` · `completa`; o nome da igreja; `centro` · `rodape` | `wallpaperCfg` |
+//
+// ESCOLHER É EXPERIMENTAR: `wallCfg` é o RASCUNHO da seção aberta e pinta só a
+// `#wallPrevia` (`wallExperimentar`) — nunca o `.pv-wall`, que sem TV é a
+// projeção. "Usar no telão" (`wallConfirmar`) grava e projeta; recolher a seção
+// sem ele descarta, foto nova inclusive (`wallFotoNova` só vai ao banco ali).
 //
 // O RESULTADO É UM BLOB SÓ, no state `wallpaper` de sempre (`setWallpaper`): o
 // Display, a preview e as telas da rede não aprendem nada novo. Sem
@@ -42498,7 +42628,15 @@ const wallGaleriaNotaEl = document.getElementById('wallGaleriaNota');
 const wallNivelSegEl = document.getElementById('wallNivelSeg');
 const wallIgrejaNomeEl = document.getElementById('wallIgrejaNome');
 const wallPosSegEl = document.getElementById('wallPosSeg');
-let wallCfg = null;
+const wallAutoSegEl = document.getElementById('wallAutoSeg');
+const wallUsarEl = document.getElementById('wallUsar');
+const wallUsarRotEl = document.getElementById('wallUsarRot');
+let wallCfg = null;            // o rascunho; `null` com a seção fechada
+let wallBaseCfg = null;        // de onde o rascunho partiu (a escolha no telão)
+let wallFotoNova = null;       // a foto em experiência, ainda fora do banco
+let wallPronto = null;         // { seq, blob }: a composição que está na prévia
+let wallPreviaUrl = null;
+let wallUsando = false;
 let wallVerGaleria = false;
 let wallImagens = null;        // [{ caminho, titulo }] | null (não lido nesta abertura)
 let wallMostradas = 0;
@@ -42518,7 +42656,21 @@ function wallCfgNormal(v) {
     nivel: WALL_NIVEIS.includes(c.nivel) ? c.nivel : (c.igreja === true ? 'completa' : 'nenhuma'),
     nome: typeof c.nome === 'string' ? c.nome.slice(0, WALL_NOME_MAX) : '',
     posicao: c.posicao === 'rodape' ? 'rodape' : 'centro',
+    auto: c.auto === true && c.fonte === 'biblioteca',
   };
+}
+
+// O QUE APARECE de uma escolha: duas iguais aqui dão o mesmo wallpaper (o nome só
+// conta na completa, a posição só com identificação).
+function wallChave(cfg) {
+  const c = wallCfgNormal(cfg);
+  const bib = c.fonte === 'biblioteca';
+  return JSON.stringify([c.fonte, bib ? c.imagem : null, c.auto, c.nivel,
+    c.nivel === 'completa' ? c.nome.trim() : '', c.nivel === 'nenhuma' ? '' : c.posicao]);
+}
+function wallMudou() {
+  if (!wallCfg || !wallBaseCfg) return false;
+  return (wallCfg.fonte === 'foto' && !!wallFotoNova) || wallChave(wallCfg) !== wallChave(wallBaseCfg);
 }
 
 // A ESCOLHA GUARDADA. Quem escolheu uma foto ANTES da v1.15.0 tem o wallpaper e
@@ -42537,8 +42689,7 @@ async function wallLerCfg() {
       if (!(base instanceof Blob)) await AVDB.setState(WALL_FOTO_KEY, atual).catch(() => {});
     }
   }
-  wallCfg = wallCfgNormal(v);
-  return wallCfg;
+  return wallCfgNormal(v);
 }
 
 function wallStatus(texto) {
@@ -42578,8 +42729,25 @@ function wallPintar() {
       b.disabled = c.nivel === 'nenhuma';
     });
   }
+  if (wallAutoSegEl) {
+    wallAutoSegEl.dataset.auto = c.auto ? 'on' : 'off';
+    wallAutoSegEl.querySelectorAll('.fit-opt').forEach((b) => {
+      const on = (b.dataset.auto === 'on') === !!c.auto;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.disabled = b.dataset.auto === 'on' && !(wallImagens && wallImagens.length);
+    });
+  }
   if (wallGaleriaBoxEl) wallGaleriaBoxEl.hidden = !wallVerGaleria;
   wallMarcarEscolhida();
+  wallPintarUsar();
+}
+
+function wallPintarUsar() {
+  if (!wallUsarEl) return;
+  const mudou = wallMudou();
+  wallUsarEl.disabled = !mudou || wallUsando;
+  if (wallUsarRotEl) wallUsarRotEl.textContent = mudou || wallUsando ? 'Usar no telão' : 'No telão';
 }
 
 function wallMarcarEscolhida() {
@@ -42680,10 +42848,11 @@ async function wallAbrirGaleria() {
     const n = wallImagens.length;
     if (wallGaleriaNotaEl) {
       wallGaleriaNotaEl.textContent = n
-        ? n + (n === 1 ? ' imagem' : ' imagens') + ' das músicas baixadas. Toque numa para usar.'
+        ? n + (n === 1 ? ' imagem' : ' imagens') + ' das músicas baixadas. Toque numa para experimentar.'
         : 'Nenhuma imagem ainda: elas chegam junto com as músicas baixadas da biblioteca.';
     }
     if (!wallMostradas) wallMostrarMais();
+    wallPintar();
   });
   // A escolhida fica à vista ao abrir (ela pode estar além da 1ª página).
   const c = wallCfg || wallCfgNormal(null);
@@ -42740,11 +42909,12 @@ async function wallDecodificar(blob) {
 }
 
 // A BASE escolhida, como Blob — ou `null` quando é o padrão (ou ela sumiu).
-async function wallBase(cfg) {
+// `foto` é a que está em experiência; sem ela, a guardada.
+async function wallBase(cfg, foto) {
   try {
     if (cfg.fonte === 'biblioteca' && cfg.imagem) return await AVDB.opfsGetFile(cfg.imagem);
     if (cfg.fonte === 'foto') {
-      const b = await AVDB.getState(WALL_FOTO_KEY);
+      const b = foto || await AVDB.getState(WALL_FOTO_KEY);
       return b instanceof Blob ? b : null;
     }
   } catch (_) { /* sumiu: cai no padrão */ }
@@ -42776,8 +42946,8 @@ function wallPintarSimbolo(ctx, simbolo, cx, cy, altura) {
   ctx.restore();
 }
 
-async function wallCompor(cfg) {
-  const base = await wallBase(cfg);
+async function wallCompor(cfg, fotoNova) {
+  const base = await wallBase(cfg, fotoNova);
   if (cfg.nivel === 'nenhuma') return base;   // sem identificação: a imagem como está (ou o padrão)
   const d = await wallDesenho();
   const cv = document.createElement('canvas');
@@ -42912,79 +43082,160 @@ async function wallCompor(cfg) {
   return await new Promise((res) => cv.toBlob(res, 'image/jpeg', 0.9));
 }
 
-// GRAVA a escolha e põe o resultado no ar. A composição mais nova vence: dois
-// toques seguidos não gravam o primeiro por cima do segundo.
-async function wallAplicar() {
+// PINTA O RASCUNHO NA PRÉVIA DA SEÇÃO, e só nela. A composição mais nova vence:
+// dois toques seguidos não mostram o primeiro por cima do segundo.
+async function wallExperimentar() {
   const seq = ++wallSeq;
+  wallPronto = null;
+  wallPintarUsar();
+  if (!wallMudou()) { wallCompondo(false); wallStatus(''); wallSeguirOAr(); return; }
   const cfg = wallCfgNormal(wallCfg);
-  try { await AVDB.setState(WALL_CFG_KEY, cfg); } catch (_) { /* a escolha não persiste */ }
-  wallStatus('Preparando o wallpaper…');
+  wallCompondo(true);
   let blob = null;
   try {
-    blob = await wallCompor(cfg);
+    blob = await wallCompor(cfg, wallFotoNova);
   } catch (e) {
-    if (seq === wallSeq) wallStatus('Não deu para montar o wallpaper: ' + ((e && e.message) || e));
+    if (seq !== wallSeq) return;
+    wallCompondo(false);
+    wallStatus('Não deu para montar o wallpaper: ' + ((e && e.message) || e));
     return;
   }
   if (seq !== wallSeq) return;
-  if (!blob && cfg.fonte !== 'padrao') {
-    wallStatus('A imagem escolhida não está mais no aparelho: o telão ficou no padrão.');
-  } else {
-    wallStatus('');
+  wallCompondo(false);
+  wallPronto = { seq, blob };
+  wallStatus(!blob && cfg.fonte !== 'padrao'
+    ? 'A imagem escolhida não está mais no aparelho: a prévia mostra o padrão.' : '');
+  wallPintarPrevia(blob instanceof Blob ? blob : null);
+}
+
+function wallCompondo(on) {
+  if (!wallPreviaEl) return;
+  wallPreviaEl.classList.toggle('compondo', on);
+  wallPreviaEl.setAttribute('aria-busy', on ? 'true' : 'false');
+}
+
+function wallPintarPrevia(blob) {
+  const velha = wallPreviaUrl;
+  wallPreviaUrl = blob ? URL.createObjectURL(blob) : null;
+  if (wallPreviaEl) wallPreviaEl.style.backgroundImage = wallPreviaUrl ? 'url("' + wallPreviaUrl + '")' : '';
+  if (velha) URL.revokeObjectURL(velha);
+}
+
+// SEM NADA EM EXPERIÊNCIA A SEÇÃO MOSTRA O TELÃO: a troca automática muda a
+// imagem no ar e a prévia, o check e o ponto de partida a seguem. Com um rascunho
+// aberto, nada aqui se mexe.
+function wallSeguirOAr() {
+  if (!wallCfg || wallUsando || wallMudou()) return;
+  if (wallVigente && wallVigente.imagem !== wallCfg.imagem && wallVigente.auto && wallCfg.auto) {
+    wallCfg = Object.assign({}, wallCfg, { imagem: wallVigente.imagem });
+    wallBaseCfg = wallCfg;
+    wallMarcarEscolhida();
   }
-  await setWallpaper(blob);
+  if (wallPreviaEl) wallPreviaEl.style.backgroundImage = pvWallEl.style.backgroundImage;
+  if (wallPreviaUrl) { URL.revokeObjectURL(wallPreviaUrl); wallPreviaUrl = null; }
+}
+
+// CONFIRMAR: grava a escolha e põe o resultado no ar. Uma falha deixa o telão e
+// o rascunho como estavam.
+async function wallConfirmar() {
+  wallLerNome();
+  if (wallUsando || !wallMudou()) return;
+  if (wallNomeTimer) { clearTimeout(wallNomeTimer); wallNomeTimer = 0; wallExperimentar(); }
+  wallUsando = true;
+  wallPintarUsar();
+  const seqAr = ++wallArSeq;         // uma troca automática em curso desiste
+  const rascunho = wallCfg;
+  const foto = wallFotoNova;
+  const cfg = wallCfgNormal(rascunho);
+  try {
+    const blob = wallPronto && wallPronto.seq === wallSeq ? wallPronto.blob : await wallCompor(cfg, foto);
+    const juntos = [{ chave: WALL_CFG_KEY, valor: cfg }];
+    if (cfg.fonte === 'foto' && foto) juntos.push({ chave: WALL_FOTO_KEY, valor: foto });
+    await setWallpaper(blob, juntos);
+    wallAutoLigar(cfg);
+    if (wallCfg) {                   // a seção pode ter sido recolhida no meio
+      wallBaseCfg = cfg;
+      if (wallFotoNova === foto) wallFotoNova = null;
+    }
+  } catch (e) {
+    if (wallCfg && seqAr === wallArSeq) wallStatus('Não deu para usar o wallpaper: ' + ((e && e.message) || e));
+  } finally {
+    wallUsando = false;
+    if (wallCfg) { wallPintarUsar(); wallSeguirOAr(); }
+  }
 }
 
 async function wallEscolherFoto(file) {
-  wallStatus('Preparando a foto…');
+  if (!wallCfg) return;
+  wallCompondo(true);
   const base = await fitWallpaperImage(file);
-  await AVDB.setState(WALL_FOTO_KEY, base);
-  if (!wallCfg) await wallLerCfg();
-  wallCfg = Object.assign({}, wallCfg, { fonte: 'foto' });
+  if (!wallCfg) return;              // a seção foi recolhida: descartada
+  wallFotoNova = base;
+  wallCfg = Object.assign({}, wallCfg, { fonte: 'foto', auto: false });
   wallVerGaleria = false;
   animarAlturaDasSecoes(wallPintar);
-  await wallAplicar();
+  await wallExperimentar();
 }
 
-function wallNomeAgora() {
-  if (wallNomeTimer) { clearTimeout(wallNomeTimer); wallNomeTimer = 0; }
-  if (!wallCfg || !wallIgrejaNomeEl) return;
+// O nome digitado entra no rascunho NA HORA (o botão já acende); a prévia é que
+// espera o dedo parar.
+function wallLerNome() {
+  if (!wallCfg || !wallIgrejaNomeEl || wallIgrejaNomeEl.disabled) return false;
   const nome = wallIgrejaNomeEl.value.slice(0, WALL_NOME_MAX);
-  if (nome === wallCfg.nome) return;
+  if (nome === wallCfg.nome) return false;
   wallCfg = Object.assign({}, wallCfg, { nome });
-  wallAplicar();
+  wallPintarUsar();
+  return true;
+}
+function wallNomeAgora() {
+  const pendente = !!wallNomeTimer;
+  if (pendente) { clearTimeout(wallNomeTimer); wallNomeTimer = 0; }
+  if (wallLerNome() || pendente) wallExperimentar();
 }
 
 async function aoAbrirWall() {
-  await wallLerCfg();
+  const cfg = await wallLerCfg();
   if (secaoAberta !== 'wall') return;
+  wallCfg = cfg;
+  wallBaseCfg = cfg;
   wallVerGaleria = wallCfg.fonte === 'biblioteca';
   wallStatus('');
   animarAlturaDasSecoes(wallPintar);
-  if (wallPreviaEl) wallPreviaEl.style.backgroundImage = pvWallEl.style.backgroundImage;
+  wallSeguirOAr();
   if (wallVerGaleria) wallAbrirGaleria();
 }
+// RECOLHER DESCARTA O RASCUNHO; uma confirmação já em curso termina.
 function aoRecolherWall() {
-  wallNomeAgora();
+  if (wallNomeTimer) { clearTimeout(wallNomeTimer); wallNomeTimer = 0; }
+  wallSeq++;
+  wallCfg = null;
+  wallBaseCfg = null;
+  wallFotoNova = null;
+  wallPronto = null;
+  if (wallPreviaUrl) { URL.revokeObjectURL(wallPreviaUrl); wallPreviaUrl = null; }
+  if (wallPreviaEl) wallPreviaEl.style.backgroundImage = '';
+  wallStatus('');
+  wallCompondo(false);
   wallVerGaleria = false;
   wallFecharGaleria();
   if (wallGaleriaBoxEl) wallGaleriaBoxEl.hidden = true;
 }
 
+if (wallUsarEl) wallUsarEl.addEventListener('click', () => { wallConfirmar(); });
 if (wallFonteSegEl) {
   wallFonteSegEl.addEventListener('click', (e) => {
     const b = e.target.closest('.fit-opt');
     // A FOTO é o `<label>`: a ativação nativa dele abre o seletor, e o
-    // `change` do `#wallFile` é quem aplica.
+    // `change` do `#wallFile` é quem a experimenta.
     if (!b || b.dataset.fonte === 'foto' || !wallCfg) return;
     if (b.dataset.fonte === 'padrao') {
-      wallCfg = Object.assign({}, wallCfg, { fonte: 'padrao', nivel: 'logo' });
+      wallCfg = Object.assign({}, wallCfg, { fonte: 'padrao', nivel: 'logo', auto: false });
       wallVerGaleria = false;
       animarAlturaDasSecoes(wallPintar);
-      wallAplicar();
+      wallExperimentar();
       return;
     }
-    // BIBLIOTECA só MOSTRA o banco: o telão muda no toque numa imagem.
+    // BIBLIOTECA só MOSTRA o banco: a escolha muda no toque numa imagem.
     if (wallVerGaleria) {
       wallVerGaleria = false;
       animarAlturaDasSecoes(wallPintar);
@@ -42999,17 +43250,36 @@ if (wallGaleriaEl) {
     if (!b || !wallCfg) return;
     wallCfg = Object.assign({}, wallCfg, { fonte: 'biblioteca', imagem: b.dataset.caminho });
     wallPintar();
-    wallAplicar();
+    wallExperimentar();
   });
 }
 if (wallGaleriaEl) wallGaleriaEl.addEventListener('scroll', wallRolouGaleria, { passive: true });
+if (wallAutoSegEl) {
+  wallAutoSegEl.addEventListener('click', (e) => {
+    const b = e.target.closest('.fit-opt');
+    if (!b || !wallCfg) return;
+    const auto = b.dataset.auto === 'on';
+    if (auto === !!wallCfg.auto) return;
+    const novo = Object.assign({}, wallCfg, { auto });
+    // Ligar com outro fundo em vigor já escolhe a Biblioteca, por sorteio.
+    if (auto && novo.fonte !== 'biblioteca') {
+      const [im] = AVSorteio.embaralhar(wallImagens || [], Math.random);
+      if (!im) return;
+      novo.fonte = 'biblioteca';
+      novo.imagem = im.caminho;
+    }
+    wallCfg = novo;
+    wallPintar();
+    wallExperimentar();
+  });
+}
 if (wallNivelSegEl) {
   wallNivelSegEl.addEventListener('click', (e) => {
     const b = e.target.closest('.fit-opt');
     if (!b || !wallCfg || !WALL_NIVEIS.includes(b.dataset.nivel) || b.dataset.nivel === wallCfg.nivel) return;
     wallCfg = Object.assign({}, wallCfg, { nivel: b.dataset.nivel });
     wallPintar();
-    wallAplicar();
+    wallExperimentar();
   });
 }
 if (wallPosSegEl) {
@@ -43018,20 +43288,105 @@ if (wallPosSegEl) {
     if (!b || b.disabled || !wallCfg || b.dataset.pos === wallCfg.posicao) return;
     wallCfg = Object.assign({}, wallCfg, { posicao: b.dataset.pos === 'rodape' ? 'rodape' : 'centro' });
     wallPintar();
-    wallAplicar();
+    wallExperimentar();
   });
 }
 if (wallIgrejaNomeEl) {
-  // O NOME vai ao telão quando o dedo PARA (ou no Enter / ao sair do campo) —
-  // compor a cada letra mandaria uma imagem nova ao telão por tecla.
+  // A PRÉVIA do nome espera o dedo PARAR (ou o Enter / sair do campo): compor um
+  // 1920x1080 por tecla travaria o teclado.
   wallIgrejaNomeEl.addEventListener('input', () => {
+    wallLerNome();
     if (wallNomeTimer) clearTimeout(wallNomeTimer);
-    wallNomeTimer = setTimeout(wallNomeAgora, 900);
+    wallNomeTimer = setTimeout(wallNomeAgora, 600);
   });
   wallIgrejaNomeEl.addEventListener('change', wallNomeAgora);
   wallIgrejaNomeEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); wallIgrejaNomeEl.blur(); wallNomeAgora(); }
   });
+}
+
+// ===== A TROCA AUTOMÁTICA DO WALLPAPER =====
+// Com `wallpaperCfg.auto` (só existe em `biblioteca`), sorteia outra imagem do
+// banco a cada minuto e a recompõe com a MESMA identificação. O dono do relógio é
+// o CONTROLE: telão, preview e telas da rede recebem a troca pelo caminho de
+// sempre (`setWallpaper`), e quem reconecta relê a imagem atual.
+//
+// | regra | por quê |
+// |---|---|
+// | compara o INSTANTE da última troca | minimizado, o relógio do WebView atrasa: ao voltar há UMA troca, não as perdidas |
+// | só com a cortina à vista há `WALL_AUTO_ASSENTA_MS` | ninguém vê a troca por baixo do louvor, e os bytes dela disputariam a fila das telas da rede |
+// | desiste se `wallArSeq` andou | uma confirmação no meio vence |
+const WALL_AUTO_MS = 60000;
+const WALL_AUTO_ASSENTA_MS = 3000;
+let wallVigente = null;        // a escolha gravada, a que está no telão
+let wallArSeq = 0;             // confirmações
+let wallAutoTimer = 0;
+let wallAutoEm = 0;            // a última troca
+let wallAutoVistaEm = 0;       // desde quando a cortina está à vista
+let wallAutoFila = [];         // o baralho: não repete até acabar
+let wallAutoOcupado = false;
+
+async function wallAutoCarregar() {
+  try { wallAutoLigar(wallCfgNormal(await AVDB.getState(WALL_CFG_KEY))); } catch (_) { /* sem escolha legível: desligada */ }
+}
+function wallAutoLigar(cfg) {
+  wallVigente = cfg;
+  if (wallAutoTimer) { clearInterval(wallAutoTimer); wallAutoTimer = 0; }
+  wallAutoFila = [];
+  if (!cfg.auto) return;
+  wallAutoEm = Date.now();
+  wallAutoTimer = setInterval(wallAutoTique, 1000);
+}
+
+// A CORTINA, pelo que o `stage` escreveu nela: um cartão de texto sobre o nada a
+// abre sem que haja mídia, e o `shouldCover` da preview não sabe dele.
+function wallCortinaAVista() {
+  return pvWallEl.style.display !== 'none' && pvWallEl.style.opacity !== '0';
+}
+
+// A PRÓXIMA do baralho, conferida: a que sumiu ou não abre é pulada. `null` =
+// não há outra imagem.
+async function wallAutoSortear(atual) {
+  if (!wallAutoFila.length) {
+    const l = AVSorteio.embaralhar((await wallListarImagens()).map((x) => x.caminho), Math.random);
+    wallAutoFila = l.filter((c) => c !== atual);
+  }
+  while (wallAutoFila.length) {
+    const c = wallAutoFila.shift();
+    if (c === atual) continue;
+    try {
+      const im = await wallDecodificar(await AVDB.opfsGetFile(c));
+      if (typeof im.close === 'function') im.close();
+      return c;
+    } catch (_) { /* pula */ }
+  }
+  return null;
+}
+
+async function wallAutoTique() {
+  const agora = Date.now();
+  if (!wallCortinaAVista()) { wallAutoVistaEm = 0; return; }
+  if (!wallAutoVistaEm) wallAutoVistaEm = agora;
+  if (wallAutoOcupado || wallUsando || !wallVigente || !wallVigente.auto) return;
+  if (agora - wallAutoEm < WALL_AUTO_MS || agora - wallAutoVistaEm < WALL_AUTO_ASSENTA_MS) return;
+  wallAutoOcupado = true;
+  const seq = wallArSeq;
+  try {
+    const imagem = await wallAutoSortear(wallVigente.imagem);
+    if (seq !== wallArSeq) return;
+    if (!imagem) { wallAutoEm = agora; return; }
+    const cfg = Object.assign({}, wallVigente, { imagem });
+    const blob = await wallCompor(cfg);
+    if (seq !== wallArSeq) return;
+    if (!wallCortinaAVista()) { wallAutoFila.unshift(imagem); return; }   // algo entrou em cena: fica para depois
+    wallVigente = cfg;
+    wallAutoEm = agora;
+    await setWallpaper(blob, [{ chave: WALL_CFG_KEY, valor: cfg }], () => seq === wallArSeq);
+  } catch (_) {
+    if (seq === wallArSeq) wallAutoEm = agora;   // tenta de novo no próximo minuto
+  } finally {
+    wallAutoOcupado = false;
+  }
 }
 
 // ===== trabalho pesado com o app minimizado =====
@@ -43855,8 +44210,12 @@ async function encerrarCenaDaFila() {
 // fechar e reabrir abre. Ela nasce na PRIMEIRA projeção, não na carga: um app
 // aberto e fechado sem projetar nada não deixa uma sessão vazia na lista.
 //
-// **A GRAVAÇÃO SAI DO CAMINHO QUENTE.** O `send` é o ponto por onde todo
-// caminho de projeção passa: `historicoRegistrar` mexe só na memória e AGENDA a
+// **ENTRA SÓ CONTEÚDO**: a mídia (pelo `send`), a imagem ou apresentação por cima
+// do louvor, a letra sem música, o versículo e a mensagem (pelos provedores, que as
+// cenas de roteiro também atravessam). Relógio, cronômetro, timer, sorteio e
+// itinerário ficam de fora, e REENVIO (reconexão, `push*`, abertura) nunca registra.
+//
+// **A GRAVAÇÃO SAI DO CAMINHO QUENTE.** O registro mexe só na memória e AGENDA a
 // gravação (`HIST_GRAVA_MS`), que coalesce a rajada em uma escrita a cada dois
 // segundos de silêncio. O preço: os últimos segundos podem se perder numa morte
 // do renderer — por isso a saída de cena (`visibilitychange`) força a gravação.
@@ -43920,19 +44279,36 @@ function histReceita(item) {
 }
 
 /**
- * REGISTRA UMA PROJEÇÃO. Chamado de UM lugar só: o `send`, que é o ponto por
- * onde todos os caminhos passam (o toque na lista, o avanço automático da fila,
- * o ⏮/⏭ do transporte, a notificação nativa, o roteiro). É o mesmo argumento
- * das três guardas do topo daquela função e do `diagC` ao lado desta chamada.
- *
+ * REGISTRA UMA MÍDIA (item com registro no banco): o `send` e a imagem por cima
+ * do louvor.
+ */
+function historicoRegistrar(id, item) {
+  if (!id) return;
+  // O NOME E O SUBTÍTULO SÃO CÓPIAS, não ponteiros — ver o cabeçalho: o registro
+  // pode não existir mais quando alguém abrir a folha.
+  histAnotar(id, { nome: (item && item.name) || 'Item', sub: subtituloItem(item), rec: histReceita(item) });
+}
+
+/**
+ * REGISTRA UM CONTEÚDO DE TEXTO (`verse`, `message`, `songlyrics`): a identidade é
+ * o conteúdo, não um registro, e a receita é a da cena de roteiro. O versículo é
+ * UMA linha por capítulo, com o último exibido. `jaNoAr` = o mesmo conteúdo já
+ * estava no telão (versículo ou estrofe seguinte): atualiza a linha, sem nova
+ * hora nem contagem.
+ */
+function historicoCena(cue, data, nome, jaNoAr) {
+  const chave = cue === 'verse' ? 'verse:' + data.bookIdx + ':' + data.chapter : cueChave(cue, data);
+  histAnotar('cena:' + chave, { nome, sub: CUES[cue].nome, rec: { t: 'cena', c: cue, d: data } }, jaNoAr);
+}
+
+/**
  * **REPETIÇÃO CONSECUTIVA NÃO VIRA LINHA NOVA.** `repeat: 'one'` reenvia o
  * mesmo id a cada fim de faixa, e um louvor deixado em laço durante a oração
  * encheria a lista inteira com trinta cópias do mesmo nome — enterrando tudo o
  * que veio antes, que é justamente o que se foi consultar. O que se atualiza é
  * a HORA: a linha passa a dizer quando a última volta começou.
  */
-function historicoRegistrar(id, item) {
-  if (!id) return;
+function histAnotar(id, dados, jaNoAr) {
   // A SESSÃO NASCE AQUI, na primeira projeção desta carga — ver o cabeçalho.
   if (!histSessao) {
     histSessao = { inicio: Date.now(), itens: [] };
@@ -43940,18 +44316,15 @@ function historicoRegistrar(id, item) {
     if (historico.length > HIST_SESSOES_MAX) historico.length = HIST_SESSOES_MAX;
   }
   const itens = histSessao.itens;
+  const viva = jaNoAr && itens.find((h) => h.id === id);
+  if (viva) { Object.assign(viva, dados); histAgendarGravacao(); return; }
   const topo = itens[0];
-  if (topo && topo.id === id) { topo.hora = Date.now(); topo.vezes++; histAgendarGravacao(); return; }
-  itens.unshift({
-    id,
-    // O NOME E O SUBTÍTULO SÃO CÓPIAS, não ponteiros — ver o cabeçalho: o
-    // registro pode não existir mais quando alguém abrir a folha.
-    nome: (item && item.name) || 'Item',
-    sub: subtituloItem(item),
-    hora: Date.now(),
-    vezes: 1,
-    rec: histReceita(item),
-  });
+  if (topo && topo.id === id) {
+    Object.assign(topo, dados, { hora: Date.now(), vezes: topo.vezes + 1 });
+    histAgendarGravacao();
+    return;
+  }
+  itens.unshift(Object.assign({ id, hora: Date.now(), vezes: 1 }, dados));
   // Um culto não passa de algumas dezenas de projeções; o teto existe para o
   // caso patológico (o app aberto a semana inteira), não para o uso normal.
   if (itens.length > HIST_MAX) itens.length = HIST_MAX;
@@ -44065,6 +44438,10 @@ async function histResolver(h, destino) {
     return achado ? { rec: achado, criado: false } : null;
   }
   if (r.t === 'cena') {
+    // A MESMA cena já guardada no destino é reaproveitada: sem isto cada toque
+    // criaria um registro a mais.
+    const igual = await acharCueIgual(destino, r.c, r.d);
+    if (igual) return { rec: igual, criado: false };
     return { rec: await AVDB.addCue(r.c, r.d, { name: h.nome, list: destino }), criado: true };
   }
   if (r.t === 'link') {
@@ -44109,7 +44486,7 @@ function renderHistorico() {
   histClearFaixaEl.hidden = !historico.length;
   if (!historico.length) {
     histListEl.innerHTML = '<li class="empty">Nada projetado ainda.'
-      + '<br>Cada item que for ao telão aparece aqui, com a hora — e o histórico'
+      + '<br>Cada música, letra, versículo, mensagem ou imagem que for ao telão aparece aqui, com a hora — e o histórico'
       + ' fica guardado, separado por sessão.</li>';
     return;
   }
@@ -44208,7 +44585,7 @@ function histLinha(h, atual) {
   nome.className = 'row-name'; nome.textContent = h.nome;
   const sub = document.createElement('span');
   sub.className = 'row-sub';
-  // "×3" é a repetição consecutiva colapsada (ver `historicoRegistrar`) — o
+  // "×3" é a repetição consecutiva colapsada (ver `histAnotar`) — o
   // mesmo recurso que a linha do tempo do Registro usa, e pela mesma razão:
   // ele encurta sem apagar nada.
   //
@@ -44289,6 +44666,8 @@ function histLinha(h, atual) {
 
   li.appendChild(row);
   li.dataset.histId = h.id;
+  // A cena de texto não tem registro atrás do id: a conferência a pula.
+  if (h.rec && h.rec.t === 'cena') li.dataset.histCena = '1';
   return li;
 }
 
@@ -44328,7 +44707,7 @@ async function histConferirVivos() {
   if (!atual) return;
   // As linhas são FILHAS DO BLOCO (o corpo aninhado), e só a PRIMEIRA sessão,
   // que é a atual, é conferida.
-  const linhas = [...cab.querySelectorAll('[data-hist-id]')];
+  const linhas = [...cab.querySelectorAll('[data-hist-id]:not([data-hist-cena])')];
   await Promise.all(linhas.map(async (li) => {
     const vivo = await AVDB.getMedia(li.dataset.histId);
     // A FOLHA PODE TER SIDO REDESENHADA no meio (outra abertura): mexer num
@@ -45312,12 +45691,7 @@ async function edicaoCarregarLista() {
   if (edicaoVista === 'escolha') { animarAlturaDasSecoes(renderEdicaoEscolha); edicaoEntrar(); }
 }
 let edicaoSeqLista = 0;
-// Reinicia a animação de entrada do corpo da seção.
-function edicaoEntrar() {
-  edicaoListaEl.classList.remove('edicao-entra');
-  void edicaoListaEl.offsetWidth;
-  edicaoListaEl.classList.add('edicao-entra');
-}
+function edicaoEntrar() { entrarMiolo(edicaoListaEl); }
 
 async function edicaoAbrirEscolha() {
   edicaoSalvarJa();
@@ -46113,9 +46487,8 @@ function centroDaPilula() {
   return window.innerHeight / 3;
 }
 function lugarDaPilula() {
-  // EM TELA CHEIA a casa é a `.preview` e o lugar é a faixa acima do transporte dela — só o
-  // elemento em tela cheia e os filhos dele são pintados (a prévia inteira é um popover no top
-  // layer), então nem medir adianta: o CSS resolve (`--pill-top` fica de fora).
+  // EM TELA CHEIA a casa é a `.preview` e o lugar é fixo na folha (`.vol-pill.na-previa`): a
+  // faixa entre o título e a linha do tempo, sem ler o `--pill-top`.
   if (previaCheia() || !volPillEl) return;
   const h = volPillEl.getBoundingClientRect().height || 204;
   const centro = centroDaPilula();
@@ -46267,7 +46640,7 @@ window.addEventListener('resize', () => {
   // BUSCA AS TECLAS SAEM"). Ali a barra SOBE com o teclado de propósito: ela é
   // o campo.
   // O que cada forma de campo faz no lugar do encolhimento:
-  //  · FOLHA DO TETO (`#fadePopup`, `#sorteioPopup`): desconta
+  //  · FOLHA DO TETO (`#fadePopup`): desconta
   //    `--kb-folha`, e a lista dela rola dentro do que sobra;
   //  · DIÁLOGO CENTRADO (`appPrompt`): o `.dialog-backdrop` desconta
   //    `--kb-folha` e o cartão centra no que sobra acima do teclado;
@@ -46354,7 +46727,7 @@ window.addEventListener('resize', () => {
     const kb = campoDesloca() ? teclado : 0;
     document.documentElement.style.setProperty('--kb', kb + 'px');
     // ===== `--kb-folha`: O TECLADO INTEIRO, MESMO QUANDO O CAMPO SOBREPÕE =====
-    // Uma FOLHA QUE DESCE DO TETO com um campo (`#sorteioPopup`) e o DIÁLOGO
+    // Uma FOLHA QUE DESCE DO TETO com um campo (`#fadePopup`) e o DIÁLOGO
     // centrado precisam das duas coisas ao mesmo tempo: que o app por baixo NÃO
     // encolha (o campo sobrepõe, e `--kb` fica 0) e que eles próprios terminem
     // onde o teclado começa (a faixa de fecho e o cartão não podem ficar atrás
@@ -46574,6 +46947,8 @@ function setAppMode(mode) {
   // operador já tinha aberto, com os Favoritos sumindo debaixo do dedo. Reafirmar o modo em que
   // se está não sai de lugar nenhum: não há o que fechar.
   if (appMode === 'full' && !eraAvancado) closeHymnSearch();
+  // O sorteio é do avançado: aberto na troca, ele ficaria preso na janela encaixada do Modo Fácil.
+  if (appMode === 'simple' && sorteioAberto()) closeHymnSearch();
   renderSimpleCorpo();   // depois do fechar: sair do simples desencaixa a janela
   // E AS MINIATURAS DA APRESENTAÇÃO SAEM COM O MODO. `refreshSimpleLyrics`
   // volta cedo fora do simplificado, então ninguém mais passaria por elas: uma
@@ -47834,6 +48209,19 @@ hymnSearchInputEl.addEventListener('focus', () => {
 // O FOCO ENTRA NA PERGUNTA DA BUSCA do Modo Fácil (`simplesBuscando`): sair dele sem texto devolve
 // as teclas.
 hymnSearchInputEl.addEventListener('blur', renderBuscaSimples);
+// ===== UM CAMPO, DUAS PERGUNTAS =====
+// O campo é o mesmo nos dois estados da gaveta, e quem responde muda: na Biblioteca ele filtra a
+// lista (título, número, letra, YouTube); no sorteio ele é a PALAVRA TEMA (só título e letra,
+// `AVSorteio`). Todo caminho que muda o texto — digitar, o Enter e o ✕ do campo — passa aqui.
+// A PALAVRA É ASSINADA NA HORA; só a conta espera o `debounce`: digitar "natal" e tocar em "Tocar
+// agora" dentro dos 130 ms sortearia pela palavra anterior, sem erro nem sinal.
+function assinarTemaDoSorteio() { if (sorteioAberto()) sorteioPrefs.tema = hymnSearchInputEl.value; }
+function atenderBusca() {
+  assinarTemaDoSorteio();
+  if (sorteioAberto()) atualizarContaSorteio();
+  else renderSearchResults(hymnSearchInputEl.value);
+}
+const atenderBuscaDepois = debounce(atenderBusca, SEARCH_DEBOUNCE_MS);
 // ===== O ENTER DO TECLADO FECHA O TECLADO =====
 // O campo declara `enterkeyhint="search"` (a
 // tecla diz "Pesquisar"); aqui ela tira o foco — o teclado desce — e a busca fica: o texto, os
@@ -47848,7 +48236,7 @@ hymnSearchInputEl.addEventListener('blur', renderBuscaSimples);
 // É o "Pesquisar", e tirar o foco confirma a composição.
 function confirmarBusca(ev) {
   if (ev) ev.preventDefault();
-  renderSearchResults(hymnSearchInputEl.value);
+  atenderBusca();
   hymnSearchInputEl.blur();
 }
 hymnSearchInputEl.addEventListener('keydown', (ev) => {
@@ -47951,9 +48339,10 @@ requestAnimationFrame(medirBarraDaBiblioteca);
 if (window.ResizeObserver && bottombarEl) {
   new ResizeObserver(medirBarraDaBiblioteca).observe(bottombarEl);
 }
-sorteioBtnEl.addEventListener('click', abrirSorteio);
+// O DADO É ALTERNADOR: aceso no sorteio, e o segundo toque volta à lista da Biblioteca.
+sorteioBtnEl.addEventListener('click', () => { if (sorteioAberto()) fecharSorteio(); else abrirSorteio(); });
 sorteioSimplesBtnEl.addEventListener('click', () => { sortearSimples(); });
-hymnSearchInputEl.addEventListener('input', debounce(() => renderSearchResults(hymnSearchInputEl.value), SEARCH_DEBOUNCE_MS));
+hymnSearchInputEl.addEventListener('input', () => { assinarTemaDoSorteio(); atenderBuscaDepois(); });
 // O ✕ DO CAMPO: aparece com texto, apaga e devolve o foco. Segue o
 // valor do campo por TODOS os caminhos que o escrevem — a digitação (`input`) e
 // o `value = ''` do fechar da Biblioteca, que não dispara evento nenhum —, e por
@@ -47973,7 +48362,7 @@ if (hymnSearchLimparEl) {
     renderBuscaLimpar();
     // A MESMA atualização da digitação, SEM o debounce: quem apagou espera a
     // lista inteira de volta, não `SEARCH_DEBOUNCE_MS` depois.
-    renderSearchResults('');
+    atenderBusca();
     hymnSearchInputEl.focus();
   });
 }
@@ -49176,12 +49565,10 @@ const POPUPS = [
   // de trás para a frente, então a ordem aqui é a ordem em que as camadas se
   // empilham.
   [songMenuPopupEl, songMenuCloseEl, closeSongMenu],
-  // A PLAYLIST AUTOMÁTICA abre de dentro da Biblioteca e não abre nada por
-  // cima de si — daí ser a ÚLTIMA linha (o voltar percorre de trás para a
-  // frente) e ter o degrau mais alto de `z-index` (220, em controle.css). As
-  // duas coisas dizem a mesma ordem, e mudar uma sem a outra é o acaso que já
-  // cobriu um popup por inteiro aqui.
-  [sorteioPopupEl, sorteioCloseEl, fecharSorteio],
+  // A PLAYLIST AUTOMÁTICA não é camada: é o outro miolo da gaveta da Biblioteca.
+  // A linha existe pelo degrau do voltar (volta à lista, ou fecha a gaveta quando
+  // se entrou de fora — `voltarDoSorteio`) e pelo tour; o ✕ é o da barra.
+  [sorteioPopupEl, null, voltarDoSorteio],
 ];
 // A FOLHA DE FERRAMENTAS fica FORA da tabela, e não por esquecimento: ela não é
 // um `.popup-backdrop` (não há camada sobre a tela toda, não há fundo escurecido
@@ -49189,11 +49576,14 @@ const POPUPS = [
 // ela compartilha com a tabela é o ✕ e o degrau do voltar, e os dois estão
 // escritos aqui e no `__avBack`.
 if (toolsCloseEl) toolsCloseEl.addEventListener('click', fecharFerramentas);
+if (toolsSairEl) toolsSairEl.addEventListener('click', fecharFerramentas);
 // A SETA VOLTA À LISTA (v1.14.26) — o par do ✕ quando a ferramenta veio da lista.
 if (toolsVoltarEl) toolsVoltarEl.addEventListener('click', () => voltarAGradeDeFerramentas({ animar: true }));
 if (toolsFecharEl) toolsFecharEl.addEventListener('click', fecharFerramentas);
 POPUPS.forEach(([backdrop, closeBtn, close]) => {
   if (closeBtn) closeBtn.addEventListener('click', close);
+  // Só quem É fundo: no miolo do sorteio, uma área vazia é a própria folha.
+  if (!backdrop.classList.contains('popup-backdrop')) return;
   // Só o próprio backdrop: um clique dentro da folha não fecha.
   backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
 });
@@ -49356,8 +49746,9 @@ function volumeDoTour(ligar) {
 // A JANELA DO TOUR (Pacote 45): a pergunta que vem ANTES do automático. O
 // `tour.js` não desenha UI — ele pede, esta função mostra a janela do app e
 // devolve a resposta. "Fazer o tour" abre; "Agora não" (e o voltar/Esc, que
-// cancelam como ele) grava a marca em `av.tour` e não pergunta de novo naquele
-// estado. `null`/`undefined` é o caso do `closeAppDialog` sem resposta.
+// cancelam como ele) é `false`. Outra janela por cima resolve esta como
+// cancelada sem ninguém ter respondido: o `appDialogResolve` dela denuncia, e o
+// retorno é `null`.
 function perguntarOTour() {
   return openAppDialog({
     title: 'Quer fazer o tour?',
@@ -49365,7 +49756,7 @@ function perguntarOTour() {
       + 'Dá para desligar o tour depois, em Configurações.',
     okText: 'Fazer o tour',
     cancelText: 'Agora não',
-  }).then((r) => r === true);
+  }).then((r) => (r === true ? true : (appDialogResolve ? null : false)));
 }
 if (window.AVTour) {
   AVTour.ligar({ qual: qualTour, ocupado: telaOcupadaParaTour, secao: secaoDoTour, bloqueio: bloqueioDoTour,
@@ -49801,7 +50192,7 @@ document.addEventListener('visibilitychange', () => {
   // Uma vez por aparelho: sem `folders` no banco ela devolve na primeira linha.
   await migrarPastasParaFavoritos();
   // O HISTÓRICO DAS SESSÕES ANTERIORES. ANTES de qualquer projeção,
-  // e por isso antes do `load()`: `historicoRegistrar` faz `unshift` da sessão
+  // e por isso antes do `load()`: `histAnotar` faz `unshift` da sessão
   // nova na lista em memória, e uma leitura que chegasse depois a sobrescreveria
   // com o que estava no disco — apagando, em silêncio, o que acabou de tocar.
   await histCarregar();
@@ -49814,6 +50205,7 @@ document.addEventListener('visibilitychange', () => {
   setAppMode(appMode);
   // Wallpaper escolhido pelo operador (a preview espelha o telão).
   await applyPvWallpaper();
+  wallAutoCarregar();
   // ===== A CORTINA LEVANTA AQUI =====
   //
   // Este é o ÚLTIMO ponto do `init()` que muda o que se vê: depois dele só

@@ -678,6 +678,7 @@ jobs:
           rodar tools/pacote-culto.test.mjs
           rodar tools/configuracoes-sem-subtitulo.test.mjs
           rodar tools/configuracoes-janelas.test.mjs
+          rodar tools/wallpaper-confirmar.test.mjs
           rodar tools/previa-recolhida.test.mjs
           rodar tools/previa-animacao.test.mjs
           rodar tools/versao-o-que-mudou.test.mjs
@@ -689,6 +690,7 @@ jobs:
           rodar tools/miniaturas-estaveis.test.mjs
           rodar tools/biblia-leitura-cabe.test.mjs
           rodar tools/stage-fade.test.mjs
+          rodar tools/curva-do-volume.test.mjs
           rodar tools/aba-sem-estalo.test.mjs
           rodar tools/link-perde-a-vez.test.mjs
           rodar tools/rotina-cede-a-vez.test.mjs

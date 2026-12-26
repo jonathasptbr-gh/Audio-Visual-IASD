@@ -66,7 +66,7 @@ const SEMEAR = (n) => pg.evaluate(async (quantas) => {
 const foto = () => pg.evaluate(() => {
   const res = document.querySelector('#sorteioList .sorteio-res');
   const cab = document.querySelector('#sorteioList .sorteio-res-cab');
-  const sheet = document.querySelector('#sorteioPopup .popup-sheet');
+  const sheet = document.querySelector('.popup-sheet--lib');
   const barra = document.querySelector('#sorteioPopup .sorteio-barra');
   const lista = document.getElementById('sorteioList');   // ele É a `.popup-list`
   return {

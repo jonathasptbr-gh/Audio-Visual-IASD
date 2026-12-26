@@ -1077,29 +1077,31 @@ function reconcileCover(view) {
 // vai num bloco escuro só atrás dele (ver `.text-layer.mode-itinerario`). O
 // desenho padrão vem da folha; uma imagem escolhida é COPIADA da cortina, que é
 // a dona dela nos dois papéis (o IDB no telão, o `__wp` numa tela da rede) —
-// por isso todo ponto que troca a imagem da cortina chama esta função.
-function pintarFundoDoCartao() {
+// por isso todo ponto que troca a imagem da cortina chama esta função, com
+// `suave` (a mesma transição); a entrada e a saída do cartão pintam na hora.
+function pintarFundoDoCartao(suave) {
   try {
-    textEl.style.backgroundImage = textEl.classList.contains('mode-itinerario')
-      ? (wallpaperEl.style.backgroundImage || '') : '';
+    const itin = textEl.classList.contains('mode-itinerario');
+    createStage.trocarFundoDaCortina(textEl, itin ? (wallpaperEl.style.backgroundImage || '') : '', !(suave && itin));
   } catch (_) { /* fica o desenho padrão */ }
 }
 
 // ===== Wallpaper personalizado =====
 // A cortina do telão aceita uma imagem escolhida pelo operador no lugar do
-// gradiente padrão. A imagem vem do state `wallpaper` (blob), gravada pelo
+// fundo padrão. A imagem vem do state `wallpaper` (blob), gravada pelo
 // Controle; o comando `wallpaper` só avisa que ela mudou — o Display lê do
-// IDB, que é compartilhado. Sem imagem, volta ao gradiente e à marca.
+// IDB, que é compartilhado. Sem imagem, volta ao fundo padrão da folha
+// (`shared/wallpaper-padrao.svg`, cor e sombra, sem símbolo).
 let wallpaperUrl = null;
+let wallpaperSeq = 0;   // a troca mais nova vence (a imagem é pré-carregada)
 
-// O wallpaper da TELA DA REDE — só a URL, sem IDB. A marca some pela mesma
-// regra do applyWallpaper: wallpaper de verdade cobre a marca.
+// O wallpaper da TELA DA REDE voltou ao padrão: limpa o inline, sem IDB.
 function telaWallpaperPadrao() {
   telaWpSeq++;                       // mata retentativas de uma imagem antiga
   try {
-    wallpaperEl.style.backgroundImage = '';
+    createStage.trocarFundoDaCortina(wallpaperEl, '');
   } catch (e) { /* já era o padrão */ }
-  pintarFundoDoCartao();
+  pintarFundoDoCartao(true);
 }
 
 let telaWpSeq = 0;
@@ -1127,9 +1129,9 @@ function telaAplicarWallpaper(url) {
     img.onload = () => {
       if (seq !== telaWpSeq) return;
       try {
-        wallpaperEl.style.backgroundImage = 'url(' + JSON.stringify(url) + ')';
+        createStage.trocarFundoDaCortina(wallpaperEl, 'url(' + JSON.stringify(url) + ')');
       } catch (e) { /* fica o desenho padrão */ }
-      pintarFundoDoCartao();
+      pintarFundoDoCartao(true);
     };
     img.onerror = () => {
       if (seq !== telaWpSeq || Date.now() - inicio > TETO_MS) return;
@@ -1141,17 +1143,21 @@ function telaAplicarWallpaper(url) {
   tentar();
 }
 
-async function applyWallpaper() {
+// `suave`: a troca ao vivo, com transição; o arranque pinta na hora.
+async function applyWallpaper(suave) {
+  const seq = ++wallpaperSeq;
   let blob = null;
   try { blob = await AVDB.getState('wallpaper'); } catch (_) { /* segue no padrão */ }
-  if (wallpaperUrl) { URL.revokeObjectURL(wallpaperUrl); wallpaperUrl = null; }
-  if (blob instanceof Blob) {
-    wallpaperUrl = URL.createObjectURL(blob);
-    wallpaperEl.style.backgroundImage = 'url("' + wallpaperUrl + '")';
-  } else {
-    wallpaperEl.style.backgroundImage = '';
+  if (seq !== wallpaperSeq) return;
+  const url = blob instanceof Blob ? URL.createObjectURL(blob) : null;
+  if (url && suave) {
+    try { await createStage.fundoCarregar(url, 0); } catch (_) { /* pinta assim mesmo */ }
+    if (seq !== wallpaperSeq) { URL.revokeObjectURL(url); return; }
   }
-  pintarFundoDoCartao();
+  createStage.soltarFundoDaCortina(wallpaperUrl);
+  wallpaperUrl = url;
+  createStage.trocarFundoDaCortina(wallpaperEl, url ? 'url("' + url + '")' : '', !suave);
+  pintarFundoDoCartao(suave);
 }
 
 // ===== Áudio sem toque: recuperação automática =====
@@ -1583,7 +1589,7 @@ AVDB.onCommand(async (cmd) => {
       if (cmd.__wp === 'padrao') telaWallpaperPadrao(); else telaAplicarWallpaper(cmd.__wp);
       return;
     }
-    applyWallpaper();
+    applyWallpaper(true);
     return;
   }
   // PARAR SÓ A MÍDIA — a outra metade da independência áudio × texto (v5.178).

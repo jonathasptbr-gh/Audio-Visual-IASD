@@ -438,6 +438,12 @@ categoria e "Todo o acervo" — usam a MESMA função: um em faixas e outro em M
 seria a pior das versões. Os de GRUPO ficam mesmo completos: eles somam várias
 coleções, e ali o número ainda responde alguma coisa.
 
+**O peso da categoria fica SOB o nome, como o do card** (`montarResumoGrupo`): a
+mesma coluna `.coll-bar-info` e as mesmas classes `.coll-bar-meta` > `.coll-bar-sync`
+(a `.coll-group-count` só o nomeia). O progresso do lote usa o mesmo lugar; sem
+dado, nada é escrito. No Modo Fácil ele some junto com o do card (regra da
+`.mode-simple .coll-bar-sync`), e o botão, que é o cancelar, fica.
+
 **Uma coleção aberta por vez** (abrir uma fecha as demais): duas listas de
 centenas de faixas empurrariam o acervo para fora da tela e tirariam do lugar
 exatamente o card que o operador estava mirando. Dentro do aberto vem a lista

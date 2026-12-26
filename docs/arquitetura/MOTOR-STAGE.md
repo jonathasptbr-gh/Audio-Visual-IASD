@@ -263,6 +263,20 @@ trecho curto as duas pontas não se encavalam. Sem duração conhecida, o dobro.
   no tempo); `play`/`stop` restauram o volume alvo (evita ficar preso em
   volume 0 pós fade).
 
+### A troca da imagem da cortina
+
+`createStage.trocarFundoDaCortina(el, css, seco)` é a ÚNICA troca do
+`background-image` da cortina — telão (`applyWallpaper`), telas da rede
+(`telaAplicarWallpaper`/`telaWallpaperPadrao`), preview (`applyPvWallpaper`) — e do
+cartão do itinerário, que a copia.
+
+| regra | por quê |
+|---|---|
+| a imagem NOVA entra no elemento na hora; a antiga esmaece por cima (`.cortina-saindo`, `CORTINA_TROCA_MS` = 1,2 s) | quem copia o `backgroundImage` lê o valor certo, e pixels iguais (logo, nome da igreja) ficam parados |
+| troca no meio de troca: a camada nova entra POR BAIXO das que saem | nada salta |
+| seca com `seco`, `prefers-reduced-motion` ou o elemento fora da tela | o arranque e a entrada do cartão não esmaecem |
+| pré-carregar antes (`fundoCarregar`), soltar a URL antiga por `soltarFundoDaCortina` | a imagem que sai ainda está na tela |
+
 ### API exposta
 
 ```js
@@ -361,6 +375,22 @@ Duas consequências que valem registrar:
   borda — 1px em 128px de altura já desloca a proporção ~0,8%, e a proporção é
   justamente o que se está tentando acertar. `outline` com `outline-offset:
   -1px` desenha igual sem ocupar layout.
+
+### A curva do volume (`ganhoDoVolume`)
+
+O volume LÓGICO (0..1: o 0–100 da tela, o comando `volume`, o estado salvo) não é o
+ganho do `<video>`:
+
+| número | ganho do elemento |
+|---|---|
+| 0 | mudo |
+| 1 a 9 | 4 dB por passo: 1 → −56 dB, 5 → −40 dB, 9 → −24 dB |
+| 10 a 100 | linear (`n/100`), 10 → −20 dB |
+
+Contínua em 10; abaixo de 1, reta até o mudo. Vale para a prévia, o telão e as telas
+da rede (o mesmo `createStage`), e entra SÓ na escrita do elemento a partir do volume
+lógico: `video.volume` lido de volta já é ganho (as rampas partem dele sem converter).
+Exposta em `createStage.ganhoDoVolume`. Oráculo: `curva-do-volume.test.mjs`.
 
 ### Preenchimento da mídia (`setFit`)
 

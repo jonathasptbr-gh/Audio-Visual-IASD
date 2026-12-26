@@ -476,8 +476,7 @@ try {
       volCasa: pil && pil.parentNode === document.getElementById('preview') ? 'previa' : 'outra',
       volNaPrevia: !!pil && pil.classList.contains('na-previa'),
       volUmaSo: document.querySelectorAll('.vol-pill').length === 1,
-      // O NÍVEL e o NÚMERO dentro da cápsula (v1.14.44): numa tela DEITADA a caixa da pílula é
-      // mais baixa que o conteúdo, e o trilho sem elasticidade transbordava por baixo.
+      // O NÍVEL e o NÚMERO dentro da cápsula, e o comprimento do trilho.
       volTrilho: (() => { const t = document.querySelector('.vol-pill-trilho');
         if (!t) return null; const x = t.getBoundingClientRect();
         return { t: x.top, b: x.bottom, h: x.height }; })(),
@@ -523,9 +522,9 @@ try {
         `I4 · ${rot} · o NOME no topo e a PÍLULA de volume DENTRO da prévia, EM PÉ na borda esquerda, entre o título e a linha do tempo`,
         j);
       checar(!!g.vol && !!g.volTrilho && !!g.volValor
-        && g.volTrilho.t >= g.vol.t - 1 && g.volTrilho.b <= g.vol.b + 1 && g.volTrilho.h >= 44
+        && g.volTrilho.t >= g.vol.t - 1 && g.volTrilho.b <= g.vol.b + 1 && Math.abs(g.volTrilho.h - (modo === 'simple' ? 192 : 160)) <= 1
         && g.volValor.t >= g.vol.t - 1 && g.volValor.b <= g.vol.b + 1,
-        `I4b · ${rot} · o NÍVEL e o NÚMERO ficam DENTRO da caixa da pílula: deitada, o trilho cede altura em vez de furar a cápsula`,
+        `I4b · ${rot} · o NÍVEL e o NÚMERO ficam DENTRO da caixa da pílula, e o trilho tem o comprimento de FORA da tela cheia`,
         j);
       const centro = modo === 'simple' ? [g.play] : [g.prev, g.play, g.next];
       checar(!!g.vol && centro.every((c) => !sobre(c, g.vol) && !sobre(c, g.base) && !sobre(c, g.nome) && c.t >= g.nome.b && c.b <= g.hit.t),
@@ -563,6 +562,54 @@ try {
         JSON.stringify(i9));
       await cx.close();
     }
+  }
+
+  // I10 · ACENDEU EM PÉ → ENTROU → GIROU: o `--pill-top` medido em pé não vale na tela cheia. Com
+  // ele a caixa era espremida até o trilho de 48px (MEDIDO a 800×360, 852×393 e 915×412).
+  // I11 · e numa tela baixa demais o trilho CEDE, dentro da cápsula.
+  for (const modo of ['simple', 'avancado']) {
+    const cx = await navegador.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true });
+    await semRedeExterna(cx);
+    await vigiarTelaCheia(cx);
+    if (modo === 'avancado') await comModoAvancado(cx);
+    const p = await cx.newPage();
+    p.on('pageerror', (e) => erros.push(`pageerror (I10 ${modo}): ` + e.message));
+    await p.goto(base + '/controle/', { waitUntil: 'domcontentloaded' });
+    await esperarCortina(p);
+    const idsG = await plantar(p);
+    const fora = await p.evaluate(() => { peekVolume();
+      return { h: document.querySelector('.vol-pill-trilho').getBoundingClientRect().height,
+        medido: volPillEl.style.getPropertyValue('--pill-top') }; });
+    if (modo === 'simple') {
+      await p.evaluate(() => { setTocarNoCelular(true); });
+      await p.evaluate((id) => send(id), idsG.video);
+    } else {
+      await p.evaluate((id) => send(id), idsG.video);
+      await p.click('#pvFullBtn');
+    }
+    const ok = await esperar(p, naTelaCheia, null, 5000);
+    checar(ok === true && fora.medido !== '', `premissa · I10 · ${modo} · a pílula acendeu em pé e a tela cheia entrou`,
+      porque(ok) + ' ' + JSON.stringify(fora));
+    for (const [w, h] of [[852, 393], [800, 360]]) {
+      await p.setViewportSize({ width: w, height: h });
+      const g = await lerGeo(p);
+      checar(Math.abs(g.volTrilho.h - fora.h) <= 1 && g.vol.t >= g.nome.b && g.vol.b <= g.hit.t,
+        `I10 · ${modo} ${w}×${h} · acendeu em pé → entrou → girou: o trilho tem o comprimento de fora, entre o título e a linha do tempo`,
+        JSON.stringify({ fora, vol: g.vol, trilho: g.volTrilho, nome: g.nome.b, hit: g.hit.t }));
+      const av = await p.evaluate(() => { volPillAvisoEl.hidden = false;
+        const r = (e) => { const x = e.getBoundingClientRect(); return { l: x.left, t: x.top, r: x.right, b: x.bottom, w: x.width }; };
+        const o = { aviso: r(volPillAvisoEl), nome: r(document.getElementById('pvFsNome')), pilula: r(volPillEl) };
+        volPillAvisoEl.hidden = true; return o; });
+      checar(av.aviso.w > 0 && !sobre(av.aviso, av.nome) && !sobre(av.aviso, av.pilula),
+        `I10b · ${modo} ${w}×${h} · e o aviso de volume zero não cobre o título nem a pílula`, JSON.stringify(av));
+    }
+    await p.setViewportSize({ width: 640, height: 280 });
+    const b = await lerGeo(p);
+    checar(b.volTrilho.h >= 44 && b.volTrilho.h < fora.h && b.volTrilho.t >= b.vol.t - 1 && b.volTrilho.b <= b.vol.b + 1
+      && b.volValor.b <= b.vol.b + 1 && b.vol.t >= b.nome.b && b.vol.b <= b.hit.t,
+      `I11 · ${modo} 640×280 · numa tela baixa demais o trilho cede, sem furar a cápsula`,
+      JSON.stringify({ vol: b.vol, trilho: b.volTrilho, num: b.volValor }));
+    await cx.close();
   }
 
   checar(erros.length === 0, 'nenhum erro de página', erros.join(' | '));

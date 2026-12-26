@@ -21,8 +21,7 @@ fecharam, e a nota de cada um está em [`HISTORICO.md`](HISTORICO.md):
 - **§5** o guia pode não abrir e o web não sabe — **corrigido no Kotlin e
   publicado no APK da v1.14.13** (nada de `java/` mudou depois da tag; o
   "falta o APK" que o texto antigo dizia era falso);
-- **§6** a pílula de volume na tela cheia deitada — **FICA COMO ESTÁ**, decisão
-  do operador em 2026-11-14; o registro está no `RESIDUOS.md`,
-  "Fechado/decidido".
+- **§6** a pílula de volume na tela cheia deitada — **corrigida** a pedido do
+  operador (2026-12-26): o trilho tem o comprimento de fora da tela cheia.
 
 Os laudos antigos continuam no histórico do git (`git log -- docs/ACHADOS-EM-ABERTO.md`).

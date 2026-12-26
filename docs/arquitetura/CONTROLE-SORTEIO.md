@@ -17,16 +17,37 @@ música/mídia individual ou para montar playlists automáticas … você escolh
 palavra tema (que vai fazer a busca na biblioteca sobre palavras-chave e filtrar
 a lista) e então aleatoriamente escolhe uma ou mais para tocar."*
 
-Um botão **abre a barra da Biblioteca** (`#sorteioBtn`, à esquerda do campo de
-busca) e leva a uma folha com estas decisões (a tabela é a de HOJE; o segmento
-do modo virou a roleta da quantidade na v1.8.61/v1.8.96):
+O dado **abre a barra da Biblioteca** (`#sorteioBtn`, à esquerda do campo de
+busca) e troca o MIOLO da gaveta dela pelo sorteio, com estas decisões (a tabela
+é a de HOJE; o segmento do modo virou a roleta da quantidade na v1.8.61/v1.8.96):
 
 | Controle | Pergunta | Valores |
 |---|---|---|
-| campo | qual tema? | palavra livre — vazio = o acervo inteiro |
+| campo da BUSCA (`#hymnSearchInput`, placeholder "Palavra tema") | qual tema? | palavra livre — vazio = o acervo inteiro |
 | segmento | o quê? | **Cantada** · **Fundo musical** |
 | pílulas | de onde? | uma por COLEÇÃO que existe nos dados — **Hinário 2022** · **Hinário 1996** · **Infantis** · uma por coletânea · **Outros álbuns** — e **Só no aparelho** no fim |
 | roleta | quantas? | 1 ao teto (`min(50, disponíveis)`) |
+
+#### O sorteio é um ESTADO da gaveta da Biblioteca
+
+Pedido do operador: *"reaproveite a mesma barra de buscas da biblioteca e o mesmo
+botão de fechar dela … quando a biblioteca já estiver aberta, faça as opções da
+playlist automática nascer dali"*. Uma janela, uma barra, um ✕, dois miolos:
+`.popup-sheet--lib > [#libBar][#hymnResults][#sorteioPopup]`.
+
+| peça | regra |
+|---|---|
+| **estado × desenho** | `.open` no `#sorteioPopup` é o ESTADO (`sorteioAberto()`); `com-sorteio` na folha é o DESENHO (`pintarMioloDaBiblioteca`). Só discordam enquanto a janela desce fechando: o miolo não troca debaixo do olho, e sai `SIMPLE_SAIDA_MS` depois |
+| **o ✕** | fecha a gaveta INTEIRA (`closeHymnSearch`, que chama `desligarSorteio`) |
+| **o dado** | alterna: aceso (`.active`, `aria-pressed`) com o sorteio no miolo, volta à lista (`fecharSorteio`) com o texto e a rolagem de antes |
+| **o voltar do aparelho** | `voltarDoSorteio` (tabela `POPUPS`): à lista, se veio dela; aberto de fora, fecha a gaveta |
+| **o texto já digitado** | vira a palavra tema (`abrirSorteio` lê o campo); a REGRA do filtro não muda (título e letra) |
+| **quem atende o campo** | `atenderBusca`: com o sorteio no miolo, `assinarTemaDoSorteio`; com a lista, a busca. A busca do YouTube armada morre na troca (`desarmarAutoBuscaYt`) |
+| **a troca no lugar** | `entrarMiolo` — a animação `edicao-entra` das vistas do Editar mídia; aberta de fora, só a gaveta se move |
+| **a lista escondida** | não se redesenha (`renderSearchResults` e `acervoAVista` se calam) e não se mede (a tampa exige altura): quem volta a ela a redesenha |
+| **tela baixa com a prévia aberta** | `body.sorteio-cobre` (`acertarCoberturaDoSorteio`): quando a lista dos resultados não alcançaria o piso de 9rem, a gaveta vai até a base e cobre os controles. MEDIDO a 360×640: ~35px de lista sem cobrir, 328 cobrindo. A conta usa só o que não depende dos resultados — digitar não move os botões |
+| **o teclado** | a gaveta termina nele, como na busca (`data-teclado="desloca"`): a barra de ações fica acima das teclas |
+| **Modo Fácil** | não tem este estado: `setAppMode('simple')` com ele aberto fecha a gaveta |
 
 #### Os filtros são INCLUSIVOS (v1.12.53)
 
@@ -125,7 +146,7 @@ intermediária e sem ninguém conferir a lista antes.
 
 #### A palavra é MOMENTÂNEA; os filtros são AJUSTES (v5.308)
 
-A caixa é **limpa a cada fechamento** e a palavra **não é gravada** — gravados
+O campo é **limpo a cada fechamento da gaveta** e a palavra **não é gravada** — gravados
 são a variante, o "Só no aparelho" e a quantidade (as coleções marcadas também
 não, desde a v1.12.53: a folha as apaga a cada abertura). A
 diferença é o que cada uma significa: aquelas são *como o recurso deve se
@@ -133,9 +154,9 @@ comportar*, e a palavra é uma *pergunta*, feita uma vez. Reencontrá-la em
 fevereiro é um filtro silencioso sobre o primeiro sorteio de quem só queria
 abrir e tocar.
 
-A limpeza mora em `fecharSorteio`, e é ali porque essa é a única função que os
-**três** caminhos de fechamento alcançam (o ✕, o toque no fundo e o voltar do
-aparelho) — é o que a tabela `POPUPS` garante.
+A limpeza da palavra mora em `desligarSorteio`, por onde passam TODOS os caminhos de
+saída (o ✕, o dado, o voltar do aparelho, tocar a lista sorteada, trocar de modo). O
+texto do CAMPO é do `closeHymnSearch`: na volta à lista ele fica, com os resultados dele.
 
 **Vazia, a caixa sorteia do acervo INTEIRO** (dentro das coleções marcadas). *(A
 frase de escopo que liderava a conta — "Toda a biblioteca, sem o hinário — 18
@@ -548,8 +569,8 @@ São dois consertos independentes, e cada um resolve uma metade:
   número certo na tela.
 - **Ela cresce por APÊNDICE**, no fim da rolagem: remontar para mostrar mais cem
   devolveria a lista ao topo, que é o defeito que a v1.8.85 consertou.
-- **A ALTURA É DA FOLHA, nunca da lista** — desde a v1.11.18 ela é FIXA em
-  qualquer estado (`#sorteioPopup .popup-sheet { height: 80% }`), e a lista
+- **A ALTURA É DA GAVETA, nunca da lista** — ela é a mesma em qualquer estado
+  dos resultados, e a lista
   aquecendo ganha `flex: 1` só para o aro pousar no meio do lugar que a lista vai
   ocupar. Antes disso a reserva era a marca `aquecendo` no popup
   (`height: 80vh`), que existia só durante o aquecimento; a marca saiu com a
@@ -567,7 +588,7 @@ a lista dos resultados como scroll."*
 
 A `.popup-list` já é uma coluna flex; o que mudou é **quem cede**: a
 `.sorteio-res` é o único item com `flex-shrink: 1`, então tudo o que passa da
-altura da folha (80%) é descontado dela e o resto — palavra, variante e filtros
+altura da gaveta é descontado dela e o resto — palavra, variante e filtros
 na lista; roleta e barra de ação no `.popup-fecho` — fica onde está.
 
 - **O SELETOR PRECISA NOMEAR O PAI.** `.popup-list > li` declara `flex-shrink: 0`
@@ -610,12 +631,12 @@ na lista; roleta e barra de ação no `.popup-fecho` — fica onde está.
   filtros), o que VAI ACONTECER no meio (a lista, a única que rola) e o que se
   DECIDE embaixo (recibo, quantas, barra) — tudo no `.popup-fecho`, irmão do
   scroller, que nasce vazio e que `limparFolha` esvazia junto com a lista.
-  - **A FOLHA TEM UMA ALTURA SÓ** (`#sorteioPopup .popup-sheet { height: 80% }`),
-    e é isso que paga o pedido: com os botões na base, uma folha que encolhesse
+  - **A GAVETA TEM UMA ALTURA SÓ** entre os estados dos resultados, e é isso que
+    paga o pedido: com os botões na base, uma folha que encolhesse
     com a lista (poucos resultados) os levaria para cima, e uma que crescesse
     com o recibo os levaria para baixo — o oposto da v1.8.61. O preço é um vazio
-    entre a lista curta e a base, aceito. MEDIDO a 390×800: a barra fica em
-    584,8–627,2 nos estados de 300, 3 e 0 resultados e com o recibo à mostra.
+    entre a lista curta e a base, aceito. A barra
+    fica na mesma linha com 300, 3 e 0 resultados e com o recibo à mostra.
   - **O RECIBO É A LINHA DE CIMA DO FECHO**, acima da roleta: cresce para cima e
     a lista cede. O fecho é uma coluna com o vão da lista (`--sp-3`), e o
     `:not(:empty)` impede a regra de id de vencer o `display: none` do fecho
@@ -740,13 +761,13 @@ na lista; roleta e barra de ação no `.popup-fecho` — fica onde está.
   | peça | o que faz | o que se aprendeu medindo |
   |---|---|---|
   | `flex-wrap: wrap` na faixa | permite a segunda linha | **sozinho não faz nada**: um item que pode encolher até zero nunca força a quebra |
-  | `min-width: 11em` no primário | é quem FORÇA a quebra, e quem escolhe quem cede | os três destinos descem, que é a ordem certa — o "Tocar agora" é o botão do culto. Nunca `max-content`: o `overflow: hidden` do rótulo zera o tamanho mínimo automático do item |
+  | `min-width: 6.4rem` no primário (`.sorteio-barra > .song-menu-go`) | é quem FORÇA a quebra, e quem escolhe quem cede | os três destinos descem, que é a ordem certa — o "Tocar agora" é o botão do culto. Nunca `max-content`: o `overflow: hidden` do rótulo zera o tamanho mínimo automático do item |
   | a regra de altura única da v1.8.61 | ganhou o novo ancestral na v1.8.84 e o perdeu na v1.11.18 | escopada em `.popup-fecho`, ela não alcançava a barra enquanto esta morou na lista — MEDIDO, 53,2px do primário contra 42,4 dos irmãos; com a barra de volta ao fecho, o seletor original a alcança de novo |
 
-  **O número 11em é medido**: é o primeiro degrau com ZERO reticências nas nove
-  células (3 larguras × 3 escalas da fonte do sistema), e com ele **cai o limite
-  de 320px** que a v1.8.62 declarava. 9em ainda cortava em duas, 10em numa, e
-  12em só acrescenta quebras sem ganhar célula nenhuma.
+  **O piso é em `rem`, e não em `em`:** o `em` do botão vale 13,3px, então `11em`
+  eram 147px FIXOS contra 144 livres a 360px — a estrela descia sozinha para uma
+  segunda linha. Com `6.4rem` as cinco peças cabem em uma linha a 360px (fecho de
+  135 para 87px) e a quebra continua acontecendo onde o rótulo cortaria.
 
   **E A QUEBRA NÃO CONTRADIZ A ESTABILIDADE**: ela depende da TELA e da fonte do
   sistema, nunca do que o operador acabou de tocar — as cinco peças têm largura

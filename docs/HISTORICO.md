@@ -30,6 +30,7 @@ apagada da que a criou.
 
 ## Índice
 
+- **v1.16.6** — treze relatos do operador, a parte de web: a playlist automática nasce dentro da gaveta da Biblioteca, a lista preenche a altura, o peso dos grupos sob o nome, o importar no topo, o wallpaper com "Usar no telão" e troca automática, o volume abaixo de 10 mais fino, o "Agora não" do tour por 7 dias, o ✕ nas ferramentas, o histórico com letra, versículo e mensagem (só web).
 - **v1.16.5** — a letra aberta pela Biblioteca rola sozinha, o ▶ volta a seguir a estrofe no ar, e a letra do hinário deixa de colar duas linhas em uma (só web).
 - **v1.16.4** — as peças de terceiro em dia: `NewPipeExtractor` v0.27.1, `pptx-renderer` 1.4.0, actions do GitHub e o lockfile no registro oficial; as barras dos gráficos do PowerPoint aparecem; e um aviso mensal de versão nova (APK + web).
 - **v1.16.3** — os leitores do **Compartilhar letra** devolvem a vaga (ronda de 5 s e `TCP_USER_TIMEOUT`), `minShell` volta a 83, tour e guia explicam a função, e as capturas do guia passam a sair do próprio app (APK + web).
@@ -838,6 +839,33 @@ apagada da que a criou.
 - **v5.156** — é METADE OTA e METADE APK, de novo.
 
 ---
+
+## v1.16.6 — os relatos de 26/12, a parte de web
+
+**OS PEDIDOS** (operador, 26/12, treze mensagens entre 09:18 e 11:36). **CORREÇÃO, só
+web**; o guia sem internet e a escolha ao compartilhar o cronograma pedem APK e saem na
+v1.16.7. Diagnóstico antes de tudo, e as oito decisões de desenho perguntadas a ele
+antes de executar. Publicada com `para_todos`, por escolha dele.
+
+| relato | causa | o que ficou |
+|---|---|---|
+| a barra de volume "achatada" na tela cheia deitada | `--pill-top` guardava a posição medida em pé, fora da tela cheia, e o trilho caía ao piso de 48 px (75–110 sem ter mexido antes), nos DOIS modos | centrada por CSS entre o título e a linha do tempo: 160 px no avançado e 192 no Fácil, a 740×360, 800×360, 852×393 e 915×412. Revoga o "deixar como está" de 14/11 |
+| o tour "chama de novo" mesmo com "Agora não" | não era falha de gravação: há um convite por tela, e a recusa calava só aquela | `av.tour.adiado` cala todos por **7 dias** (decisão dele); a tela recusada continua marcada; carimbo no futuro não cala para sempre; outra janela por cima do convite não conta como recusa |
+| falta um ✕ à esquerda nas ferramentas | a seta e o ✕ eram exclusivos (v1.14.26/29) | `#toolsSair`, à esquerda, quando a ferramenta veio da lista; a seta fica à direita |
+| "o 1 ainda é muito alto" | o número era amplitude linear: 1 = −40 dB | `ganhoDoVolume`: 4 dB por passo abaixo de 10 (1 = −56, 5 = −40), contínua em 10. **De 10 para cima nada mudou:** de 70 a 100 são só 3,1 dB, sem limitador nem aplicação dupla; é percepção |
+| letra sem mídia fora do histórico | só o `send` de mídia registrava | entram letra, versículo (uma linha por capítulo), mensagem e imagem/slides por cima do louvor. Relógio, sorteio e tela de espera **ficam de fora** por decisão dele |
+| o wallpaper muda no telão a cada toque | todo toque compunha, gravava e projetava | tudo na seção é rascunho até **"Usar no telão"**; sair descarta (decisão dele); a gravação é uma transação só. `createStage.trocarFundoDaCortina` esmaece em 1,2 s na TV, na preview e nas telas da rede |
+| trocar o fundo sozinho | — | `wallpaperCfg.auto`, só com o fundo Biblioteca: a cada minuto, sem repetir, com a identificação parada; com algo em cena, espera. O relógio é do Controle: no telão, TV, preview e rede divergiriam |
+| importar no topo | — | primeiro item, rola com a lista (decisão dele). É a TERCEIRA posição: topo na v1.14.40, fim na v1.14.42, topo agora |
+| a lista não preenche a altura | teto de 66 px por bloco (o `parseFloat` de um `calc()` dava `NaN`, e o número vinha do reserva) e a área segura somada por cima do teclado (58 px mortos) | teto de 100 px, a fórmula do Fácil; a letra cresce até 1,12×. Nas 216 medidas, toda tela em que a lista cabe ficou com sobra 0 (antes, até 157 px); as outras rolam, com o bloco no mínimo |
+| o peso dos CDs oficiais e das Diversas fora do lugar | duas montagens: o grupo punha o peso como coluna à direita, no tamanho do título | a mesma coluna e a mesma classe das outras coleções |
+| a playlist automática como variação da Biblioteca | uma folha própria, que descia do teto com cabeçalho, ✕ e campo exclusivos | um ESTADO da gaveta (`#sorteioPopup` é o terceiro filho da `.popup-sheet--lib`): um campo, um ✕, uma gaveta. O texto digitado vira a palavra tema; a regra do filtro (título e letra, v1.12.5) não mudou. Decisão dele: o ✕ fecha tudo, e o dado aceso (ou o voltar) devolve a lista. Revoga a folha do teto (v1.2.3) e os 80% fixos (v1.11.18); a barra de botões continua parada. Em tela baixa com a prévia aberta a gaveta cobre os controles (328 px de lista a 360×640, contra 35) |
+
+**Medido de passagem:** com os Favoritos abertos a altura da lista só acertava na
+segunda medida, e a sombra de rolagem ficava acesa ao abrir o teclado com a lista
+cabendo inteira. Os dois foram consertados. E a estrela dos Favoritos descia para uma segunda linha
+a 360 px porque o mínimo do "Tocar agora" (147 px) não cabia nos 144 livres: agora é
+`6.4rem`, e a barra é uma linha só.
 
 ## v1.16.5 — a letra rola sozinha, e quebra onde foi definido
 

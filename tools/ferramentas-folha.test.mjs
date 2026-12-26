@@ -2673,7 +2673,14 @@ try {
       // A SETA VOLTA À LISTA (v1.14.26): a ferramenta veio do toque na linha, e a
       // saída do cabeçalho é ela — o ✕ dá lugar a ela e não aparece junto.
       voltar: (() => { const x = document.getElementById('toolsVoltar').getBoundingClientRect(); return x.width > 0 && x.height > 0; })(),
-      // NO MESMO CANTO DO ✕ (v1.14.27): a borda DIREITA dela é a do ✕ do caminho
+      // O ✕ DA ESQUERDA: a borda dele é a da barra, e ele não divide lugar com a seta.
+      sair: (() => {
+        const x = document.getElementById('toolsSair').getBoundingClientRect();
+        const h = document.querySelector('#toolsSheet > .tools-head').getBoundingClientRect();
+        return { visivel: x.width > 0 && x.height > 0, naEsquerda: Math.abs(x.left - h.left) <= 1,
+          mesmaLinha: Math.abs((x.top + x.bottom) / 2 - (h.top + h.bottom) / 2) <= 2 };
+      })(),
+      // NO MESMO CANTO DO ✕ (v1.14.29): a borda DIREITA dela é a do ✕ do caminho
       // direto (comparada abaixo), e o glifo de voltar vai ESPELHADO — voltar
       // aqui é ir para a direita, o lado em que a folha encolhe.
       voltarD: Math.round(document.getElementById('toolsVoltar').getBoundingClientRect().right),
@@ -2693,7 +2700,9 @@ try {
     checar(r === true, 'G · e a camada que sai some no fim da animação', porque(r));
     checar(d.titulo === 'Timer' && d.cabecalho !== 'none' && !d.fechar && d.voltar && d.run && !d.grade && d.segs === 0,
       'G · dentro dela HÁ o cabeçalho, com o NOME da ferramenta e a SETA de voltar à lista (a ferramenta veio da '
-      + 'lista), sem o ✕; a seta da lista some, o rodapé é o dela, e não há abas nem segmentos', d);
+      + 'lista), sem o ✕ da direita; a seta da lista some, o rodapé é o dela, e não há abas nem segmentos', d);
+    checar(d.sair.visivel && d.sair.naEsquerda && d.sair.mesmaLinha,
+      'G · e o ✕ de fechar tudo está à ESQUERDA do cabeçalho, na mesma linha', d.sair);
     checar(d.fantasmas === 0,
       'G · e os fantasmas da troca sumiram com ela', d);
     checar(d.voltarT === 'matrix(-1, 0, 0, 1, 0, 0)',
@@ -2739,10 +2748,11 @@ try {
       const v = document.getElementById('toolsVoltar').getBoundingClientRect();
       const x = document.getElementById('toolsClose').getBoundingClientRect();
       return { lista: ferrNaGrade, seta: v.width > 0, fechar: x.width > 0,
+        sair: document.getElementById('toolsSair').getBoundingClientRect().width > 0,
         fecharD: Math.round(x.right),
         barraD: Math.round(document.querySelector('#toolsSheet .tools-head').getBoundingClientRect().right) };
     });
-    checar(!dir.lista && !dir.seta && dir.fechar,
+    checar(!dir.lista && !dir.seta && !dir.sair && dir.fechar,
       'G · aberta DIRETO (fora da lista), o cabeçalho mostra o ✕ e não a seta — os dois nunca aparecem juntos', dir);
     checar(Math.abs(d.voltarD - dir.fecharD) <= 1 && Math.abs(d.voltarD - dir.barraD) <= 1,
       'G · e a SETA e o ✕ disputam o MESMO canto: a borda direita é a mesma nos dois caminhos, encostada na da barra',
@@ -2753,6 +2763,16 @@ try {
     });
     checar(dvol.c === true && dvol.saindo,
       'G · e o voltar do Android, na mesma porta, FECHA a folha como o ✕', dvol);
+    await esperar(pg, () => toolsSheetEl.hidden);
+
+    // O ✕ DA ESQUERDA, num toque: da ferramenta aberta pela lista, fecha a folha
+    // sem passar pela lista.
+    const sair = await pg.evaluate(() => {
+      abrirFerramentas(); abrirFerramenta('msg');
+      document.getElementById('toolsSair').click();
+      return { saindo: toolsSheetEl.classList.contains('saindo'), lista: !!document.getElementById('ferrGrade') };
+    });
+    checar(sair.saindo && !sair.lista, 'G · o ✕ da esquerda fecha a folha direto, sem voltar à lista', sair);
     await esperar(pg, () => toolsSheetEl.hidden);
 
     // A FOLHA NÃO LEMBRA A ÚLTIMA FERRAMENTA: fechada de dentro do Sorteio, ela

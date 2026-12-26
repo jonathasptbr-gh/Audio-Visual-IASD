@@ -712,11 +712,30 @@ Dia" + o nome da igreja local por cima.
 
 | peça | o quê |
 |---|---|
-| `#wallPrevia` | a imagem no ar (copiada do `.pv-wall` por `applyPvWallpaper`); vazia, o SVG padrão pela folha |
-| `#wallFonteSeg` | `padrao` · `biblioteca` · `foto`. **Biblioteca só MOSTRA o banco** (`#wallGaleria`, que ROLA SOZINHA desde a v1.15.2 — a prévia fica à vista; a escolhida leva o check `#icoCheck` e é rolada à vista ao abrir); o telão muda no toque numa miniatura. **Foto** é o `<label>` `#wallFoto` sobre o `#wallFile` (invariante 6) |
+| `#wallPrevia` | a escolha em EXPERIÊNCIA (`wallExperimentar`) ou, sem ela, a imagem no ar (copiada do `.pv-wall` por `wallSeguirOAr`); vazia, o SVG padrão pela folha; `.compondo` enquanto monta — nunca um texto, que empurraria as opções debaixo do dedo |
+| `#wallUsar` | o CONFIRMAR, na faixa que gruda na base: "Usar no telão" aceso com algo a confirmar (`wallMudou`), "No telão" apagado sem |
+| `#wallFonteSeg` | `padrao` · `biblioteca` · `foto`. **Biblioteca só MOSTRA o banco** (`#wallGaleria`, que ROLA SOZINHA desde a v1.15.2 — a prévia fica à vista; a escolhida leva o check `#icoCheck` e é rolada à vista ao abrir); a escolha muda no toque numa miniatura. **Foto** é o `<label>` `#wallFoto` sobre o `#wallFile` (invariante 6) |
 | o banco | `wallListarImagens`: os `imageOpfsPath` das estrofes de `AVDB.filesAll()`, sem repetição, relidos a cada abertura; páginas de `WALL_PAGINA` (a seguinte entra perto do fim da rolagem, `wallRolouGaleria`), miniatura só à vista (`IntersectionObserver` com a grade de raiz, solta a URL fora de vista) |
-| `#wallNivelSeg` · `#wallIgrejaNome` · `#wallPosSeg` | a identificação em QUATRO níveis (v1.15.2): `nenhuma` · `logo` (só o símbolo, maior: 420 px no centro, 220 embaixo) · `iasd` (+ "Igreja Adventista do Sétimo Dia") · `completa` (+ o nome, ≤ 60, aplicado 900 ms depois da última tecla, no Enter ou ao recolher; o campo só vale na completa); e `centro` · `rodape` |
+| `#wallAutoSeg` | trocar automaticamente, dentro da `#wallGaleriaBox` (só existe com a Biblioteca à vista) |
+| `#wallNivelSeg` · `#wallIgrejaNome` · `#wallPosSeg` | a identificação em QUATRO níveis (v1.15.2): `nenhuma` · `logo` (só o símbolo, maior: 420 px no centro, 220 embaixo) · `iasd` (+ "Igreja Adventista do Sétimo Dia") · `completa` (+ o nome, ≤ 60, no rascunho a cada tecla e na prévia 600 ms depois da última ou no Enter; o campo só vale na completa); e `centro` · `rodape` |
 
+- **ESCOLHER É EXPERIMENTAR; O "USAR NO TELÃO" É QUE PROJETA** (decisão do
+  operador), para todas as opções da seção. O rascunho (`wallCfg`, `wallFotoNova`)
+  mora na memória e pinta só a `#wallPrevia` — nunca o `.pv-wall`, que sem TV é a
+  projeção. Recolher sem confirmar DESCARTA: telão, escolha e foto anteriores
+  ficam. `wallConfirmar` grava `wallpaper`, `wallpaperCfg` e `wallpaperFoto` numa
+  transação só (`setWallpaper(blob, juntos)`) e emite um aviso.
+- **A TROCA ESMAECE em 1,2 s**, com a mesma função no telão, na preview e nas telas
+  da rede (`createStage.trocarFundoDaCortina`, [`MOTOR-STAGE`](MOTOR-STAGE.md)).
+- **A TROCA AUTOMÁTICA** (`wallpaperCfg.auto`, só com a Biblioteca) sorteia outra
+  imagem a cada `WALL_AUTO_MS` (1 min), sem repetir até o baralho acabar, e a
+  recompõe com a mesma identificação. O dono do relógio é o CONTROLE
+  (`wallAutoTique`, que compara o instante da última troca): minimizado ele atrasa,
+  e ao voltar há UMA troca. Só troca com a cortina à vista há 3 s
+  (`wallCortinaAVista` lê o `.pv-wall`: o `shouldCover` da preview não sabe do
+  cartão de texto) — com louvor ou texto no ar, espera. Uma confirmação no meio
+  vence (`wallArSeq`); um rascunho aberto não é tocado e, sem rascunho, a seção
+  segue o telão sem acender o botão.
 - **O RESULTADO É UM BLOB SÓ no state `wallpaper`** (`setWallpaper`, que só
   GRAVA): Display, preview e telas da rede não mudaram de contrato. Sem
   identificação (`nenhuma`), foto e imagem da biblioteca vão como estão; com ela,
@@ -732,7 +751,7 @@ Dia" + o nome da igreja local por cima.
   (Blob; os dois viajam no pacote como as outras chaves). Um aparelho com foto de
   antes da v1.15.0 e sem `wallpaperCfg` abre como `foto`, com o wallpaper atual
   copiado para `wallpaperFoto` (`wallLerCfg`).
-- **A composição mais nova vence** (`wallSeq`); imagem da biblioteca que sumiu do
+- **A composição mais nova vence** (`wallSeq`, na prévia); imagem da biblioteca que sumiu do
   disco cai no padrão e a seção diz isso (`#wallStatus`).
 
 - **O FUNDO PADRÃO é o denim profundo quase-preto com sombra radial, sem logo
@@ -923,13 +942,30 @@ reversões medidas — sem a camada reservada o passo cai a **1,08:1** (escuro) 
 **1,04:1** (claro); sem o poço do bloco, a **1,00:1**; e com a lista PLANA o
 arquivo reprova já na primeira leitura.
 
+#### O que entra: só conteúdo
+
+| no telão | quem registra | a linha |
+|---|---|---|
+| áudio, vídeo, imagem, PDF/pptx, link | `send` → `historicoRegistrar` | o item |
+| imagem/apresentação por cima do louvor | `projetarVisualSobre` | o item |
+| letra sem música | `projectLyricStanza` → `historicoCena` | uma por entrada no ar (estrofe não cria linha) |
+| versículo | `projectBibleVerse` → `historicoCena` | **uma por CAPÍTULO**, com o último versículo |
+| mensagem | `projectMessage`, `projetarMensagemCue` → `historicoCena` | o texto |
+
+- **Cenas de roteiro** (Cronograma, Favoritos, Modo Fácil) atravessam os mesmos
+  provedores: o ramo de cena do `send` não registra, ou seria linha dupla.
+- **Fora:** relógio, cronômetro, timer, sorteio, itinerário/tela de espera,
+  wallpaper, cifra, Compartilhar letra.
+- **Reenvio nunca registra** (reconexão, `push*`, abertura): ele manda o comando
+  direto, sem passar por provedor.
+- Chave da linha de texto: `cena:` + o conteúdo. Repetição no topo conta `×N`
+  como a mídia; passar versículo ou estrofe com o conteúdo no ar atualiza a linha
+  no lugar, sem nova hora.
+
 #### A gravação sai do caminho quente
 
-Foi este o argumento que manteve o histórico em memória por vinte e nove
-versões: o `send` é o ponto por onde toda projeção passa, e uma escrita no
-IndexedDB ali é o caminho mais quente do culto.
-
-Ela continua fora dele. `historicoRegistrar` mexe só na memória e **agenda** a
+O registro roda no caminho mais quente do culto (o `send` e os provedores), e uma
+escrita no IndexedDB ali não cabe. `histAnotar` mexe só na memória e **agenda** a
 gravação (`HIST_GRAVA_MS`, 2 s), que coalesce a rajada de um culto inteiro numa
 escrita a cada dois segundos de silêncio. **`AVDB.updateState`, nunca
 `setState`:** só ela espera o COMMIT, e um histórico que perde a última projeção
@@ -947,7 +983,7 @@ projeção). Três formas, e cada uma responde a uma das coisas que o pedido nom
 
 | forma | o que guarda | como volta |
 |---|---|---|
-| **cena** (`textos`) | o descritor inteiro (versículo, mensagem, cronômetro) | remontada, sem tocar em byte nenhum |
+| **cena** (`textos`) | o descritor inteiro (versículo, mensagem, letra) | a mesma cena já no destino (`acharCueIgual`), ou remontada, sem tocar em byte nenhum |
 | **link** (`links`) | o endereço e o id do YouTube | reaproveita um registro que já exista, ou cria |
 | **acervo** (`músicas`) | `folder` + `srcName` | PROCURA na coleção — o `id` não serve, um hino reapagado e rebaixado ganha id novo |
 

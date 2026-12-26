@@ -1,5 +1,22 @@
 [
   {
+    "versao": "1.16.6",
+    "itens": [
+      "A playlist automática agora abre dentro da Biblioteca, com a mesma busca e o mesmo ✕.",
+      "A lista da Biblioteca preenche a tela, com a prévia aberta ou recolhida e com o teclado.",
+      "Importar arquivo voltou ao topo da Biblioteca, logo abaixo da busca.",
+      "O tamanho dos CDs oficiais e das Diversas aparece embaixo do nome, como nas outras coleções.",
+      "No Wallpaper, experimente à vontade: o telão só muda quando você toca em Usar no telão.",
+      "O fundo da Biblioteca pode trocar sozinho a cada minuto: ligue em Trocar automaticamente.",
+      "O volume abaixo de 10 ficou bem mais baixo e mais fácil de ajustar.",
+      "A barra de volume volta ao tamanho normal na tela cheia deitada.",
+      "Tocar em Agora não no tour silencia todos os convites por 7 dias.",
+      "As ferramentas ganharam um ✕ à esquerda, que fecha tudo de uma vez.",
+      "O histórico guarda também letras sem mídia, versículos, mensagens e imagens sobre o louvor.",
+      "Atualização somente de web; não precisa instalar aplicativo novo."
+    ]
+  },
+  {
     "versao": "1.16.5",
     "itens": [
       "A letra aberta pela Biblioteca agora rola sozinha: toque no ▶ no alto da folha.",

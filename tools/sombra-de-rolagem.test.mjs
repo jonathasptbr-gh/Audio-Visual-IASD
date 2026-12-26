@@ -694,8 +694,9 @@ try {
       const y = Math.round(r.top + 8);
       const x = Math.round(r.left + r.width / 2);
       const topo = document.elementsFromPoint(x, y)[0];
-      return { x, y, quem: (topo && topo.className || '').toString().split(' ')[0],
-        z: topo ? getComputedStyle(topo.closest('.coll-group-bar, .coll-bar') || topo).zIndex : 'auto',
+      const barra = topo && topo.closest('.coll-group-bar, .coll-bar');
+      return { x, y, quem: (topo && topo.className || '').toString().split(' ')[0], barra: !!barra,
+        z: barra ? getComputedStyle(barra).zIndex : 'auto',
         rola: el.scrollHeight - el.clientHeight > 2 };
     });
     const foto = async () => lerPng(await pg.screenshot());
@@ -709,7 +710,7 @@ try {
     };
     const naBarra = razao(alvo.x, alvo.y + 2);
     const controle = razao(alvo.x, alvo.y + 300);
-    checar(alvo.rola && /coll-group-bar|coll-bar|row-name|hymn/.test(alvo.quem) && Number(alvo.z) >= 3,
+    checar(alvo.rola && alvo.barra && Number(alvo.z) >= 3,
       'K · a faixa da tira de cima cai sobre uma BARRA de coleção `sticky` com '
       + 'z-index próprio — sem isso a asserção abaixo não mede camada nenhuma',
       JSON.stringify(alvo));
@@ -1354,10 +1355,9 @@ try {
       // deslocamento ZERO da barra em todas as 33 células.
       //
       // DESDE A v1.11.18 ELES VOLTARAM À BASE (`.popup-fecho`), e a régua
-      // continua sendo a BARRA — o que a segura é outra coisa: a folha tem uma
-      // altura FIXA (`#sorteioPopup .popup-sheet`), porque numa folha que
-      // encolhesse com a lista a base subiria junto. A reversão é essa
-      // declaração: sem ela, `zzzznadaaqui` encolhe a folha e a barra anda.
+      // continua sendo a BARRA — o que a segura é outra coisa: a altura da GAVETA
+      // não depende da lista (`.popup-sheet--lib`), porque numa folha que
+      // encolhesse com ela a base subiria junto.
       const barra = () => +document.querySelector('#sorteioPopup .sorteio-barra')
         .getBoundingClientRect().top.toFixed(1);
       // O RÓTULO DO PRIMÁRIO, medido nas MESMAS células (v1.8.62): ele é um só

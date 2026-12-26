@@ -124,7 +124,9 @@ for (const t of TELAS) {
     // que a régua nunca viu isto. **Não é um defeito do app**: uma gaveta
     // fechada recorta o que guardou. O reset devolve a página ao estado que uma
     // recém-carregada tem — se não fizesse isso, toda superfície aberta DEPOIS
-    // da Biblioteca herdaria um "corte" que é dela.
+    // da Biblioteca herdaria um "corte" que é dela. Vale para os DOIS miolos da
+    // gaveta (a lista e o sorteio) e para o aviso do servidor, que mora entre a
+    // barra e a lista.
     //
     // E DEVOLVE A PRÉVIA À ALTURA DE FÁBRICA: a superfície "prévia recolhida"
     // grava a marcação (`economiaPreview`, que persiste), e sem este passo toda
@@ -132,8 +134,8 @@ for (const t of TELAS) {
     // — um achado que seria dela, atribuído às outras.
     await pg.evaluate(async () => {
       for (let i = 0; i < 8 && window.__avBack(); i++) { /* fecha */ }
-      const lista = document.getElementById('hymnResults');
-      if (lista) lista.innerHTML = '';
+      for (const n of document.querySelectorAll('#hymnResults, #sorteioList, #sorteioPopup .popup-fecho')) n.innerHTML = '';
+      document.getElementById('fonteAvisoLib')?.remove();
       if (typeof setEconomiaPreview === 'function') await setEconomiaPreview(false);
     });
     await pg.evaluate(s.abrir).catch((e) => { naoAbriu.push(s.nome + ' @ ' + t.nome + ': ' + e.message); });

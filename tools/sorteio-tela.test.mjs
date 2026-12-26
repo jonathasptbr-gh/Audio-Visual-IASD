@@ -362,7 +362,9 @@ try {
   const folha = await pg.evaluate(() => ({
     aberta: document.getElementById('sorteioPopup').classList.contains('open'),
     segmentos: document.querySelectorAll('#sorteioList .fit-seg').length,
-    campo: !!document.querySelector('#sorteioList .lib-search'),
+    // O CAMPO É O DA GAVETA: nenhum próprio no miolo, e o da barra fala do tema.
+    camposNoMiolo: document.querySelectorAll('#sorteioPopup input').length,
+    campo: document.getElementById('hymnSearchInput').placeholder,
     // AS LINHAS SÃO ACHADAS PELA CLASSE, e não pelo RÓTULO (v1.8.96): os dois
     // rótulos ("Filtros", "Quantas") saíram do DOM, e um seletor que procurasse
     // o texto deles devolve ZERO chip com a linha inteira de pé — uma
@@ -380,27 +382,30 @@ try {
   }));
   const conta0 = await lerResultado();
   checar(folha.aberta, 'o toque no botão ABRE a folha');
-  // ---- E ELA DESCE DO TETO (v1.2.3) ----
-  // A regra de ORIGEM: a gaveta entra pela borda do botão que a abre, e o dado
-  // mora na barra de busca da Biblioteca, que é o primeiro elemento sob o
-  // cabeçalho. (A outra folha do teto é Configurações; o `smoke.mjs` mede as
-  // duas metades da regra, com uma de baixo ao lado para provar que ela é sobre
-  // ORIGEM e não "toda folha nasce no teto".)
-  //
-  // A espera é pelo FIM DA TRANSIÇÃO, nunca pela posição que se vai afirmar: o
-  // `assentada` acima olha a OPACIDADE do backdrop (.25s), e a folha desliza em
-  // .3s — medida ali ela responderia o ponto de partida do transform.
-  await pg.waitForFunction(() => {
-    const el = document.querySelector('#sorteioPopup .popup-sheet');
-    return !!el && el.getAnimations().every((a) => a.playState !== 'running');
-  }, null, { timeout: 5000 });
-  const origem = await pg.$eval('#sorteioPopup .popup-sheet', (el) => {
-    const r = el.getBoundingClientRect();
-    return { topo: Math.round(r.top), raio: getComputedStyle(el).borderRadius };
+  // ---- E ELA NASCE NA PRÓPRIA GAVETA ----
+  // Um ESTADO da Biblioteca, não outra folha: o miolo do sorteio mora na mesma janela,
+  // logo abaixo da barra, a lista da Biblioteca sai de cena e o dado fica aceso.
+  // A entrada do miolo desliza 8 px: a posição se lê com ela acabada.
+  await pg.waitForFunction(() => !sorteioPopupEl.classList.contains('edicao-entra'), null, { timeout: 5000 });
+  const naGaveta = await pg.evaluate(() => {
+    const m = document.getElementById('sorteioPopup');
+    const folhaLib = document.querySelector('.popup-sheet--lib');
+    const r = m.getBoundingClientRect();
+    const barraR = document.getElementById('libBar').getBoundingClientRect();
+    const f = folhaLib.getBoundingClientRect();
+    const dado = document.getElementById('sorteioBtn');
+    const cor = getComputedStyle(dado).backgroundColor;
+    return { filho: m.parentElement === folhaLib, janelas: document.querySelectorAll('.popup-backdrop.open').length,
+      vaoDaBarra: Math.round(r.top - barraR.bottom), ateABase: Math.round(f.bottom - r.bottom),
+      largura: Math.round(f.width - r.width), listaEscondida: !hymnResultsEl.getClientRects().length,
+      cabecalho: m.querySelectorAll('.popup-header, .popup-close').length,
+      aceso: dado.getAttribute('aria-pressed'), corDiferente: cor !== getComputedStyle(hymnSearchToggleEl).backgroundColor };
   });
-  checar(origem.topo === 0 && /^0px 0px \S+ \S+$/.test(origem.raio),
-    'e ela ENCOSTA NO TETO, com os cantos arredondados embaixo — o botão dela '
-    + 'está no alto da Biblioteca', origem);
+  checar(naGaveta.filho && naGaveta.janelas === 1 && naGaveta.vaoDaBarra === 0 && naGaveta.ateABase === 0
+    && naGaveta.largura === 0 && naGaveta.listaEscondida && naGaveta.cabecalho === 0
+    && naGaveta.aceso === 'true' && naGaveta.corDiferente,
+    'e as opções nascem SOB A BARRA da própria gaveta: uma janela só, sem cabeçalho nem ✕ próprios, a lista '
+    + 'da Biblioteca fora de cena e o dado ACESO', naGaveta);
   // UM SEGMENTO SÓ desde a v1.8.61: o do MODO ("Tocar uma só" × "Montar
   // playlist") virou o `1` da linha "Quantas", a pedido do operador — *"não
   // coloque mais opção de playlist ou uma música só, integre isso nas opções de
@@ -409,10 +414,10 @@ try {
   // OS FILTROS SÃO AS COLEÇÕES DESTE APARELHO (v1.12.53): os dois hinários, os
   // infantis, "Outros álbuns" (o `album-9`, que coletânea nenhuma reivindica) e o
   // "Só no aparelho" no fim. Nenhuma coletânea, porque o catálogo plantado não tem.
-  checar(folha.segmentos === 1 && folha.campo && folha.go
+  checar(folha.segmentos === 1 && folha.campo === 'Palavra tema' && folha.camposNoMiolo === 0 && folha.go
     && JSON.stringify(folha.rotulos) === JSON.stringify(
       ['Hinário 2022', 'Hinário 1996', 'Infantis', 'Outros álbuns', 'Só no aparelho']),
-    'e ela desenha o segmento da VARIANTE, o campo, uma pílula por COLEÇÃO que '
+    'e ela desenha o segmento da VARIANTE, nenhum campo próprio (o da barra vira "Palavra tema"), uma pílula por COLEÇÃO que '
     + 'existe nos dados mais o "Só no aparelho", e o confirmar', folha);
   checar(folha.chips === folha.filtros && folha.chips === 5,
     'e elas são os únicos chips da folha: a linha da quantidade deixou de ser '
@@ -437,14 +442,14 @@ try {
   // ---- A PALAVRA TEMA FILTRA, SEM REMONTAR A FOLHA -------------------------
   // O campo é o único controle que pode estar EM FOCO enquanto a conta muda:
   // remontar a lista ali apagaria o foco no meio da palavra.
-  await pg.focus('#sorteioList .lib-search');
-  await pg.type('#sorteioList .lib-search', 'natal');
+  await pg.focus('#hymnSearchInput');
+  await pg.type('#hymnSearchInput', 'natal');
   // Além do `SEARCH_DEBOUNCE_MS` (130 ms): a conta é adiada pelo mesmo prazo da
   // busca da Biblioteca, porque recontar varre o acervo inteiro.
   await pg.waitForTimeout(350);
   const comTema = await pg.evaluate(() => ({
-    focado: document.activeElement === document.querySelector('#sorteioList .lib-search'),
-    valor: document.querySelector('#sorteioList .lib-search').value,
+    focado: document.activeElement === document.querySelector('#hymnSearchInput'),
+    valor: document.querySelector('#hymnSearchInput').value,
   }));
   comTema.res = await lerResultado();
   // "natal" casa no TÍTULO das três faixas (desde a v1.12.5 o nome do álbum não conta: as duas de
@@ -699,20 +704,22 @@ try {
     'e sorteando UMA SÓ são os MESMOS cinco — os destinos são o modo que até a '
     + 'v1.8.55 não tinha nenhum', umaSo);
 
-  // E NENHUM DELES NO MODO FÁCIL: ele não tem Cronograma, nem Favoritos, nem
-  // fila à vista (`body.mode-simple` esconde o `main` e a barra inteiros), e um
-  // botão que promete um destino invisível é pior que um botão a menos.
+  // E TROCAR PARA O MODO FÁCIL TIRA O SORTEIO DE CENA: lá não há a porta dele, e a janela da
+  // Biblioteca é a TELA — o estado preso deixaria o modo inteiro sem a lista.
   const facil = await pg.evaluate(async () => {
     const antes = appMode;
-    setAppMode('simple'); renderSorteio();
-    const n = document.querySelectorAll('#sorteioPopup .sorteio-dest').length;
-    const primario = document.querySelectorAll('#sorteioPopup .song-menu-go').length;
-    setAppMode(antes); renderSorteio();
-    return { n, primario };
+    const pref = { quantos: sorteioPrefs.quantos, variante: sorteioPrefs.variante };
+    setAppMode('simple');
+    const f = { sorteio: sorteioPopupEl.classList.contains('open'), dado: getComputedStyle(sorteioBtnEl).display,
+      preso: hymnSearchPopupEl.classList.contains('open') && !hymnResultsEl.getClientRects().length,
+      dica: hymnSearchInputEl.placeholder };
+    setAppMode(antes); await abrirSorteio();
+    Object.assign(sorteioPrefs, pref); renderSorteio();
+    return f;
   });
-  checar(facil.n === 0 && facil.primario === 1,
-    'e no Modo Fácil sobra só o primário: lá não há Cronograma, nem Favoritos, '
-    + 'nem fila para onde mandar', facil);
+  checar(!facil.sorteio && facil.dado === 'none' && !facil.preso && !/Palavra tema/.test(facil.dica),
+    'e trocar para o Modo Fácil fecha o sorteio: o dado do avançado não existe lá, e a lista da '
+    + 'Biblioteca volta a ser o miolo da janela', facil);
 
   // O EFEITO do "Ao Cronograma": entra na lista `imports` e NÃO mexe no que
   // está no ar nem na fila do player. É esta a diferença que o botão promete.
@@ -977,41 +984,43 @@ try {
     'e acrescentar à fila NÃO projeta nada: o "Tocar agora" é o botão ao lado', naFila);
 
   // ---- FECHAR LIMPA A CAIXA DA PALAVRA (v5.307) ---------------------------
-  // Medido pelos TRÊS caminhos de fechamento, porque a tabela `POPUPS` liga os
-  // três à mesma função e um deles poderia ter sido esquecido. A folha é
-  // reaberta noutro momento do culto, para outra coisa: o campo preenchido a
-  // espera com um filtro que ela não pediu.
+  // Medido pelos TRÊS caminhos que fecham a gaveta com o sorteio aberto de FORA. Ela é
+  // reaberta noutro momento do culto, para outra coisa: o campo preenchido a espera com
+  // um filtro que ela não pediu.
   const limpou = {};
-  for (const caminho of ['fecharSorteio', 'voltar', 'fundo']) {
+  for (const caminho of ['x', 'voltar', 'closeHymnSearch']) {
     limpou[caminho] = await pg.evaluate(async (via) => {
+      closeHymnSearch();
       await abrirSorteio();
-      sorteioPrefs.tema = 'gratidão'; renderSorteio();
-      const antes = document.querySelector('#sorteioList .lib-search').value;
-      if (via === 'fecharSorteio') fecharSorteio();
+      const c = document.getElementById('hymnSearchInput');
+      c.value = 'gratidão'; c.dispatchEvent(new Event('input', { bubbles: true }));
+      const antes = [c.value, sorteioPrefs.tema];
+      if (via === 'x') document.getElementById('hymnSearchToggle').click();
       else if (via === 'voltar') __avBack();
-      else document.getElementById('sorteioPopup').click();
-      await new Promise((r) => setTimeout(r, 80));
+      else closeHymnSearch();
+      const fechou = !hymnSearchPopupEl.classList.contains('open') && !sorteioPopupEl.classList.contains('open');
+      await new Promise((r) => setTimeout(r, 200));
       await abrirSorteio();
-      const depois = document.querySelector('#sorteioList .lib-search').value;
+      const depois = [c.value, sorteioPrefs.tema];
       // O RESULTADO da reabertura: a pílula conta o pool sem a palavra de antes.
       const n = Number((document.querySelector('#sorteioList .sorteio-res-cab')
         .textContent.match(/\d+/) || [0])[0]);
       const linhas = document.querySelectorAll('#sorteioList .sorteio-res-btn').length;
-      fecharSorteio();
-      return { antes, depois, n, linhas };
+      closeHymnSearch();
+      return { antes, fechou, depois, n, linhas };
     }, caminho);
   }
   for (const [caminho, r] of Object.entries(limpou)) {
-    checar(r.antes === 'gratidão' && r.depois === '',
-      'fechar por "' + caminho + '" limpa a caixa da palavra tema', r);
+    checar(r.antes.join() === 'gratidão,gratidão' && r.fechou && r.depois.join() === ',',
+      'fechar por "' + caminho + '" fecha a gaveta INTEIRA e limpa a caixa da palavra tema', r);
   }
   // O POOL da reabertura é o do ESCOPO, e não o da palavra que foi limpa —
   // "gratidão" não casa nada nesta fixture, então o resultado dela seria ZERO.
   // A asserção NÃO fixa o número: ele depende dos filtros ligados neste ponto do
   // teste, e o que importa é que a palavra de antes deixou de escopar o sorteio.
-  checar(limpou.fecharSorteio.n > 0 && limpou.fecharSorteio.linhas === limpou.fecharSorteio.n,
+  checar(limpou.x.n > 0 && limpou.x.linhas === limpou.x.n,
     'e a folha reabre sorteando pelo ESCOPO, não pelo tema de antes',
-    limpou.fecharSorteio.forte);
+    limpou.x);
 
   // A PALAVRA NÃO ATRAVESSA UMA SESSÃO: as outras cinco escolhas são ajustes e
   // ficam gravadas; ela é uma pergunta feita uma vez.
@@ -1028,12 +1037,12 @@ try {
   // O `debounce` cobria a ATRIBUIÇÃO também: digitar e tocar no botão dentro dos
   // 130 ms sorteava com a palavra ANTERIOR, sem erro e sem sinal.
   await pg.evaluate(async () => { await abrirSorteio(); });
-  await pg.focus('#sorteioList .lib-search');
-  await pg.type('#sorteioList .lib-search', 'natal');
+  await pg.focus('#hymnSearchInput');
+  await pg.type('#hymnSearchInput', 'natal');
   const naHora = await pg.evaluate(() => sorteioPrefs.tema);
   checar(naHora === 'natal',
     'a palavra digitada vale NO MESMO INSTANTE — só a recontagem é adiada', naHora);
-  await pg.evaluate(() => { sorteioPrefs.tema = ''; fecharSorteio(); });
+  await pg.evaluate(() => { closeHymnSearch(); });
 
   // ---- O REGISTRO ---------------------------------------------------------
   const registro = await pg.evaluate(() => blocoSorteio());
@@ -1152,17 +1161,97 @@ try {
     'e o VALOR guardado continua `playback`: renomeá-lo trocaria a variante '
     + 'de quem já escolheu, e é ele que `resolveSongMediaId` lê', nota.valor);
 
-  // ---- O VOLTAR DO APARELHO FECHA A FOLHA ---------------------------------
-  // Sem a linha em POPUPS o voltar MINIMIZA o app no meio do culto, e o ✕ e o
-  // toque no fundo também deixam de fechar: a tabela é a lista única dos três
-  // caminhos.
-  const voltar = await pg.evaluate(async () => {
-    await abrirSorteio();
-    const tratou = __avBack();
-    return { tratou, aberta: document.getElementById('sorteioPopup').classList.contains('open') };
+  // ---- OS QUATRO GESTOS, POR ONDE SE ENTROU ------------------------------
+  // De DENTRO da Biblioteca o voltar e o dado devolvem a LISTA, com o que está digitado; de
+  // FORA o voltar fecha a gaveta e o dado leva à lista. A linha em `POPUPS` é o degrau do
+  // voltar: sem ela ele fecharia a Biblioteca por baixo do sorteio, ou minimizaria o app.
+  const gestos = await pg.evaluate(async () => {
+    const w = (ms) => new Promise((r) => setTimeout(r, ms));
+    const c = document.getElementById('hymnSearchInput');
+    const foto = () => ({
+      gaveta: hymnSearchPopupEl.classList.contains('open'), sorteio: sorteioPopupEl.classList.contains('open'),
+      lista: hymnResultsEl.getClientRects().length > 0, campo: c.value, dica: c.placeholder,
+      aceso: sorteioBtnEl.getAttribute('aria-pressed'),
+      linhas: hymnResultsEl.querySelectorAll('.hymn-result:not(.yt-result)').length,
+    });
+    const digitar = async (t) => { c.value = t; c.dispatchEvent(new Event('input', { bubbles: true })); await w(SEARCH_DEBOUNCE_MS + 80); };
+    const saida = {};
+    closeHymnSearch(); await w(50);
+    openHymnSearch(false); await digitar('natal');
+    saida.busca = foto();
+    sorteioBtnEl.click(); await w(200);
+    saida.entrou = { ...foto(), tema: sorteioPrefs.tema,
+      n: Number((document.querySelector('.sorteio-res-cab').textContent.match(/\d+/) || [0])[0]) };
+    // Numa área VAZIA do miolo o toque não fecha nada: ele não é fundo de camada nenhuma.
+    sorteioPopupEl.click(); await w(50);
+    saida.vazio = foto();
+    saida.tratou = __avBack(); await w(100);
+    saida.voltou = foto();
+    sorteioBtnEl.click(); await w(200); sorteioBtnEl.click(); await w(200);
+    saida.dado = foto();
+    sorteioBtnEl.click(); await w(200);
+    document.getElementById('hymnSearchToggle').click(); await w(50);
+    saida.x = foto();
+    sorteioBtnEl.click(); await w(200);
+    saida.deFora = foto();
+    __avBack(); await w(50);
+    saida.voltarDeFora = foto();
+    sorteioBtnEl.click(); await w(200); sorteioBtnEl.click(); await w(200);
+    saida.dadoDeFora = foto();
+    // O ✕ DO CAMPO apaga a palavra e a conta volta na hora.
+    sorteioBtnEl.click(); await w(200); await digitar('natal');
+    const conta = () => Number((document.querySelector('.sorteio-res-cab').textContent.match(/\d+/) || [0])[0]);
+    const com = conta(); document.getElementById('hymnSearchLimpar').click();
+    saida.limpar = { com, sem: conta(), tema: sorteioPrefs.tema, sorteio: sorteioPopupEl.classList.contains('open') };
+    closeHymnSearch(); await w(50);
+    return saida;
   });
-  checar(voltar.tratou && !voltar.aberta,
-    'o voltar do aparelho FECHA a folha em vez de minimizar o app', voltar);
+  checar(gestos.busca.linhas > 0 && gestos.entrou.sorteio && gestos.entrou.campo === 'natal'
+    && gestos.entrou.tema === 'natal' && gestos.entrou.n === 3,
+    'o que estava digitado na busca ENTRA como palavra tema: "natal" sorteia as três', gestos.entrou);
+  checar(gestos.vazio.sorteio && gestos.vazio.gaveta,
+    'e o toque numa área vazia do miolo não fecha nada', gestos.vazio);
+  const eLista = (f) => f.gaveta && !f.sorteio && f.lista && f.aceso === 'false' && /trecho da letra/.test(f.dica);
+  checar(gestos.tratou && eLista(gestos.voltou) && gestos.voltou.campo === 'natal'
+    && gestos.voltou.linhas === gestos.busca.linhas,
+    'vindo da Biblioteca, o voltar do aparelho devolve a LISTA com a mesma busca e os mesmos resultados',
+    { voltou: gestos.voltou, busca: gestos.busca });
+  checar(eLista(gestos.dado) && gestos.dado.linhas === gestos.busca.linhas,
+    'e o dado aceso faz o mesmo', gestos.dado);
+  checar(!gestos.x.gaveta && !gestos.x.sorteio && gestos.x.campo === '' && gestos.x.aceso === 'false',
+    'o ✕ fecha a gaveta INTEIRA, mesmo vindo da Biblioteca', gestos.x);
+  checar(gestos.deFora.sorteio && gestos.deFora.gaveta && !gestos.deFora.lista,
+    'de fora, o dado abre a gaveta já no sorteio', gestos.deFora);
+  checar(!gestos.voltarDeFora.gaveta && !gestos.voltarDeFora.sorteio && eLista(gestos.dadoDeFora),
+    'de fora, o voltar fecha a gaveta e o dado leva à lista', gestos);
+  checar(gestos.limpar.com === 3 && gestos.limpar.sem === 5 && gestos.limpar.tema === '' && gestos.limpar.sorteio,
+    'e o ✕ do campo apaga a palavra: a conta volta ao acervo inteiro sem sair do sorteio', gestos.limpar);
+
+  // ---- A LISTA VOLTA COM AS ALTURAS CERTAS --------------------------------
+  // Escondida pelo sorteio a lista mede zero, e uma tampa medida ali encolheria (ou zeraria) as
+  // coleções na volta. A prévia recolhe ENQUANTO o sorteio está aberto: a altura útil é outra.
+  const alturas = await pg.evaluate(async () => {
+    const w = (ms) => new Promise((r) => setTimeout(r, ms));
+    const h = () => [...hymnResultsEl.children].map((b) => Math.round(b.getBoundingClientRect().height));
+    openHymnSearch(false); await w(400);
+    sorteioBtnEl.click(); await w(300);
+    // Um redesenho que chega de fora (índice, download) não monta a lista atrás do sorteio.
+    const primeiro = hymnResultsEl.firstElementChild;
+    renderSearchResults('natal');
+    const parada = primeiro.isConnected && !hymnResultsEl.querySelector('.hymn-result');
+    setEconomiaPreview(true); await w(700);
+    fecharSorteio(); await w(700);
+    const voltou = h();
+    closeHymnSearch(); await w(400); openHymnSearch(false); await w(700);
+    const fresca = h();
+    setEconomiaPreview(false); closeHymnSearch(); await w(700);
+    return { voltou, fresca, parada };
+  });
+  checar(alturas.voltou.length > 0 && Math.min(...alturas.voltou) > 20
+    && alturas.voltou.join() === alturas.fresca.join(),
+    'a lista da Biblioteca volta do sorteio com as mesmas alturas de uma abertura nova, mesmo com a prévia '
+    + 'recolhida no meio', alturas);
+  checar(alturas.parada, 'e com o sorteio no lugar a lista escondida não se redesenha', alturas);
 
   // ---- A QUANTIDADE É UMA ROLETA HORIZONTAL (v1.8.96) --------------------
   //
@@ -1287,7 +1376,7 @@ try {
         // quantidade mora no `.popup-fecho`, irmão dela — um título "Quantas"
         // escrito ali passaria por uma varredura que só lesse a lista.
         rotulos: document.querySelectorAll('#sorteioPopup .sorteio-rotulo').length,
-        textoRotulo: /Filtros|Quantas/.test(document.querySelector('#sorteioPopup .popup-sheet').textContent),
+        textoRotulo: /Filtros|Quantas/.test(document.querySelector('.popup-sheet--lib').textContent),
         quantos: chips.length,
         fileira: Math.round(caixa.width * 10) / 10,
         linhas,
@@ -1529,7 +1618,7 @@ try {
 
   // (I) A DICA DO CAMPO É SÓ A PERGUNTA.
   const dicaNova = await pg.evaluate(
-    () => document.querySelector('#sorteioList .lib-search').placeholder);
+    () => document.getElementById('hymnSearchInput').placeholder);
   checar(dicaNova === 'Palavra tema',
     'a dica do campo é EXATAMENTE "Palavra tema" — o parêntese que explicava o '
     + 'vazio saiu, e quem responde "e se eu não escrever nada?" é a conta logo '
@@ -1992,7 +2081,7 @@ try {
   });
   const cart = await pg.evaluate(() => {
     const res = document.querySelector('#sorteioList .sorteio-res');
-    const sheet = document.querySelector('#sorteioPopup .popup-sheet');
+    const sheet = document.querySelector('.popup-sheet--lib');
     const roleta = document.querySelector('#sorteioPopup .sorteio-linha--quantas');
     const lista = document.getElementById('sorteioList');
     // O TOKEN RESOLVIDO por um elemento de prova dentro da folha: a cor que o
@@ -2095,7 +2184,7 @@ try {
     const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
     const razao = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
     const res = document.querySelector('#sorteioList .sorteio-res');
-    const folha = document.querySelector('#sorteioPopup .popup-sheet');
+    const folha = document.querySelector('.popup-sheet--lib');
     const vai = res.querySelector('.sorteio-res-btn.vai');
     const fora = res.querySelector('.sorteio-res-btn:not(.vai)');
     const saida = { premissa: !!vai && !!fora, temas: {} };
@@ -2153,14 +2242,14 @@ try {
     const foto = async () => ({
       acesos: chips().filter((c) => c.classList.contains('active')).map((c) => c.textContent),
       aria: chips().map((c) => c.getAttribute('aria-pressed')),
-      campo: document.querySelector('#sorteioList .lib-search').value,
+      campo: document.querySelector('#hymnSearchInput').value,
       prefs: [(sorteioPrefs.categorias || []).length, sorteioPrefs.soNoAparelho, sorteioPrefs.tema],
       gravado: await AVDB.getState('sorteioPrefs'),
     });
     // PELO TOQUE DE VERDADE em cada chip ACESÁVEL (um apagado não responde).
     for (const c of chips()) if (!c.classList.contains('active') && !c.disabled) { c.click(); await w(30); }
     await w(80);
-    const campo = document.querySelector('#sorteioList .lib-search');
+    const campo = document.querySelector('#hymnSearchInput');
     campo.value = 'natal';
     campo.dispatchEvent(new Event('input', { bubbles: true }));
     await w(SEARCH_DEBOUNCE_MS + 120);
@@ -2168,6 +2257,7 @@ try {
     fecharSorteio();
     await w(40);
     const noFechamento = await foto();
+    closeHymnSearch();
     sorteioPrefs.tema = 'natal';
     await abrirSorteio();
     await w(QH_ASSENTA_MS * 3);

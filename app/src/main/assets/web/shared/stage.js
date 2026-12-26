@@ -131,9 +131,7 @@
   }
   // Passo-a-passo genérico de volume: from→to (0..1) ao longo de `dur` s,
   // chamando apply(v) a cada passo (v já clampado em 0..1). Retorna o id do
-  // interval — o chamador guarda para poder cancelar. Compartilhado pelos três
-  // "sinks" de áudio do sistema: o <video> do stage, o player do YouTube no
-  // Display e o da preview no Controle (todos com a mesma curva/duração).
+  // interval — o chamador guarda para poder cancelar.
   function rampSteps(from, to, dur, apply) {
     const steps = Math.max(2, Math.round(dur * 20));
     let i = 0, id;
@@ -143,6 +141,19 @@
       if (i >= steps) clearInterval(id);
     }, (dur * 1000) / steps);
     return id;
+  }
+
+  // O VOLUME LÓGICO (0..1, o 0–100 da tela, o comando e o estado salvo) → o ganho
+  // do <video>. De 10 para cima, linear; abaixo, 4 dB por passo (na escala linear
+  // o 1 soava a −40 dB, alto demais), e de 1 para baixo reta até o mudo. Contínua
+  // em 10. Aplica-se SÓ ao escrever o elemento a partir do volume lógico: quem lê
+  // `video.volume` já lê ganho (as rampas que partem dele não convertem).
+  const VOL_JOELHO = 10, VOL_DB_POR_PASSO = 4;
+  function ganhoDoVolume(v) {
+    const p = Math.min(100, Math.max(0, v * 100));
+    if (p >= VOL_JOELHO) return p / 100;
+    const db = 20 * Math.log10(VOL_JOELHO / 100) - VOL_DB_POR_PASSO * (VOL_JOELHO - Math.max(1, p));
+    return Math.min(1, p) * Math.pow(10, db / 20);
   }
 
   function createStage(opts) {
@@ -564,7 +575,7 @@
       img.hidden = !(kind === 'image' || kind === 'deck');
       video.hidden = kind !== 'video' || ended;
       video.muted = forceMuted ? true : muted;
-      if (!forceMuted) video.volume = volume;
+      if (!forceMuted) video.volume = ganhoDoVolume(volume);
       // O GIRO É REPOSTO AQUI, e não só em `setRotate`: um elemento `hidden` não
       // tem caixa medível (`clientWidth` 0), e `aplicarGiro` desiste quando não
       // consegue medir o palco. Esta é a linha em que ele deixa de estar
@@ -580,7 +591,7 @@
       fimEmCurso = false;
       clearInterval(rampTimer);
       clearTimeout(muteApplyTimer);
-      if (!forceMuted) video.volume = volume; // restaura pós fade-out
+      if (!forceMuted) video.volume = ganhoDoVolume(volume); // restaura pós fade-out
       applyMedia();
       instantCover(computeCover());
       // ECONOMIA: o `pause()` é EXPLÍCITO e não um `return` seco. O `<video>`
@@ -610,7 +621,7 @@
           saidaItem = false;
           clearInterval(rampTimer);
           clearFadeStyle(video);
-          if (!forceMuted) video.volume = volume;
+          if (!forceMuted) video.volume = ganhoDoVolume(volume);
         }
         clearTimeout(corteTimer); corteTimer = null;
         clearTimeout(saidaTimer); saidaTimer = null;
@@ -743,7 +754,7 @@
         // legítima e tem de correr.
         const de = video.muted ? 0 : video.volume;
         video.muted = false;
-        rampVolume(de, volume, MUTE_RAMP_TIME);
+        rampVolume(de, ganhoDoVolume(volume), MUTE_RAMP_TIME);
       }
     }
     function setVolume(vol) {
@@ -754,7 +765,7 @@
       // `forceMuted` ligado, o timer é o único que mutaria, e sem esta linha o
       // som ficava no volume em que a rampa parou (a preview soando com a TV
       // no ar). Ver setForceMuted.
-      if (!forceMuted) video.volume = vol;
+      if (!forceMuted) video.volume = ganhoDoVolume(vol);
       else video.muted = true;
     }
     // Preenchimento da mídia: 'contain' (ajustar, mostra tudo, pode ter barras)
@@ -902,7 +913,7 @@
       if (!playingNow) {
         forceMuted = target;
         applyMedia();
-        if (!forceMuted) video.volume = volume;
+        if (!forceMuted) video.volume = ganhoDoVolume(volume);
         return;
       }
       if (target) {
@@ -911,14 +922,14 @@
         rampVolume(video.volume, 0, MUTE_RAMP_TIME);
         forceMuted = true;
         muteApplyTimer = setTimeout(() => {
-          video.muted = true; video.volume = volume;
+          video.muted = true; video.volume = ganhoDoVolume(volume);
         }, MUTE_RAMP_TIME * 1000);
       } else {
         // DAR SOM: som já liberado; respeita o mudo do operador.
         forceMuted = false;
         video.muted = muted;
-        if (muted) video.volume = volume;
-        else rampVolume(0, volume, MUTE_RAMP_TIME);
+        if (muted) video.volume = ganhoDoVolume(volume);
+        else rampVolume(0, ganhoDoVolume(volume), MUTE_RAMP_TIME);
       }
     }
 
@@ -1063,7 +1074,7 @@
       } else {
         video.src = url;
         video.muted = forceMuted ? true : muted;
-        if (!forceMuted) video.volume = volume;
+        if (!forceMuted) video.volume = ganhoDoVolume(volume);
         // A posição só "gruda" depois que a duração é conhecida — escrever
         // currentTime junto com o src é perdido em silêncio. `once` porque
         // isto vale para ESTA fonte; a próxima traz o seu próprio pedido.
@@ -1113,7 +1124,7 @@
         alvo.style.opacity = '0';
       }
       applyMedia();
-      if (rampaEntrada) rampVolume(0, volume, tEntrada);
+      if (rampaEntrada) rampVolume(0, ganhoDoVolume(volume), tEntrada);
       // Revela (esconde a cortina) se a view pedir e ainda estiver coberto —
       // primeiro conteúdo depois do wallpaper, ou depois de ended/stop/clear.
       // Se nada estava cobrindo (já em cena, só trocando de item), coverOut()
@@ -1517,6 +1528,7 @@
   // Transições: config fixa do sistema + os fades de camada paralela, idênticos
   // nos dois apps (ver bloco no topo).
   createStage.FADE = FADE;
+  createStage.ganhoDoVolume = ganhoDoVolume;
   createStage.LAYER_FADE_MS = LAYER_FADE_MS;
   /**
    * A ASSINATURA DO QUE O CARTÃO MOSTRA (v1.9.5) — o que muda quando o CONTEÚDO
@@ -1910,6 +1922,39 @@
     }));
   }
 
+  // ===== A TROCA DA IMAGEM DA CORTINA, COM TRANSIÇÃO =====
+  // Uma só para o telão, a preview e as telas da rede. A imagem NOVA já é o
+  // `background-image` do elemento (quem o copia lê o valor certo na hora) e a
+  // antiga esmaece por cima, numa camada filha: pixels iguais nas duas (o logo, o
+  // nome da igreja) ficam parados. Uma troca no meio de outra põe a camada dela
+  // POR BAIXO das que ainda saem — nada salta. `seco`, com o elemento fora da
+  // tela ou com `prefers-reduced-motion`, troca na hora.
+  // Quem chama já pré-carregou `css` (`fundoCarregar`) e solta a URL antiga por
+  // `soltarFundoDaCortina`, depois do esmaecer.
+  const CORTINA_TROCA_MS = 1200;
+  function trocarFundoDaCortina(el, css, seco) {
+    const saindo = () => el.querySelectorAll(':scope > .cortina-saindo').forEach((n) => n.remove());
+    if (seco) { saindo(); el.style.backgroundImage = css; return; }
+    if (el.style.backgroundImage === css) return;
+    if (reduzMovimento() || typeof el.animate !== 'function' || !el.getClientRects().length) {
+      saindo(); el.style.backgroundImage = css; return;
+    }
+    const cs = getComputedStyle(el);
+    const c = document.createElement('div');
+    c.className = 'cortina-saindo';
+    c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:absolute;inset:0;pointer-events:none;background-size:cover;background-position:center';
+    c.style.backgroundColor = cs.backgroundColor;
+    c.style.backgroundImage = cs.backgroundImage;   // computado: o desenho padrão vem da folha
+    el.insertBefore(c, el.firstChild);
+    el.style.backgroundImage = css;
+    c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: CORTINA_TROCA_MS, easing: 'ease', fill: 'forwards' });
+    setTimeout(() => c.remove(), CORTINA_TROCA_MS + 50);
+  }
+  function soltarFundoDaCortina(url) {
+    if (url) setTimeout(() => URL.revokeObjectURL(url), CORTINA_TROCA_MS + 300);
+  }
+
   function reduzMovimento() {
     try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
     catch (_) { return false; }
@@ -2092,6 +2137,9 @@
   createStage.DRAW_FRAME_MS = DRAW_FRAME_MS;
   createStage.drawReading = drawReading;
   createStage.ITIN_TICK_MS = ITIN_TICK_MS;
+  createStage.fundoCarregar = fundoCarregar;
+  createStage.trocarFundoDaCortina = trocarFundoDaCortina;
+  createStage.soltarFundoDaCortina = soltarFundoDaCortina;
   createStage.itinHora = itinHora;
   createStage.itinerarioLeitura = itinerarioLeitura;
   createStage.desenharItinerario = desenharItinerario;

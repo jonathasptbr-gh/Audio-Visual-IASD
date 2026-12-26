@@ -254,14 +254,64 @@ try {
   const algum = (rotulo, n, minimo = 1) => checar(n >= minimo,
     rotulo + ' · a superfície abriu com ' + minimo + '+ campo(s) à vista (senão o percurso não mediu nada)', { n });
 
-  // ── A. A PLAYLIST AUTOMÁTICA: a palavra tema ─────────────────────────────
-  await pg.evaluate(() => abrirSorteio());
-  await esperar(pg, () => document.getElementById('sorteioPopup').classList.contains('open')
-    && !!document.querySelector('#sorteioPopup .sorteio-campo input'));
-  await esperar(pg, () => document.querySelector('#sorteioPopup .popup-sheet').getBoundingClientRect().top >= -0.5);
-  algum('A', await varrer('A', '#sorteioPopup .popup-sheet'));
-  await pg.evaluate(() => fecharSorteio());
-  await esperar(pg, () => !document.getElementById('sorteioPopup').classList.contains('open'));
+  // ── A. A PLAYLIST AUTOMÁTICA: os botões nunca atrás do teclado ────────────
+  // O campo dela é o da BIBLIOTECA (a exceção `desloca`, sem percurso aqui), e quem termina no
+  // teclado é a gaveta: a barra de botões tem de caber acima dele, na tela normal e na baixa. Na
+  // baixa com a prévia aberta a gaveta cobre os controles para a lista ter ao menos o piso dela.
+  for (const altura of [800, 640]) {
+    await pg.setViewportSize({ width: 360, height: altura });
+    await pg.evaluate(() => abrirSorteio());
+    await esperar(pg, () => document.getElementById('sorteioPopup').classList.contains('open')
+      && !!document.querySelector('#sorteioPopup .sorteio-barra'));
+    await pg.waitForTimeout(700);
+    const medir = () => pg.evaluate(() => {
+      const r = (q) => document.querySelector(q).getBoundingClientRect();
+      const lista = r('#sorteioList');
+      const cab = r('.sorteio-res-cab');
+      return { barra: Math.round(r('#sorteioPopup .sorteio-barra').bottom), gaveta: Math.round(r('.popup-sheet--lib').bottom),
+        alturaDaFaixa: Math.round(r('#sorteioPopup .sorteio-barra').height), alturaDaPeca: Math.round(r('#sorteioPopup .sorteio-barra > .song-menu-go').height),
+        vao: Math.round(lista.bottom - cab.bottom), kb: getComputedStyle(document.documentElement).getPropertyValue('--kb').trim(),
+        campos: document.querySelectorAll('#sorteioPopup input').length,
+        cobre: document.body.classList.contains('sorteio-cobre'), caixa: Math.round(r('.bottombar').top) };
+    });
+    const sem = await medir();
+    checar(sem.campos === 0, 'A · ' + altura + ' · o sorteio não tem campo próprio: a palavra tema é o campo da gaveta', sem);
+    checar(sem.vao >= 144 && sem.cobre === (altura === 640) && (sem.cobre || sem.gaveta <= sem.caixa + 60),
+      'A · ' + altura + ' · com a prévia aberta a lista tem ao menos o piso de 144 px — na tela baixa cobrindo '
+      + 'os controles, na normal com eles à vista', sem);
+    checar(sem.alturaDaFaixa === sem.alturaDaPeca, 'A · ' + altura + ' · e as cinco peças da barra cabem numa linha só a 360 px', sem);
+    await pg.focus('#hymnSearchInput');
+    await pg.evaluate(() => window.__teclado(280));
+    await esperar(pg, () => document.body.classList.contains('teclado'));
+    await pg.keyboard.type('12');
+    await pg.waitForTimeout(500);
+    const com = await medir();
+    checar(com.kb === '280px' && com.gaveta <= altura - 280 + 1 && com.barra <= com.gaveta && com.vao > 40,
+      'A · ' + altura + ' · com o teclado no ar a gaveta termina onde ele começa, e a barra de botões do sorteio '
+      + 'fica inteira acima dele', com);
+    await pg.evaluate(() => { document.activeElement.blur(); window.__teclado(0); });
+    await esperar(pg, () => !document.body.classList.contains('teclado'));
+    await pg.waitForTimeout(400);
+    const depois = await medir();
+    checar(depois.barra === sem.barra && depois.cobre === sem.cobre,
+      'A · ' + altura + ' · e sem ele a barra volta ao mesmo pixel', { sem, depois });
+    if (altura === 640) {
+      await pg.evaluate(() => closeHymnSearch());
+      await pg.evaluate(() => setEconomiaPreview(true));
+      await pg.waitForTimeout(600);
+      await pg.evaluate(() => abrirSorteio());
+      await pg.waitForTimeout(700);
+      const rec = await medir();
+      checar(!rec.cobre && rec.vao >= 144,
+        'A · 640 · com a prévia recolhida cabe tudo, e os controles continuam à vista', rec);
+      await pg.evaluate(() => setEconomiaPreview(false));
+    }
+    await pg.evaluate(() => closeHymnSearch());
+    await esperar(pg, () => !document.getElementById('sorteioPopup').classList.contains('open'));
+    await pg.waitForTimeout(400);
+  }
+  await pg.setViewportSize({ width: 360, height: 800 });
+  await pg.waitForTimeout(400);
 
   // ── B. CONFIGURAÇÕES, EDITAR MÍDIA: a busca do seletor e o NOME do item ───
   // v1.14.7: o editor de mídia é uma FERRAMENTA — a folha é a das Ferramentas.

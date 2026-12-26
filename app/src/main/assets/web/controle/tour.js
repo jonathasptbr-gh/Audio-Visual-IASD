@@ -20,6 +20,10 @@
  * Configurações (`desativar()`/`refazer()`); ele avisa a mudança pelo evento
  * `av-tour-ativo`.
  *
+ * "AGORA NÃO" ADIA TUDO: nenhum convite, em tela nenhuma, por 7 dias
+ * (`av.tour.adiado`, o carimbo da recusa). Depois voltam só os não vistos.
+ * `refazer()` limpa o adiamento.
+ *
  * AUTOMÁTICO UMA VEZ POR TOUR. A marca mora em `localStorage` (`av.tour`), como a
  * `av.dicaNaoPerturbe`: é deste aparelho, lida em síncrono, e não viaja no pacote
  * de transferência. Só dispara depois de a tela ficar LIVRE (`ocupado()` falso:
@@ -30,9 +34,9 @@
  * A PERGUNTA VEM ANTES (Pacote 45): o automático não abre o tour — ele PEDE, pelo
  * gancho `perguntar(qual)`, que o `controle.js` resolve com a janela do app
  * ("Fazer o tour" / "Agora não"). "Fazer o tour" abre o tour; "Agora não" grava a
- * MESMA marca `av.tour` e a janela não pergunta de novo naquele estado, como o
- * tour não se repete. É uma pergunta por estado, e ela é o único caminho do
- * automático: `refazer()` e `abrir()` à mão não perguntam.
+ * MESMA marca `av.tour` (a janela não volta naquele estado) e adia todos os
+ * convites; resposta `null` (outra janela tomou o lugar) não grava nada. Ela é o
+ * único caminho do automático: `refazer()` e `abrir()` à mão não perguntam.
  *
  * A CAMADA É 600 (`.tour` no `controle.css`): acima dos diálogos (`.dialog-backdrop`,
  * 300) e da cortina de abertura (`#splash`, 500), abaixo da prévia inteira
@@ -44,6 +48,9 @@
 
   const CHAVE = 'av.tour';
   const CHAVE_OFF = 'av.tour.off';   // '1' = o operador desligou o tour por inteiro
+  const CHAVE_ADIADO = 'av.tour.adiado';   // `Date.now()` do último "Agora não"
+  const DIA_MS = 24 * 60 * 60 * 1000;
+  const ADIAR_MS = 7 * DIA_MS;
   const LIVRE_MS = 1200;
   const SECAO_MS = 700;   // a janela acabou de abrir: espera ela assentar
   const VIGIA_MS = 250;
@@ -113,6 +120,8 @@
       // tour não abre nada (os cartões nascem fechados): cada passo aponta o que já está à vista, e
       // o toque que toca e o download de uma música avulsa vão no texto dos passos que têm peça em
       // qualquer instalação (o cartão e a seta).
+      { alvo: '#hymnResults .lib-importar-btn', titulo: 'Buscar na galeria',
+        texto: 'O primeiro botão da lista: toque para escolher uma foto, um vídeo ou uma música do celular. Ele vai direto para a TV.', opcional: true },
       { alvo: '#hymnResults .semana-raiz', titulo: 'Liturgia',
         texto: 'Os itens fixos do culto deste sábado: vídeos da semana e hinos, na ordem. Toque numa linha e ela toca na TV na hora.', opcional: true },
       { alvo: '#hymnResults .hymnal-card > .coll-bar', titulo: 'Coleções',
@@ -121,8 +130,6 @@
         texto: 'Cada barra reúne álbuns de um mesmo tipo. Toque nela para abri-la (só uma fica aberta por vez). A seta de download, quando aparece, baixa todos os álbuns da barra.', opcional: true },
       { alvo: '#hymnResults .coll-bar-dl:not(.coll-bar-rm)', titulo: 'Baixar',
         texto: 'A seta de download de um cartão baixa a coleção inteira, para ouvir sem internet; enquanto baixa, o mesmo botão cancela. Uma música avulsa baixa quando você toca nela (na primeira vez o app pergunta antes).', opcional: true },
-      { alvo: '#hymnResults .lib-importar-btn', titulo: 'Buscar na galeria',
-        texto: 'O botão no fim da lista: toque para escolher uma foto, um vídeo ou uma música do celular. Ele vai direto para a TV.', opcional: true },
       { alvo: '#sorteioSimplesBtn', titulo: 'Sortear um hino',
         texto: 'Toque para o app escolher um hino do Hinário 2022 e já tocá-lo. Apagado, ainda não há hino que possa tocar.', opcional: true },
       { alvo: '#volPill', volume: true, titulo: 'Volume',
@@ -164,7 +171,7 @@
       { alvo: '#toolsBtn', titulo: 'Ferramentas',
         texto: 'Toque para abrir Relógio, Cronômetro, Timer, Mensagens e Sorteio, que aparecem em cartões na TV.' },
       { alvo: '#libBar', titulo: 'Biblioteca',
-        texto: 'Toque para abrir a Biblioteca e buscar hinos, álbuns e mídias. Tocando numa música, aparecem as opções dela. No fim dela, o botão Importar arquivo traz do celular vídeos, músicas, fotos, PDF ou PowerPoint.',
+        texto: 'Toque para abrir a Biblioteca e buscar hinos, álbuns e mídias. Tocando numa música, aparecem as opções dela. No topo dela, o botão Importar arquivo traz do celular vídeos, músicas, fotos, PDF ou PowerPoint.',
         semAlvo: 'A Biblioteca fica logo abaixo do Cronograma: toque nela para buscar hinos, álbuns e mídias.' },
       // OS CONTROLES, UM A UM (v1.14.20): eram um passo só ("Controles"). A barra de progresso, a
       // prévia com as duas setas, o grupo de tocar e os exclusivos do Avançado, cada um com o balão
@@ -278,7 +285,7 @@
       { alvo: '#hymnSearchInput', titulo: 'Buscar',
         texto: 'Digite o nome, o número ou um trecho da letra. Os resultados aparecem logo abaixo.' },
       { alvo: '#sorteioBtn', titulo: 'Playlist automática',
-        texto: 'Toque para o app sortear músicas por um tema e montar uma fila. A janela se explica ao abrir.', opcional: true },
+        texto: 'Toque para o app sortear músicas por um tema e montar uma fila. As opções se explicam ao abrir.', opcional: true },
       { alvo: '#hymnSearchPopup .coll-bar-fechar', titulo: 'Álbuns',
         texto: 'Toque na seta de um álbum para abrir ou fechar as músicas dele. Toque numa música para ver as opções.', opcional: true },
       // `:not(.coll-bar-rm)`: a lixeira de "remover do aparelho" também leva a classe `coll-bar-dl`.
@@ -364,7 +371,7 @@
       SAIDAS,
     ] },
     sorteio: { modos: ['full'], passos: [
-      { alvo: '#sorteioPopup input.lib-search', titulo: 'Palavra tema',
+      { alvo: '#hymnSearchInput', titulo: 'Palavra tema',
         texto: 'Digite uma palavra, como "graça" ou "esperança", para sortear músicas sobre ela.' },
       { alvo: '#sorteioPopup .song-menu-seg', titulo: 'Cantada ou Fundo musical',
         texto: 'Toque para escolher músicas cantadas ou só o fundo musical, sem voz.', opcional: true },
@@ -386,6 +393,8 @@
         texto: 'Toque no botão de embaralhar para sortear outra ordem, com a mesma palavra e os mesmos filtros.', opcional: true },
       { alvo: '#sorteioPopup .sorteio-acao:not(.sorteio-sortear)', todos: true, titulo: 'Tocar agora e guardar',
         texto: 'Toque em Tocar agora para ouvir já as músicas marcadas, ou nos botões ao lado para guardá-las no Cronograma, na playlist ou nos Favoritos.', opcional: true },
+      { alvo: '#sorteioBtn', titulo: 'Voltar à lista',
+        texto: 'Toque no dado aceso para voltar à lista da Biblioteca. O ✕ do outro lado fecha tudo.', opcional: true },
     ] },
     playlist: { modos: ['full'], passos: [
       { alvo: '#plPopup .popup-sheet', abertura: true, titulo: 'Playlist',
@@ -438,6 +447,25 @@
     const v = vistos();
     if (visto) v[qual] = 1; else delete v[qual];
     try { localStorage.setItem(CHAVE, JSON.stringify(v)); } catch (_) { /* armazenamento bloqueado */ }
+  }
+  // A CÓPIA EM MEMÓRIA é a rede do `localStorage` que falha: sem ela a recusa não
+  // calaria nem a sessão. CARIMBO NO FUTURO (relógio mexido) só vale até um dia à
+  // frente; além disso é ignorado, ou calaria pelo tempo do erro do relógio.
+  let adiadoEm = 0;
+  function adiado() {
+    let t = adiadoEm;
+    if (!t) { try { t = Number(localStorage.getItem(CHAVE_ADIADO)) || 0; } catch (_) { /* armazenamento bloqueado */ } }
+    if (!t) return false;
+    const passou = Date.now() - t;
+    return passou < ADIAR_MS && passou > -DIA_MS;
+  }
+  function adiar() {
+    adiadoEm = Date.now();
+    try { localStorage.setItem(CHAVE_ADIADO, String(adiadoEm)); } catch (_) { /* armazenamento bloqueado */ }
+  }
+  function esquecerAdiamento() {
+    adiadoEm = 0;
+    try { localStorage.removeItem(CHAVE_ADIADO); } catch (_) { /* armazenamento bloqueado */ }
   }
   // O tour desligado por inteiro (v1.14.5). Padrão: ligado.
   function ativo() {
@@ -920,6 +948,7 @@
     if (!ativo()) { clearInterval(autoTimer); autoTimer = null; livreDesde = 0; return; }
     const v = vistos();
     if (chaves().every((k) => v[k])) { clearInterval(autoTimer); autoTimer = null; return; }
+    if (adiado()) { livreDesde = 0; return; }   // o timer segue: o prazo pode vencer nesta sessão
     let qual = null;
     try { qual = candidato(); } catch (_) { qual = null; }
     if (qual !== candidatoAntes) { candidatoAntes = qual; livreDesde = 0; }
@@ -940,11 +969,13 @@
     Promise.resolve(g.perguntar(qual)).then((sim) => {
       perguntando = null;
       if (sim) { abrirAgora(); return; }
-      // "AGORA NÃO" GRAVA A MESMA MARCA DO TOUR: a janela aparece uma vez por
-      // estado, e o silêncio não se repete naquela tela. O tour não é desligado
-      // (o quadrado de Configurações continua ligado) — só este estado já foi.
-      marcar(qual, true);
       livreDesde = 0;
+      // `null` é a janela tomada por outra, não uma recusa: o convite volta.
+      if (sim === null) return;
+      // "AGORA NÃO" marca ESTA tela e adia TODOS os convites. O tour não é
+      // desligado: o quadrado de Configurações continua ligado.
+      marcar(qual, true);
+      adiar();
     }).catch(() => { perguntando = null; livreDesde = 0; });
   }
 
@@ -964,6 +995,7 @@
   function refazer() {
     if (!g) return;
     definirAtivo(true);   // pedir o tour à mão liga o tour
+    esquecerAdiamento();
     const modo = g.modo();
     const v = vistos();
     for (const k of Object.keys(TOURS)) if (MODO_DO_TOUR[k] === modo) delete v[k];

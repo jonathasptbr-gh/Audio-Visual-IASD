@@ -687,6 +687,96 @@ try {
   checar(editado.depois === null,
     'e apagado o editado, o Histórico NÃO traz o hino original inteiro no lugar dele — falha fechada', editado);
 
+  // ── O CONTEÚDO QUE NÃO É MÍDIA ─────────────────────────────────────────
+  // Letra sem música, versículo, mensagem e imagem por cima do louvor entram;
+  // cronômetro e reenvio, não. Cada caminho é o do app (o provedor), nunca o
+  // registro chamado à mão.
+  const texto = await pg.evaluate(async () => {
+    const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
+    historico = []; histSessao = null;
+    const nomes = () => (histSessao ? histSessao.itens.map((h) => h.nome + '|' + h.sub + '|' + h.vezes) : []);
+    const fatos = {};
+    bibleSession = { versionId: 'v', bookIdx: 42, bookName: 'João', chapter: 3,
+      verses: [{ n: 16, text: 'a' }, { n: 17, text: 'b' }], idx: 0, projecting: false };
+    projectBibleVerse(0);
+    const sessao = bibleSession;
+    const hora = histSessao.itens[0].hora;
+    await dorme(20);
+    projectBibleVerse(1);
+    fatos.versiculo = { n: nomes(), mesmaHora: histSessao.itens[0].hora === hora,
+      rec: histSessao.itens[0].rec };
+    messages.push({ id: 'm1', text: 'Bem-vindos' });
+    projectMessage(messages.length - 1);
+    fatos.mensagem = nomes();
+    // A mensagem tirou o capítulo do ar (a sessão dele se encerra): voltar é entrar.
+    bibleSession = Object.assign({}, sessao, { idx: 0, projecting: false });
+    projectBibleVerse(0);
+    fatos.volta = nomes();
+    soUmProvedorDeTexto('songlyrics');
+    lyricSession = { title: 'Hino X', slides: [{ text: 'a' }, { text: 'b' }], idx: 0,
+      projecting: true, collId: 'c', songId: 7 };
+    projectLyricStanza(0);
+    projectLyricStanza(1);
+    fatos.letra = nomes();
+    // Cena de mensagem avulsa (a mensagem foi apagada), pelo caminho do Cronograma.
+    await send('cue-x', false, { id: 'cue-x', kind: 'cue', cue: 'message', name: 'z', data: { text: 'Aviso do roteiro' } });
+    fatos.roteiro = nomes();
+    const antes = JSON.stringify(nomes());
+    resendSceneToDisplay();
+    projectChrono();
+    projectDraw();
+    fatos.fora = antes === JSON.stringify(nomes());
+    hideDraw();
+    // Imagem por cima do louvor.
+    const png = await (await fetch('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')).blob();
+    const im = await AVDB.addMedia(png, { name: 'Aviso por cima', type: 'image/png', kind: 'image', list: 'imports' });
+    projetarVisualSobre(im);
+    fatos.sobre = histSessao.itens[0].id === im.id && histSessao.itens[0].nome === 'Aviso por cima';
+    // A linha de texto não é conferida contra o banco (não há registro atrás dela).
+    renderHistorico();
+    await dorme(300);
+    fatos.sumidos = document.querySelectorAll('#histList .hist-sumiu').length;
+    // Tocar na linha do versículo/mensagem remonta a cena, e a segunda vez a reaproveita.
+    const linha = histSessao.itens.find((h) => h.nome === 'Aviso do roteiro');
+    const um = await histResolver(linha, 'avulsos');
+    const dois = await histResolver(linha, 'avulsos');
+    fatos.receita = { cue: um.rec.cue, data: um.rec.data, criado: [um.criado, dois.criado], mesmo: um.rec.id === dois.rec.id };
+    // E O TOQUE NA LINHA PROJETA DE NOVO: a cena de mensagem e o versículo (com o
+    // capítulo no cache do aparelho, que é o que a receita precisa).
+    bibleVersionId = 'v';
+    await AVDB.setState('bible:v_' + bibleBookId(42) + '_3', { verses: [{ n: 16, text: 'a' }, { n: 17, text: 'b' }], syncedAt: Date.now() });
+    const tocar = async (nome) => {
+      clearManualText();
+      renderHistorico();
+      [...document.querySelectorAll('#histList .row-item')]
+        .find((li) => li.querySelector('.row-name').textContent === nome).querySelector('.row').click();
+      await dorme(500);
+    };
+    await tocar('Aviso do roteiro');
+    fatos.tocouMensagem = textoAvulsoNoAr === true;
+    await tocar('João 3:16');
+    fatos.tocouVersiculo = !!(bibleSession && bibleSession.projecting && bibleSession.chapter === 3
+      && bibleSession.verses[bibleSession.idx].n === 16);
+    return fatos;
+  });
+  const v = texto.versiculo;
+  checar(v.n.length === 1 && v.n[0] === 'João 3:17|Versículo|1' && v.mesmaHora && v.rec.c === 'verse' && v.rec.d.verse === 17,
+    'o versículo ocupa UMA linha por capítulo, com o último exibido, sem nova hora nem contagem', v);
+  checar(texto.mensagem.length === 2 && texto.mensagem[0] === 'Bem-vindos|Mensagem|1', 'a mensagem entra', texto.mensagem);
+  checar(texto.volta.length === 3 && texto.volta[0] === 'João 3:16|Versículo|1',
+    'o capítulo que volta ao telão depois de outra coisa é linha nova, como na mídia', texto.volta);
+  checar(texto.letra.length === 4 && texto.letra[0] === 'Hino X|Letra|1', 'a letra sem música entra, e passar estrofe não cria linha', texto.letra);
+  checar(texto.roteiro.length === 5 && texto.roteiro[0] === 'Aviso do roteiro|Mensagem|1',
+    'a cena tocada pelo roteiro entra uma vez só', texto.roteiro);
+  checar(texto.fora, 'reenvio, cronômetro e sorteio ficam de fora', texto);
+  checar(texto.sobre, 'a imagem por cima do louvor entra, como item', texto);
+  checar(texto.sumidos === 0, 'a linha de texto não é marcada como "sumida"', texto.sumidos);
+  checar(texto.receita.cue === 'message' && texto.receita.data.text === 'Aviso do roteiro' && texto.receita.mesmo
+    && texto.receita.criado[0] === true && texto.receita.criado[1] === false,
+    'a linha remonta a cena, e o segundo toque reaproveita o registro', texto.receita);
+  checar(texto.tocouMensagem && texto.tocouVersiculo, 'o toque na linha de texto põe o conteúdo no telão de novo',
+    { mensagem: texto.tocouMensagem, versiculo: texto.tocouVersiculo });
+
   checar(erros.length === 0, 'nenhum erro de console', erros);
 } finally {
   await navegador.close();

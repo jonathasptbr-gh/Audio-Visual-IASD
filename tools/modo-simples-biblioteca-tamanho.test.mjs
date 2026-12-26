@@ -141,6 +141,10 @@ const medir = (pg) => pg.evaluate(() => {
     seta: [+r(seta).width.toFixed(2), +r(seta).height.toFixed(2)],
     setaSvg: +r(seta.querySelector('svg')).width.toFixed(2),
     nomeBarraFs: parseFloat(getComputedStyle(nomeBarra).fontSize),
+    // O tamanho SEM o acréscimo do avançado (a letra do título cresce com a folga do bloco, até
+    // 1,12×): é contra ele que a escala do Modo Fácil se mede.
+    nomeBarraBase: (() => { const s = document.createElement('i'); s.style.fontSize = 'var(--fs-lg)';
+      document.body.appendChild(s); const v = parseFloat(getComputedStyle(s).fontSize); s.remove(); return v; })(),
     // A sobra abaixo do último bloco, dentro da lista (o padding de baixo é da lista, não sobra).
     sobra: +(rl.bottom - (parseFloat(cs.paddingBottom) || 0) - r(ultimo).bottom).toFixed(2),
     rola: lista.scrollHeight > lista.clientHeight + 1,
@@ -201,14 +205,15 @@ try {
     // A letra cresce com a LARGURA da lista em rem: na mais estreita ela fica no tamanho de hoje
     // (nunca menor); na de 390 e 430 a 1× ela tem de crescer de fato.
     const largaDeVerdade = E === 1 && W >= 390;
-    checar(sAlb.nomeFaixaFs >= aAlb.nomeFaixaFs && sRaiz.nomeBarraFs >= aRaiz.nomeBarraFs
-      && (!largaDeVerdade || (sAlb.nomeFaixaFs > aAlb.nomeFaixaFs * 1.1 && sRaiz.nomeBarraFs > aRaiz.nomeBarraFs * 1.1)),
-      `A3 · ${cel} · a letra nunca é menor que no avançado${largaDeVerdade ? ', e aqui é ≥ 10% maior' : ''}`,
-      { faixa: [sAlb.nomeFaixaFs, aAlb.nomeFaixaFs], barra: [sRaiz.nomeBarraFs, aRaiz.nomeBarraFs], escFs: sRaiz.escFs });
+    checar(sAlb.nomeFaixaFs >= aAlb.nomeFaixaFs && sRaiz.nomeBarraFs >= aRaiz.nomeBarraBase
+      && (!largaDeVerdade || (sAlb.nomeFaixaFs > aAlb.nomeFaixaFs * 1.1
+        && sRaiz.nomeBarraFs > aRaiz.nomeBarraBase * 1.1 && sRaiz.nomeBarraFs >= aRaiz.nomeBarraFs)),
+      `A3 · ${cel} · a escala nunca deixa a letra menor que a do avançado${largaDeVerdade ? ', e aqui é ≥ 10% maior' : ''}`,
+      { faixa: [sAlb.nomeFaixaFs, aAlb.nomeFaixaFs], barra: [sRaiz.nomeBarraFs, aRaiz.nomeBarraFs, aRaiz.nomeBarraBase], escFs: sRaiz.escFs });
 
     // ── B · PREENCHE ──
-    // Com SEIS blocos: ou eles chegam à base da lista, ou a lista já transborda (360×640). O teto
-    // da raiz do avançado (`--hit` + 2rem) deixava 75px de lista vazia a 390×844 — MEDIDO por reversão.
+    // Com SEIS blocos: ou eles chegam à base da lista, ou a lista já transborda (360×640). Um
+    // teto de `--hit` + 2rem deixava 75px de lista vazia a 390×844 — MEDIDO por reversão.
     checar(sRaiz.esc !== '' && sRaiz.teto > 66 && (Math.abs(sRaiz.sobra) <= 2 || sRaiz.rola),
       `B · ${cel} · sem nada no ar os blocos de raiz vão até a base da lista`,
       { sobra: sRaiz.sobra, alturas: sRaiz.alturas, teto: sRaiz.teto, tampa: sRaiz.tampa, rola: sRaiz.rola });
@@ -243,12 +248,12 @@ try {
       return {
         esc: l.style.getPropertyValue('--lib-esc'), teto: getComputedStyle(l).getPropertyValue('--lib-teto-px').trim(),
         thumb: f.querySelector('.hymn-play-thumb').getBoundingClientRect().width,
-        nome: parseFloat(getComputedStyle(f.querySelector('.hymn-name')).fontSize) / rem,
+        nome: parseFloat(getComputedStyle(f.querySelector('.hymn-name')).fontSize) / rem, rem,
       };
     });
-    checar(tokensAv.esc === '' && tokensAv.teto === '0px' && Math.abs(tokensAv.thumb - 38) < 0.01
+    checar(tokensAv.esc === '' && Math.abs(parseFloat(tokensAv.teto) - (68 + 2 * tokensAv.rem)) < 0.1 && Math.abs(tokensAv.thumb - 38) < 0.01
       && Math.abs(tokensAv.nome - 0.82) < 0.001 && Math.abs(aRaiz.seta[0] - 34) < 0.01,
-      `E1 · ${cel} · no avançado nada é escalado: sem fator, miniatura 38px, nome a .82rem, seta de 34px`, tokensAv);
+      `E1 · ${cel} · no avançado nada é escalado: sem fator, o teto da tampa com o alvo de 34px, miniatura 38px, nome a .82rem, seta de 34px`, tokensAv);
 
     await s.ctx.close(); await a.ctx.close();
   }

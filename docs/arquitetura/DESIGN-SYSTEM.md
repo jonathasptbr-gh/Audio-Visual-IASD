@@ -199,7 +199,7 @@ Fora de `tokens.css`, no `:root` do Controle (não são cor):
 | `--hit-foot` | `42px` | **a fatia do rodapé fixo da lista**, onde moram as duas portas (Bíblia · Ferramentas; três até a v1.13.4, com o Importar no meio). Ela foi dividida com a barra de seleção múltipla até a v1.13.52, e a régua de lá continua valendo para o que ficou: é o token que segura a altura do rodapé, para a lista não pular quando o número de linhas muda. **Era 44px e estava INERTE** (v1.5.19): MEDIDO, o termo que mandava na altura das portas era o `padding: .45rem`, e varrer o token de 48 a 36px não mudava um pixel. Com `padding: 0 .3rem` nas portas, o termo vertical passa a ser um só — e é o I2 do `ferramentas-folha` que cobra. **PISO do token: 38px** — abaixo disso o conteúdo empilhado (ícone 20 + `--sp-1` + a linha do rótulo = 37,40px) volta a mandar. **VAZAMENTO declarado:** ele governa também o `.yt-search-btn`, alcançável de DENTRO do Modo Fácil, num habitat SUNK |
 | `--tampa-h` | escrito em JS | **a altura de um bloco de raiz da Biblioteca com tudo FECHADO** (v1.5.19) — a irmã exata do `--fav-vao`: mesma caixa, mesma régua (a BARRA de cada vizinha é a altura fechada dela), mesmo lugar de chamada. Ela existe porque a tampa de uma coleção MUDAVA de altura ao abrir (MEDIDO na captura do operador, −11,2%), e o teorema fecha as saídas em CSS puro: a tampa só pode ser constante no valor MÍNIMO dela, e a altura de encaixe é função da TELA e do NÚMERO de blocos — não existe como valor. O CSS a lê nos DOIS estados (`height` no fechado, `padding-top` acima da barra no aberto). **Não é uma COORDENADA guardada, é uma ALTURA recomposta a cada render** — a classe de defeito da v1.5.3 não se aplica |
 | `--lib-fade-h` | `22px` | a altura de cada véu da borda do scroll da Biblioteca (v1.5.16) |
-| `--bar-raiz-max` | `calc(var(--hit) + 2rem)` | **o teto do bloco de raiz que cresce** (v1.5.17). Os blocos colapsados da Biblioteca ganharam `flex-grow` para preencher a altura da tela — o navegador reparte a sobra quando o conteúdo cabe e o crescimento é inerte quando ele transborda. O teto existe porque a lista pode ter POUCOS blocos: sem ele, três coleções dão 183,28px cada, que é o defeito oposto. Anda com `min-height: min-content`, senão um card com subtítulo é RECORTADO (MEDIDO, 45,19 → 40,00 com um teto de 40) |
+| `--bar-raiz-max` | `calc(2 * var(--hit) + 2rem)` | **o teto do bloco de raiz que cresce** (v1.5.17). Os blocos colapsados da Biblioteca ganharam `flex-grow` para preencher a altura da tela — o navegador reparte a sobra quando o conteúdo cabe e o crescimento é inerte quando ele transborda. O teto existe porque a lista pode ter POUCOS blocos: sem ele, três coleções dão 183,28px cada, que é o defeito oposto. Anda com `min-height: min-content`, senão um card com subtítulo é RECORTADO (MEDIDO, 45,19 → 40,00 com um teto de 40) |
 | `--opcao-recuo-v` / `--opcao-recuo-h` | `.6rem` / `.7rem`, e `--sp-2` / `--sp-5` dentro de `.hymn-gaveta` | **o recuo de uma linha de opção** (v1.5.17). O `.song-menu-btn` é a linha da gaveta E de três folhas modais (destinos, vídeo do YouTube, playlist automática); o operador pediu a densidade *"das listas que temos na biblioteca"*, e apertar o seletor cru levava as três folhas junto (MEDIDO: a de destinos caía de 312,30 para 267,55px). Com o par no `:root` e a GAVETA sobrescrevendo, o alcance é o que o pedido nomeia — quem declara a medida dos filhos é o PAI, a mesma regra da casa do `--camada`. Ele também fecha a duplicação que a folha reclamava: o `min-height` da faixa de confirmação lia o número do botão COPIADO, e um aperto fazia a linha PULAR +11,19px sob o dedo ao perguntar *"excluir?"* |
 | `--lib-lista-base` | `var(--sp-5)` | o recuo de baixo da lista da Biblioteca — o MESMO `gap` que separa dois blocos de raiz (v1.5.18): com o crescimento preenchendo o resto, qualquer outro número põe o último bloco a uma distância da borda que nenhum par de vizinhos tem. É token porque o véu de baixo precisa ANULÁ-LO (`bottom: calc(-1 * var(--lib-lista-base))`): sem isso ele gruda acima do recuo e deixa uma faixa de conteúdo nítido embaixo dele. A `env(safe-area-inset-bottom)` entra **só** em `body.mode-simple` e `body.lib-aberta.teclado` — os dois casos em que a janela encosta na base; desde a v1.5.4 ela para na linha dos controles, e a barra de gestos fica abaixo DELES |
 | `--op-inativo` | `.35` | **o véu de INATIVO** (v1.5.15). Ele estava escrito em três `:disabled` (`.slide-btn`, `.t-btn` e um terceiro já removido) e ganhou um quarto consumidor que não é um controle: o cartão da linha do tempo, que o operador mandou vestir *"o mesmo cinza claro dos botões inativos de próximo e anterior slide"*. O cartão o consome por `color-mix` sobre `--surface` JÁ RESOLVIDO ali — um token de cor novo teria de repetir a bifurcação inteira do R1 para dizer a mesma coisa |
@@ -420,10 +420,9 @@ Fora de `tokens.css`, no `:root` do Controle (não são cor):
   busca precisa ser editável) — ver "Regras de desenvolvimento".
 - **A FOLHA ENTRA PELA BORDA DO BOTÃO QUE A ABRE** (v1.2.3). Uma folha que
   desliza da borda oposta à do botão atravessa a tela inteira para responder a um
-  toque, e o olho a perde no caminho. Hoje **descem do teto** as duas cujo botão
-  está no alto — Configurações (a engrenagem foi para o cabeçalho na v1.2.0) e a
-  playlist automática (o dado, na barra de busca da Biblioteca) —, e **sobem da
-  base** as demais, cujos botões moram na barra de controles.
+  toque, e o olho a perde no caminho. Hoje **desce do teto** a única cujo botão está
+  no alto — Configurações (a engrenagem foi para o cabeçalho na v1.2.0) —, e **sobem
+  da base** as demais, cujos botões moram na barra de controles.
 
   São TRÊS declarações que precisam concordar, e nenhuma sozinha basta: de onde
   ela ENTRA (`translateY(±100%)`), onde ela ENCOSTA (`align-items`) e de que lado
@@ -698,7 +697,7 @@ chamando-se desenho.
   na tela. A cor sai de `var(--surface)` (v1.5.8: *"o mesmo cinza dos botões a
   sua volta"*), composta sobre a MESMA base por um `background-clip: padding-box`
   — sem ele a tinta comporia sobre o branco do campo e sumiria no tema escuro;
-- **o campo do sorteio e da edição** (`.sorteio-campo .lib-search`, v1.14.81):
+- **o campo da busca do Editar mídia** (`.sorteio-campo .lib-search`, v1.14.81):
   *"no editor de mídia, na caixa de texto da busca … precisa de uma borda igual a
   caixa de buscas da biblioteca"*. A MESMA receita (2px de `--surface`,
   `padding-box`, `border-box`), no lugar da sombra de 1px que ele vestia;
@@ -1641,8 +1640,7 @@ cabeçalho do Modo Fácil, e desde a v1.2.0 no cabeçalho dos DOIS modos), o
 v1.2.0 — `history` também está fora do subset), os **três pontos** do menu
 de uma linha (`dotsIconSvg`, v5.258 — `more_vert` não está no subset), o
 ícone **"arquivos+"** (documento com `+`, `#icoArquivoMais`) do importar — hoje o
-ícone do BOTÃO no fim da Biblioteca, `button.lib-importar-btn` (v1.14.42; na v1.14.40
-foi o primeiro bloco, e até a v1.14.39 um ícone da barra do Cronograma; no Modo Fácil
+ícone do BOTÃO no topo da Biblioteca, `button.lib-importar-btn` (no Modo Fácil
 o botão usa `#icoGaleria`) —, que diferencia importar ARQUIVOS de abrir os
 FAVORITOS (estrela, no botão ao lado — e a mesma estrela na "Nova pasta"),
 os dois botões flutuantes da preview (**cast** e
@@ -1915,7 +1913,7 @@ caixas** — daí o resto desta seção.
 
 - **Nunca escrever branco literal.** Nenhum `#fff` como valor de cor em
   `controle.css`/`display.css`; as três exceções estão declaradas em
-  `tokens.css` (o palco, o campo da playlist automática, o campo da busca).
+  `tokens.css` (o palco, o campo da busca do Editar mídia, o campo da busca).
 - **Cor de texto nunca carrega estado sozinha**, e **apagado quer dizer
   INDISPONÍVEL** (`--op-inativo` + `disabled`), nunca "desligado" — e o número
   é **.35**, não o `.3` que o `CLAUDE.md` afirmou até a v1.8.68 (MEDIDO: `.3` é
@@ -2254,8 +2252,8 @@ caixas** — daí o resto desta seção.
   CONTRAPESAVAM — fechar um só piorava o total em 3,4×. O conserto é reservar,
   nunca esconder: linha sempre desenhada, frases de comprimento EMPARELHADO e
   `min-height` pelo pior caso MEDIDO (33 células: 3 larguras × 3 escalas de
-  fonte × 11 estados). **Desde a v1.11.18 a folha da playlist automática tem
-  ALTURA FIXA** (`#sorteioPopup .popup-sheet { height: 80% }`): com a barra na
+  fonte × 11 estados). **A playlist automática tem a ALTURA DA GAVETA
+  da Biblioteca**, a mesma com qualquer resultado: com a barra na
   base, o motor que sobrou era o da própria folha encolhendo com a lista, e uma
   folha que se ancora no fundo e muda de altura leva os botões junto.
 - **A FAIXA DE FECHO DE UMA FOLHA NÃO ROLA** (v1.8.60): ela mora no
@@ -2590,7 +2588,7 @@ janela              PAPEL  (--panel)   cabeçalho GRUDENTO, top 0
     barra calada dentro dele. **Regra separada e não mais um nome na lista do
     `--press`:** `:is()` toma a especificidade do argumento mais específico, e um
     seletor com id ali levaria as ~40 classes da lista para (1,x,0) de uma vez.
-  - **`--bar-raiz-max` é o TETO** (`--hit + 2rem` = 66px), porque a lista pode
+  - **`--bar-raiz-max` é o TETO** (`2 × --hit + 2rem` = 100px), porque a lista pode
     ter POUCOS blocos: sem teto, três coleções dão 183,28px cada — barras do
     tamanho de um cartão, o defeito oposto. Ele anda com `min-height:
     min-content`, senão um card com subtítulo é RECORTADO (MEDIDO, 45,19 →
@@ -2782,7 +2780,7 @@ janela              PAPEL  (--panel)   cabeçalho GRUDENTO, top 0
   **E o campo da BARRA DE BUSCA é a terceira** — ele saiu da lista na v1.5.2 e
   VOLTOU na v1.5.5, a pedido do operador, agora com a borda que o torna possível
   no tema claro. O preço da v1.5.2 continua dito e continua sendo pago: ao
-  contrário do campo do sorteio, este fica à vista o culto inteiro na base do
+  contrário do campo do Editar mídia, este fica à vista o culto inteiro na base do
   app. **O que muda a conta é a BORDA:** com ela o branco deixa de ser a única
   coisa que separa o campo da barra, então a escolha passou a ser sobre o que se
   quer ver, não sobre o que é legível. As três cores de dentro voltam aos

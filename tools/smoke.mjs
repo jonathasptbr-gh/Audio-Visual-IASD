@@ -764,7 +764,7 @@ try {
     const varrer = () => {
       for (const el of document.querySelectorAll('*')) {
         if (el.id === 'hymnSearchInput') continue;
-        // A SEGUNDA, pelo NOME também (v1.14.81): o campo do sorteio e da edição
+        // A SEGUNDA, pelo NOME também (v1.14.81): o campo do Editar mídia
         // veste a mesma borda, a pedido — `.lib-search` dentro de `.sorteio-campo`.
         if (el.matches('.sorteio-campo .lib-search')) continue;
         // A MOLDURA DA BIBLIOTECA (v1.5.9): a autoridade que o operador deu é
@@ -1813,7 +1813,7 @@ for (const tema of ['escuro', 'claro']) {
         // para no topo do CONTEÚDO).
         //
         // A v1.5.20 devolveu o respiro, mas como MARGEM do primeiro FILHO
-        // (`.coll-group--drop:first-child`), não como padding do scroller — e
+        // (o importar, `.acervo > .lib-importar`), não como padding do scroller — e
         // margem não é scrollport: ela não desloca onde um `top: 0` sticky
         // docka (isso continua sendo o padding-box do CONTÊINER, que segue em
         // 0), só empurra o PRIMEIRO bloco para baixo, uma vez, antes de
@@ -1861,7 +1861,7 @@ for (const tema of ['escuro', 'claro']) {
         // Os dois relatos de espaçamento deste lote, medidos em pixel. O
         // primeiro é a FAIXA acima da barra da caixa: com a moldura, tudo o que
         // sobra entre o topo do bloco e o topo da barra aparece DENTRO da caixa
-        // — e `.coll-group:first-child` deixava 3,2px ali.
+        // — e ali sobravam 3,2px de `padding-top`.
         faixaAcimaDaBarra: (() => {
           const el = lista.querySelector('.coll-group--drop');
           const barra = el && el.querySelector(':scope > .coll-group-bar');
@@ -2092,8 +2092,7 @@ for (const tema of ['escuro', 'claro']) {
     // ===== E A MOLDURA NÃO PODE TER NADA DENTRO DELA ANTES DA BARRA (v1.5.10) =====
     // Relato do operador: *"verifique o tamanho e espaçamento dos favoritos,
     // pois está deslocado o seu card de topo em relação a caixa dele"*.
-    // `.coll-group:first-child` dá `padding-top: .2rem` (0,2,0, vencendo o
-    // `padding: 0` da regra do `--drop`, que é 0,1,0) para a lista não começar
+    // Um `padding-top: .2rem` no primeiro grupo fazia a lista não começar
     // colada no topo. Enquanto a seção não tinha caixa aquilo era o respiro da
     // LISTA; com a moldura da v1.5.9 ele virou uma faixa de 3,2px DENTRO da
     // caixa — MEDIDO: caixa em 59,2 e barra em 63,4.
@@ -2473,7 +2472,7 @@ for (const tema of ['escuro', 'claro']) {
         fundoLista: hymnResultsEl.getBoundingClientRect().bottom
           - parseFloat(cx(hymnResultsEl).paddingBottom),
         // O TETO da tampa: desde a v1.13.12 a sobra é das coleções, até ele.
-        teto: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bar-raiz-max')) || 66,
+        teto: parseFloat(cx(hymnResultsEl).getPropertyValue('--lib-teto-px')),
         // O TOM DA SEÇÃO, e o das outras ao lado: desde a v5.282 a afirmação é
         // que os dois são IGUAIS.
         corFav: fav ? cx(fav).backgroundColor : 'AUSENTE',
@@ -2697,7 +2696,9 @@ for (const tema of ['escuro', 'claro']) {
           // A BARRA É A CABEÇA DA JANELA (v1.5.1): ela vive DENTRO dela, e é o
           // primeiro filho — é isso que a faz subir junto e parar no topo.
           barraDentro: folha.firstElementChild === bar,
-          listaDepois: folha.lastElementChild === document.getElementById('hymnResults'),
+          // O miolo é UM por vez: a lista, ou o sorteio no lugar dela.
+          listaDepois: bar.nextElementSibling === document.getElementById('hymnResults')
+            && [...folha.children].slice(1).filter((n) => getComputedStyle(n).display !== 'none').length === 1,
           // E ELA É O TOPO da janela quando aberta: com o campo ali, o teclado
           // — que sobe da base — não tem como cobri-lo.
           barraNoTopo: Math.abs(cx2(bar).top - cx2(folha).top) <= 1,
@@ -2841,14 +2842,14 @@ for (const tema of ['escuro', 'claro']) {
     checar(v.outra.sobraColecao >= 0 && v.outra.sobraColecao < v.altOutra,
       '[' + tema + '] e a COLEÇÃO aberta mede o conteúdo dela, sem inchar ('
       + Math.round(v.outra.sobraColecao) + 'px de vazio dentro dela)');
-    // A JANELA É UMA COLUNA `[barra][lista]` (v1.5.1): sem cabeçalho e sem
+    // A JANELA É UMA COLUNA `[barra][miolo]` (v1.5.1): sem cabeçalho e sem
     // título, com a barra como CABEÇA dela. O cabeçalho saiu na v5.258 (era uma
     // faixa repetindo o nome do botão que abre a tela), e o que ocupa o topo
     // desde então é a barra de busca — que é o que faz o teclado, que sobe da
     // base, não ter como cobrir o campo.
     checar(v.barra.semCabecalho && v.barra.semTitulo
       && v.barra.barraDentro && v.barra.listaDepois,
-      '[' + tema + '] a janela é uma coluna `[barra][lista]`: sem cabeçalho e sem '
+      '[' + tema + '] a janela é uma coluna `[barra][miolo]`: sem cabeçalho e sem '
       + 'título — a barra É a cabeça dela');
     checar(v.barra.barraNoTopo && v.barra.listaAbaixo,
       '[' + tema + '] e ela é o TOPO da janela aberta: com o campo ali, o teclado '
@@ -2923,7 +2924,9 @@ try {
     ui(c.id).expanded = true; ui(c.id).shown = 100;
     const lista = document.createElement('ul');
     lista.className = 'hymnal-list';
-    lista.style.width = '390px';
+    // POR CIMA DE TUDO: solta no fim do `<body>`, a linha caía na altura da barra da Biblioteca
+    // fechada, e o ponto de baixo media a barra.
+    lista.style.cssText = 'width:390px;margin:0;position:fixed;left:11px;top:0;z-index:400';
     document.body.appendChild(lista);
     window.__semearSecao();   // o `setAppMode` acima passou pelo reset (v1.1.4)
     grupoAberto = 'Álbuns de exemplo';
@@ -5445,10 +5448,13 @@ try {
     return {
       semTotal: !document.getElementById('hymnSearchTotal'),
       semBotaoNoCabecalho: !sheet.querySelector('.popup-header .coll-group-btn'),
-      // A JANELA É UMA COLUNA `[barra][lista]` (v1.5.1), e nada mais: a barra é
-      // a CABEÇA dela — é isso que a faz subir junto e parar no topo.
-      colunaDeDois: sheet.children.length === 2
-        && sheet.firstElementChild === barra && sheet.lastElementChild === lista,
+      // A JANELA É UMA COLUNA `[barra][miolo]` (v1.5.1), e nada mais: a barra é
+      // a CABEÇA dela — é isso que a faz subir junto e parar no topo. O miolo é UM
+      // por vez: a lista, ou o sorteio no lugar dela.
+      colunaDeDois: sheet.children.length === 3
+        && sheet.firstElementChild === barra && lista.previousElementSibling === barra
+        && sheet.lastElementChild.id === 'sorteioPopup'
+        && getComputedStyle(sheet.lastElementChild).display === 'none' && getComputedStyle(lista).display !== 'none',
       // UMA barra só no app inteiro: duas seriam duas verdades sobre o mesmo
       // campo, e a de fora sumiria atrás da de dentro no instante em que a
       // Biblioteca abrisse.
@@ -5485,7 +5491,7 @@ try {
   checar(bib.semTotal && bib.semBotaoNoCabecalho,
     'o "Baixar toda a biblioteca" e o peso total SAÍRAM do cabeçalho', JSON.stringify(bib));
   checar(bib.colunaDeDois,
-    'a janela da Biblioteca é uma coluna `[barra][lista]` e nada mais (v1.5.1) — '
+    'a janela da Biblioteca é uma coluna `[barra][miolo]` e nada mais (v1.5.1) — '
     + 'a barra é a CABEÇA dela, e é por isso que ela sobe junto');
   checar(bib.quantasBarras === 1 && bib.campoNaBarra
     && bib.alternadorNaBarra && bib.sorteioNaBarra,
@@ -6115,7 +6121,7 @@ try {
     const ok = cor(null, 'var(--ok)').c;
     return {
       ok,
-      secao: cor('coll-group-count done').c,
+      secao: cor('coll-bar-sync coll-group-count').c,
       item: cor('item-detalhe-estado done'),
     };
   });

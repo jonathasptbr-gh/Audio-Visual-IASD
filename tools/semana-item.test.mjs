@@ -330,7 +330,7 @@ try {
     return {
       serieCard: cards.some((t) => /Provai e Vede|Informativo Mundial/.test(t)),
       hinarios: cards.filter((t) => /Hinário Adventista/.test(t)).length,
-      primeiro: lista.firstElementChild ? lista.firstElementChild.className : '',
+      primeiro: (lista.querySelector(':scope > li:not(.lib-importar)') || {}).className || '',
       rot: bloco ? bloco.querySelector('.serie-destaque-rot').textContent : null,
       data: bloco ? bloco.querySelector('.serie-destaque-data').textContent : null,
       linhas,
@@ -342,7 +342,7 @@ try {
   // O BLOCO É O DA LITURGIA (v1.13.60): ele substituiu o "Este sábado" e leva, na mesma caixa,
   // os vídeos da semana e os dois elementos fixos.
   checar(/semana-raiz/.test(iFacil.primeiro) && iFacil.rot === 'Liturgia' && iFacil.data === datas.sab,
-    'I2 · no lugar deles, o PRIMEIRO bloco da raiz diz "Liturgia" e a DATA do sábado', { iFacil, datas });
+    'I2 · no lugar deles, o PRIMEIRO bloco da raiz (abaixo do importar) diz "Liturgia" e a DATA do sábado', { iFacil, datas });
   checar(iFacil.linhas.length === 2 && iFacil.linhas[0].nome === 'Informativo Mundial das Missões'
       && iFacil.linhas[1].nome === 'Provai e Vede',
     'I3 · com UMA linha por série — o vídeo da semana de cada uma, direto na raiz', iFacil.linhas);

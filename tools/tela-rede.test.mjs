@@ -575,10 +575,19 @@ checar(await pg.$eval('#text', (e) => e.hidden), 'text-hide tira a Camada de Tex
 
   // O sentinela 'padrao' (v5.188): o operador voltou ao wallpaper padrão — a
   // tela desfaz o inline e o desenho do CSS (o símbolo oficial) volta a valer.
+  // E a troca ESMAECE como no telão: a imagem que sai fica numa camada por cima.
+  await pg.evaluate(() => {
+    window.__saiu = [];
+    new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => window.__saiu.push(n.style.backgroundImage))))
+      .observe(document.getElementById('wallpaper'), { childList: true });
+  });
   evento({ type: 'wallpaper', __wp: 'padrao', __mid: 'm:7b' });
   await ate(() => pg.$eval('#wallpaper', (e) => e.style.backgroundImage === '').catch(() => false), 4000);
   checar(await pg.$eval('#wallpaper', (e) => e.style.backgroundImage === ''),
     "o sentinela 'padrao' devolve o desenho padrão — sem ele a tela ficaria presa na última imagem");
+  const saiu = await pg.evaluate(() => window.__saiu);
+  checar(saiu.length === 1 && saiu[0].includes('/m/tokwp1111111111111111'),
+    'e a imagem que sai esmaece por cima, na mesma transição do telão', JSON.stringify(saiu));
 
   // A LETRA COM FUNDO (v5.188): o __rec leva `imageUrl` por estrofe (a URL /m/
   // da imagem empurrada) e ele tem de SOBREVIVER ao cache do acervo da tela —

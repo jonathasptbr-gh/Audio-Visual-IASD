@@ -25,6 +25,10 @@
 //   F. nenhum cartão de volume no DOM em nenhuma abertura, com o volume do
 //      sistema em 0% E em 100%, e nenhuma escrita no volume (as chaves da seção
 //      "Inicialização" nascem desligadas).
+//   G. "Agora não" adia TODOS os convites por 7 dias (`av.tour.adiado`): outra
+//      tela não pergunta; vencido, volta só o não visto; carimbo no futuro não
+//      cala; `refazer()` limpa; janela que toma o lugar do convite não é recusa;
+//   H. com o `localStorage` sem gravar, a recusa cala a sessão.
 //
 // As reversões provadas no lote estão nomeadas no `docs/HISTORICO.md`: tirar a
 // janela do caminho do automático reprova B e C, e tirar a marca do "Agora não"
@@ -33,7 +37,7 @@
 //   node tools/ordem-da-abertura.test.mjs
 // ============================================================================
 import { semRedeExterna } from './sem-rede.mjs';
-import { servirEstatico, abrirNavegador, esperarCortina, esperar, checar, falhas } from './arnes.mjs';
+import { servirEstatico, abrirNavegador, esperarCortina, esperar, checar, falhas, comModoAvancado } from './arnes.mjs';
 
 // O SISTEMA FALSO: dez degraus, e a abertura encontra o volume que `cur` disser.
 // O `naoPerturbe` responde com autorização para a abertura não ter o que
@@ -194,6 +198,84 @@ try {
     checar(await estado(pg) === null && !(await dialogo(pg)).aberto && v2.conexao === 1,
       'E · e a janela do tour NÃO volta: a marca do estado vale para esta tela',
       JSON.stringify({ tour: await estado(pg), marcas: v2 }));
+    await ctx.close();
+  }
+
+  // ── G · "AGORA NÃO" CALA TODOS OS CONVITES POR 7 DIAS ────────────────────
+  {
+    // No Modo Avançado: é onde há outras janelas com tour próprio (as Ferramentas).
+    const { ctx, pg } = await abrir(0);
+    await comModoAvancado(ctx);
+    await pg.reload({ waitUntil: 'domcontentloaded' });
+    await esperarCortina(pg);
+    await pg.waitForFunction(() => window.AVTour && typeof window.__avBack === 'function', null, { timeout: 30000 });
+    const perguntou = () => esperar(pg, () => document.getElementById('appDialog').classList.contains('open')
+      && document.getElementById('appDialogTitle').textContent.includes('tour'), null, 4000);
+    const carimbo = () => pg.evaluate(() => Number(localStorage.getItem('av.tour.adiado')) || 0);
+    const abrirOutra = () => pg.evaluate(() => abrirFerramentas());
+    const fecharTudo = () => pg.evaluate(async () => { for (let i = 0; i < 4; i++) { window.__avBack(); } });
+
+    // Outra janela toma o lugar do convite: não é recusa.
+    await perguntou();
+    await pg.evaluate(() => { openAppDialog({ title: 'Outra janela', okText: 'OK', cancelText: null }); });
+    await pg.waitForTimeout(300);
+    checar(await carimbo() === 0 && !(await marcas(pg)).avancado,
+      'G · o convite tomado por outra janela não marca nem adia', { c: await carimbo(), m: await marcas(pg) });
+    await pg.click('#appDialogOk');
+    checar(await perguntou() === true, 'G · e ele volta quando a tela fica livre');
+
+    await pg.click('#appDialogCancel');
+    await pg.waitForTimeout(400);
+    checar(Date.now() - await carimbo() < 60000, 'G · "Agora não" grava o carimbo do adiamento', await carimbo());
+    // Outra janela, nunca vista: nada é perguntado.
+    await abrirOutra();
+    checar(await perguntou() !== true && !(await marcas(pg))['s.ferramentas'],
+      'G · em OUTRA tela o convite também não aparece', await marcas(pg));
+    await fecharTudo();
+
+    // Prazo vencido: volta só o não visto.
+    await pg.evaluate(() => localStorage.setItem('av.tour.adiado', String(Date.now() - 8 * 864e5)));
+    await pg.reload({ waitUntil: 'domcontentloaded' });
+    await esperarCortina(pg);
+    await pg.waitForFunction(() => window.AVTour, null, { timeout: 30000 });
+    checar(await perguntou() !== true, 'G · vencido o prazo, a tela recusada continua marcada');
+    await abrirOutra();
+    checar(await perguntou() === true, 'G · e a tela não vista volta a convidar');
+    await pg.click('#appDialogCancel');
+    await fecharTudo();
+
+    // Relógio mexido: carimbo muito no futuro não cala.
+    await pg.evaluate(() => {
+      localStorage.setItem('av.tour', '{}');
+      localStorage.setItem('av.tour.adiado', String(Date.now() + 30 * 864e5));
+    });
+    await pg.reload({ waitUntil: 'domcontentloaded' });
+    await esperarCortina(pg);
+    await pg.waitForFunction(() => window.AVTour, null, { timeout: 30000 });
+    checar(await perguntou() === true, 'G · um carimbo 30 dias no futuro não cala o convite');
+    await pg.click('#appDialogCancel');
+
+    // Pedir o tour à mão abre e limpa o adiamento.
+    await pg.evaluate(() => AVTour.refazer());
+    const abriu = await esperar(pg, () => !!AVTour.estado(), null, 6000);
+    checar(abriu === true && await carimbo() === 0, 'G · `refazer()` abre o tour e limpa o adiamento',
+      { abriu, c: await carimbo() });
+    await ctx.close();
+  }
+
+  // ── H · COM O `localStorage` FALHANDO, A RECUSA CALA A SESSÃO ────────────
+  {
+    const { ctx, pg } = await abrir(0);
+    await ctx.addInitScript(() => {
+      Storage.prototype.setItem = () => { throw new Error('cheio'); };
+    });
+    await pg.reload({ waitUntil: 'domcontentloaded' });
+    await esperarCortina(pg);
+    await pg.waitForFunction(() => window.AVTour, null, { timeout: 30000 });
+    await esperar(pg, () => document.getElementById('appDialog').classList.contains('open'), null, 8000);
+    await pg.click('#appDialogCancel');
+    await pg.waitForTimeout(3000);
+    checar(!(await dialogo(pg)).aberto, 'H · sem poder gravar, "Agora não" ainda cala o convite na sessão');
     await ctx.close();
   }
 

@@ -313,10 +313,11 @@ input, textarea { user-select: text !important; -webkit-user-select: text !impor
 
      Este é o TETO, e ele existe porque a lista pode ter POUCOS blocos: sem
      teto, três coleções dão 183,28px cada — barras do tamanho de um cartão,
-     que é o defeito oposto. `--hit + 2rem` (66px) não toca 9 nem 10 blocos e
-     segura 3, 5 e 6. Ele anda com `min-height: min-content`: sozinho, um teto
+     que é o defeito oposto. `2 × --hit + 2rem` (100px), a fórmula dos DOIS
+     modos: com a prévia colapsada, sete coleções pedem de 72 a 89px, e um teto
+     abaixo disso devolve o vazio no pé da lista. Ele anda com `min-height: min-content`: sozinho, um teto
      RECORTA um bloco com subtítulo (MEDIDO, 45,19 → 40,00 com um teto de 40). */
-  --bar-raiz-max: calc(var(--hit) + 2rem);
+  --bar-raiz-max: calc(2 * var(--hit) + 2rem);
   /* ---------- O RECUO DE UMA LINHA DE OPÇÃO (v1.5.17) ----------
      Relato do operador: *"essa seção de opções manteve a altura dos elementos
      muito grande, pois ainda fazia referência a padrões antigos … alinhando-se
@@ -1147,7 +1148,7 @@ body {
    sozinha (ver `mostrarPilula`). OPACA de propósito: rodapé flutuante não deixa passar imagem.
    Em tela cheia ela é MOVIDA para dentro da `.preview` (`casaDaPilula`): só o elemento em tela
    cheia e os filhos dele são pintados — a prévia inteira é um popover no top layer —, e lá o
-   rodapé dela é a faixa acima do transporte da projeção. */
+   lugar dela é a faixa entre o título e a linha do tempo. */
 .vol-pill {
   /* A CAMADA É 350 (v1.13.57): acima da tela do Modo Fácil (`.simple`, 90) e ACIMA da janela da
      Biblioteca e dos diálogos (300) — é justamente com a busca aberta que o operador pediu o
@@ -1176,7 +1177,15 @@ body {
   opacity: 1; visibility: visible; pointer-events: auto;
   transform: translateX(0); transition-delay: 0s;
 }
-.vol-pill.na-previa { bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5rem); }
+/* EM TELA CHEIA O LUGAR É DELA, NÃO O `--pill-top` (que é medido fora da tela cheia, com o
+   celular em pé): a faixa entre o título e a linha do tempo, centrada por `margin-block: auto`,
+   na altura do conteúdo. As bordas são as da `.pv-fstopo`/`.pv-fsbase` mais o texto de cada uma. */
+.vol-pill.na-previa {
+  --pill-fs-topo: calc(max(12px, env(safe-area-inset-top, 0px)) + 1.9rem);
+  --pill-fs-base: calc(max(10px, env(safe-area-inset-bottom, 0px)) + 2.3rem);
+  top: var(--pill-fs-topo); bottom: var(--pill-fs-base); margin-block: auto;
+  height: fit-content; max-height: calc(100% - var(--pill-fs-topo) - var(--pill-fs-base));
+}
 .vol-pill svg { display: block; flex: none; width: 22px; height: 22px; color: var(--accent); }
 /* O ÍCONE É UM BOTÃO (o mudo). Sem moldura: numa cápsula, um quadrado dentro de outro quadrado
    é a moldura da moldura — o que diz que ele é tocável é a cor de acento e o `:active`. */
@@ -1199,6 +1208,8 @@ body {
   background: var(--btn-warn); color: var(--warn-text);
   border-radius: var(--radius-btn);
 }
+/* Em tela cheia, acima dela está o título: o aviso vai para o LADO. */
+.vol-pill.na-previa .vol-pill-aviso { top: 0; bottom: auto; left: calc(100% + .4rem); transform: none; }
 .vol-pill-aviso[hidden] { display: none; }
 .vol-pill-aviso svg { width: 18px; height: 18px; color: var(--warn-text); }
 
@@ -1312,15 +1323,10 @@ body {
    a cápsula de 26px da v1.13.57. */
 body.mode-simple .vol-pill { --fader-cap: calc(var(--hit) * 1.3); }
 body.mode-simple .vol-pill-trilho { height: 12rem; }
-/* EM TELA CHEIA O TRILHO CEDE ALTURA (v1.14.44). A cápsula é posicionada pelo `top` da última
-   medida e pelo `bottom` acima do transporte, e numa tela DEITADA a caixa fica mais baixa que o
-   conteúdo: o trilho, `flex: none`, transbordava por baixo e o nível furava a pílula (relato de
-   16/11: *"sua barra central de nível fica deslocada para baixo, furando a própria caixa"*). Ele
-   passa a ser o único item ELÁSTICO, com teto: em pé a caixa é alta e o trilho fica no tamanho de
-   sempre (o vazio que sobra embaixo é o mesmo de antes); deitada, ele encolhe até caber, e o
-   `min-height` mantém o cap (34/44 px) com folga para o dedo. */
-.vol-pill.na-previa .vol-pill-trilho { flex: 1 1 auto; height: auto; min-height: 3rem; max-height: 10rem; }
-body.mode-simple .vol-pill.na-previa .vol-pill-trilho { max-height: 12rem; }
+/* EM TELA CHEIA O TRILHO TEM O COMPRIMENTO DE SEMPRE, E CEDE SÓ O QUE NÃO COUBER: numa tela
+   deitada muito baixa a caixa bate no `max-height`, e um trilho rígido furaria a cápsula (v1.14.44).
+   Ele é o único item ELÁSTICO; o `min-height` mantém o cap (34/44 px) com folga para o dedo. */
+.vol-pill.na-previa .vol-pill-trilho { flex-shrink: 1; min-height: 3rem; }
 .vol-pill .fader { width: 100%; height: 100%; }
 /* O NÚMERO (0–100) fica FORA do trilho, abaixo dele na coluna da pílula: a cápsula é estreita
    demais para um número dentro do cap. Não recebe toque — quem arrasta é o input. */
@@ -3531,11 +3537,10 @@ main {
    É A GRADE DA `.list-header`, verbatim — três trilhas, as duas laterais com o
    MESMO piso (`--hit`) e o mesmo crescimento (`1fr`). O centro geométrico da
    barra passa a ser o centro da trilha 2, independentemente de quantos botões
-   há nas pontas: a Bíblia tem voltar e ✕, e o Ferramentas mostra UM dos dois —
-   a seta quando a ferramenta veio da lista, o ✕ quando abriu direto (v1.14.26),
-   OS DOIS NA TRILHA 3, no mesmo canto (v1.14.27) —, e o título fica no mesmo x
-   nos dois. Um botão `hidden` some do layout mas NÃO apaga a trilha que o
-   template declara — é por isso que a troca de tela não o move.
+   há nas pontas: a Bíblia tem voltar e ✕; o Ferramentas tem ✕ (trilha 1) e seta
+   (trilha 3) quando a ferramenta veio da lista, e só o ✕ na trilha 3 quando
+   abriu direto. Um botão `hidden` some do layout mas NÃO apaga a trilha que o
+   template declara — é por isso que o título não anda.
 
    O `grid-column` de cada morador é EXPLÍCITO porque a colocação automática
    preencheria da esquerda para a direita: sem ele, o título da folha de
@@ -3547,15 +3552,15 @@ main {
   margin-bottom: .5rem;
 }
 .tools-head > .back-btn { grid-column: 1; justify-self: start; }
-/* A SETA DAS FERRAMENTAS FICA NO LUGAR DO ✕ (v1.14.27): a lista é ancorada à
-   direita e a folha ENCOLHE para lá, então voltar é ir para a direita — a trilha
-   3, a mesma do ✕, e o glifo de voltar vai ESPELHADO. Os dois nunca aparecem
-   juntos (a regra é `ferrVeioDaLista`), então a célula é uma só: o escondido não
-   é item de grade, e o cabeçalho continua com uma linha. */
+/* A SETA DAS FERRAMENTAS FICA NO CANTO DIREITO (v1.14.29): a lista é ancorada à
+   direita e a folha ENCOLHE para lá, então voltar é ir para a direita, e o glifo
+   de voltar vai ESPELHADO. A trilha 3 é a mesma do ✕ direto (nunca juntos); o ✕
+   de quem veio da lista é o `#toolsSair`, na trilha 1. */
 .tools-head > #toolsVoltar { grid-column: 3; justify-self: end; }
 #toolsVoltar .msym { transform: scaleX(-1); }
 .tools-head > .tools-title { grid-column: 2; }
 .tools-head > .popup-close { grid-column: 3; justify-self: end; }
+.tools-head > #toolsSair { grid-column: 1; justify-self: start; }
 .tools-title { min-width: 0; text-align: center; font-size: var(--fs-xl); font-weight: var(--fw-max); color: var(--text); }
 /* O host das ferramentas ocupa o que sobra. Ele é o gêmeo da `.lib-list` no que
    importa (coluna que ocupa a altura), e o oposto no que a `.lib-misc` diz
@@ -4658,7 +4663,6 @@ main {
      baixar, que ficam um sobre o outro, não alinhariam. */
   padding: .7rem .7rem .1rem .2rem;
 }
-.coll-group:first-child { padding-top: .2rem; }
 /* A COR DELE FICA EM `--muted`, herdada da barra, e isto foi RECONSIDERADO na
    v1.3.14: nivelá-la com o `--text` do título do card apagaria a distinção que a
    v5.296 estabeleceu depois de um relato — cor de RÓTULO e cor de CONTEÚDO são
@@ -4684,18 +4688,10 @@ main {
    linha secundária. A regra que sai daqui é mais simples que a que ela
    substitui — NOME é `--text`, NÚMERO é `--muted` —, e ela não perde o
    ranqueamento da v1.3.14 porque quem o carrega desde a v1.5.9 é a moldura. */
-.coll-group-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
-/* Resumo do grupo (baixados/total) ou o progresso do lote. Sem o nome (filtro
-   ativo) ele é que ocupa a linha. */
-.coll-group-count {
-  flex: 1; min-width: 0; text-align: right;
-  letter-spacing: normal; text-transform: none; font-weight: var(--fw-medio);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.coll-group-name + .coll-group-count { flex: 0 1 auto; }
-/* (O verde não repete em cor um número que já se lê — ver "O verde sai dos
-   indicadores", abaixo.) */
-.coll-group-count.busy { color: var(--accent); }
+.coll-group-name { min-width: 0; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+/* O PESO do grupo (ou o progresso do lote) mora SOB o nome e veste a receita do
+   card — `.coll-bar-meta` > `.coll-bar-sync` (ver `montarResumoGrupo`); a
+   `.coll-group-count` só o nomeia. */
 .coll-group-btn {
   /* `--hit`, o mesmo alvo do `.coll-bar-dl` do card: alinhados na coluna, os
      dois precisam ter também o mesmo tamanho, senão os centros discordam. */
@@ -4740,43 +4736,13 @@ main {
   background: var(--camada);
   border-radius: var(--radius-card);
 }
-/* ---------- E O RECUO DO PRIMEIRO NÃO ENTRA NA CAIXA (v1.5.10 → v1.5.20) ----------
-   Relato do operador (v1.5.10): *"verifique o tamanho e espaçamento dos
-   favoritos, pois está deslocado o seu card de topo em relação a caixa dele"*.
-
-   `.coll-group:first-child` acrescenta `padding-top: .2rem` para a lista não
-   começar colada no topo, e ele é 0,2,0 — vence o `padding: 0` da regra do
-   `--drop`, que é 0,1,0. Enquanto a seção não tinha caixa isso era o respiro da
-   LISTA; com a moldura da v1.5.9 ele virou uma FAIXA DE 3,2px DENTRO da caixa,
-   acima da barra, e era ela que o relato descrevia — daí o `padding-top: 0`
-   abaixo.
-
-   ---------- E O RESPIRO ANTES DO PRIMEIRO CARD VOLTOU, COMO MARGEM (v1.5.20) ----------
-   Relato do operador: *"a margem do card da coleção favoritos, na biblioteca e
-   a barra de buscas no topo, está desproporcional aos espaçamentos que já
-   temos entre as coleções. Fazendo a coleção colar no topo, e errando o design
-   correto"*.
-
-   A v1.5.15 zerou o `padding-top` do SCROLLER (`.popup-sheet--lib .popup-list`,
-   ver a nota lá) para fechar o vazamento de conteúdo por cima de uma tampa
-   grudada — e isso, de propósito, também apagou o único respiro que sobrava
-   entre a barra de busca e o primeiro card (MEDIDO: 0px, contra os `--sp-5`
-   que separam duas coleções de raiz). São DUAS perguntas diferentes: "o
-   scroller tem padding?" (não pode, é scrollport — a v1.5.15 respondeu) e "o
-   primeiro card respira da barra?" (pode, e deve — é o mesmo respiro que todo
-   par de vizinhas já tem, e ninguém tinha voltado a respondê-la).
-
-   **Aqui SIM vira margem**, ao contrário do que esta regra dizia até a
-   v1.5.19: aquele veto era sobre a MOLDURA da v1.5.9 (a Biblioteca não tem
-   moldura, tem alternância de tom) e sobre o CONTEÚDO
-   da caixa, nunca sobre o scroller — `margin-top` continua FORA do retângulo
-   do bloco. O preço que o comentário antigo cobrava —
-   `medirTampa` ignorando esse respiro na conta da sobra —
-   está pago: a função, em `controle.js`, lê o `margin-top` computado
-   do primeiro filho e o descontam de `util`, então a lista colapsada continua
-   enchendo a tela exatamente como antes (MEDIDO por reversão em
-   `lista-da-biblioteca.test.mjs`, casos D5/D5b/F2). */
-.coll-group--drop:first-child { padding-top: 0; margin-top: var(--sp-5); }
+/* ---------- O RESPIRO ENTRE A BUSCA E O PRIMEIRO ITEM (v1.5.20) ----------
+   Relato do operador: a margem entre a barra de buscas e o primeiro card *"está desproporcional
+   aos espaçamentos que já temos entre as coleções"*. É a MARGEM do primeiro item da raiz — hoje
+   sempre o importar — e nunca `padding` do scroller: ali o conteúdo rolado vazaria por cima de
+   uma tampa grudada (v1.5.15). O `calcularTampa` a desconta da altura útil. No `#hymnResults` a
+   regra geral do primeiro filho (busca inclusive) diz o mesmo número. */
+.acervo > .lib-importar { margin-top: var(--sp-5); }
 /* ---------- QUEM OCUPA O VÃO É A SEÇÃO DOS FAVORITOS (v5.273/v5.276) --------
    Pedido do operador: *"a visão comum inicial vai ser as listas de coleções
    empilhadas na base, e quando elas acabam, toda a parte da tela que sobrou
@@ -5183,8 +5149,6 @@ main {
    principal. Meio ponto de fonte a menos devolve um caractere de nome sem
    comprometer a leitura de um número secundário. */
 .coll-bar-sync { flex-shrink: 0; font-size: var(--fs-xs); font-weight: var(--fw-forte); color: var(--muted); font-variant-numeric: tabular-nums; }
-/* (O verde de "concluído" fica nos CONTADORES DE GRUPO, que somam várias
-   coleções.) */
 /* Sincronizando: o resumo vira o progresso ao vivo. Aqui ele tem a linha
    inteira, e quem cede espaço é o subtítulo ao lado. */
 .coll-bar-sync.busy { color: var(--accent); font-weight: var(--fw-medio); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -5520,7 +5484,7 @@ main {
 }
 .semana-raiz-lista { margin: 0; }
 
-/* ---------- O IMPORTAR, UM BOTÃO NO FIM DA BIBLIOTECA (v1.14.40 → v1.14.42) ----------
+/* ---------- O IMPORTAR, UM BOTÃO NO TOPO DA BIBLIOTECA ----------
    Ver `blocoImportar`. É BOTÃO e não coleção (pedido do operador: *"uma cor e design de botão"*):
    o par de AÇÃO `--btn-accent`/`--accent` (o das portas Bíblia/Ferramentas e do `.active`),
    largura inteira, alvo `--hit-foot`, ícone e rótulo centrados. O `li` é `bloco-fixo`: altura do
@@ -6080,6 +6044,22 @@ main {
   display: flex; flex-direction: column; justify-content: center;
   align-items: stretch; gap: 0;
 }
+/* ===== E A LETRA DO TÍTULO ACOMPANHA O BLOCO, ATÉ 1,12× =====
+   Só no avançado: no Modo Fácil quem cresce a letra é o `--lib-esc-fs`. A régua é a
+   `--tampa-letra` (`medirTampa`), a altura do bloco com TUDO fechado: abrir uma coleção ou os
+   Favoritos não troca a letra, e o título não pula. No piso da barra o acréscimo é zero.
+   O TETO de 1,12× é o que cabe sem a barra crescer: nome (19px × 1,12) + peso (11,4) + 1 ficam
+   dentro dos 34px de `--hit` que a seta já ocupa. E ele desce (`--titulo-teto`, `tetoDoTitulo`)
+   até onde nenhum nome que cabia inteiro passe a sair com "…". */
+body:not(.mode-simple) #hymnResults.acervo > li > :is(.coll-bar, .coll-group-bar) {
+  --titulo-extra: calc((var(--tampa-letra, 0px) - var(--bar-secao-h)) * .08);
+}
+body:not(.mode-simple) #hymnResults.acervo > li > .coll-bar .coll-bar-name {
+  font-size: clamp(var(--fs-lg), var(--fs-lg) + var(--titulo-extra), var(--titulo-teto, 1) * var(--fs-lg));
+}
+body:not(.mode-simple) #hymnResults.acervo > li > .coll-group-bar .coll-group-name {
+  font-size: clamp(var(--fs-xl), var(--fs-xl) + var(--titulo-extra), var(--titulo-teto, 1) * var(--fs-xl));
+}
 /* ===== O TÍTULO NÃO SE MEXE AO ABRIR (v1.8.50) =====
    Relato do operador: *"o título das coleções se move ao abrir a lista de
    álbuns e itens… uma vez medido, os itens fiquem alinhados durante as
@@ -6089,7 +6069,7 @@ main {
    acima é `(tampa − barra) / 2`. Aberto, a compensação era o vão INTEIRO
    (`--tampa-h − --bar-secao-h`) num respiro só, em cima — a barra descia a
    diferença toda, e com ela o título. MEDIDO a 430×900 com três blocos de raiz
-   (`--tampa-h` no teto de 66px): o título do card que abria pulava 24,0 → 34,4
+   e a tampa em 66px: o título do card que abria pulava 24,0 → 34,4
    do topo do próprio card, no instante do toque e no único elemento que o olho
    estava seguindo.
 
@@ -6126,7 +6106,7 @@ main {
    Relato do operador: *"Ao abrir a coleção dos favoritos, no modo avançado, há um
    mínimo deslocamento vertical do título 'favoritos' e toda a linha de
    informações desse cabeçalho"*. Os 0,86px eram a medida de UMA tela: com
-   poucos blocos a tampa vai ao teto (66px) e a seção comum andava 4,8px; a dos
+   poucos blocos a tampa cresce (66px) e a seção comum andava 4,8px; a dos
    FAVORITOS andava 10,4 — aberta ela desconta o próprio vão da tampa
    (`medirTampa`), a tampa cai ao piso e o `padding-top` antigo ia a zero.
    Agora a seção aberta reproduz a caixa fechada como o card: `--tampa-topo`
@@ -8398,15 +8378,14 @@ body:not(.itin-faixa-aberta) .lib-item.momento .row-acoes--solta > :is(.itin-edi
 /* ---------- A GAVETA DESCE DO LADO DO BOTÃO QUE A ABRE (v1.2.3) ----------
    Pedido do operador: *"ajuste a gaveta de configurações para que seja uma
    gaveta do topo para baixo, para que fique no teto, considerando que seu botão
-   está no topo. e o mesmo vale para a gaveta da playlist automática"*.
+   está no topo"*.
 
    A regra é de ORIGEM, não de gosto: uma folha que entra pela borda oposta à do
    botão atravessa a tela inteira para responder a um toque, e o olho a perde no
-   caminho. As duas que mudam de lado têm o botão no ALTO — a engrenagem foi
-   para o cabeçalho na v1.2.0, e o dado da playlist automática sempre morou na
-   barra de busca da Biblioteca, que é o primeiro elemento sob o cabeçalho dela.
-   As de baixo (playlist, histórico, folha da música) continuam subindo, pelo
-   mesmo motivo pelo avesso: os botões delas moram na barra de controles.
+   caminho. A que muda de lado tem o botão no ALTO — a engrenagem foi para o
+   cabeçalho na v1.2.0. As de baixo (playlist, histórico, folha da música)
+   continuam subindo, pelo mesmo motivo pelo avesso: os botões delas moram na
+   barra de controles.
 
    Três coisas mudam juntas, e nenhuma sozinha basta: de onde ela ENTRA
    (`translateY(-100%)`), onde ela ENCOSTA (`flex-start`) e de que lado ficam os
@@ -8414,8 +8393,8 @@ body:not(.itin-faixa-aberta) .lib-item.momento .row-acoes--solta > :is(.itin-edi
    fora de lugar, e é o canto arredondado que diz para onde ela sai.
 
    O `max-height` deixa de ser `80vh` e passa a ser 80% DA CAIXA. Nas gavetas de
-   baixo os dois valores coincidem (o backdrop é `inset: 0`), mas a da playlist
-   automática desconta o teclado (ver `#sorteioPopup` abaixo): com `vh` a folha
+   baixo os dois valores coincidem (o backdrop é `inset: 0`), mas a de
+   Configurações desconta o teclado (ver `#fadePopup` abaixo): com `vh` a folha
    ignoraria esse desconto e voltaria a crescer por baixo do teclado, que é
    justamente o que a exceção dela existe para impedir. */
 .popup-backdrop--topo { align-items: flex-start; }
@@ -8458,27 +8437,14 @@ body:not(.itin-faixa-aberta) .lib-item.momento .row-acoes--solta > :is(.itin-edi
    aqui o degrau 205, porque eram folhas abertas de DENTRO de Configurações e
    declaradas antes dela. Desde a v1.12.48 eles são SEÇÕES de Configurações —
    ver `.cfg-secoes` —, e uma seção não é camada.) */
-/* A folha da PLAYLIST AUTOMÁTICA abre de dentro da Biblioteca, como a da música
-   — daí o degrau que o comentário abaixo reservava. Ela NÃO abre a folha da
-   música por cima de si, então é a última linha de POPUPS e o degrau mais alto
-   dos três; se um dia abrir, as duas coisas mudam juntas (a ordem na tabela e
-   este número), nunca uma só. */
-#sorteioPopup { z-index: 220; }
-/* ---------- ELA TEM UM CAMPO DE TEXTO, LOGO ELA DESCONTA O TECLADO ----------
-   A exceção declarada ao `inset: 0` do `.popup-backdrop`. Ela nasceu quando esta
-   folha subia da BASE — ali um campo fica literalmente atrás do teclado que ele
-   próprio abre —, e o motivo MUDOU com a v1.2.3, que a levou para o teto: hoje o
-   campo está sempre à vista, e o que este desconto ainda faz é impedir a LISTA
-   de crescer por baixo do teclado. É ele que dá sentido ao `max-height: 80%` do
-   `--topo`: com `80vh` a folha mediria a tela inteira e ignoraria o desconto,
-   devolvendo o defeito por outro caminho. */
-#sorteioPopup { inset: var(--vv-top, 0px) 0 var(--kb-folha, 0px) 0; }
-/* O DESCONTO É `--kb-folha`, E NÃO `--kb` (v1.13.3) — a regra do `#sorteioPopup`: o campo
-   da palavra tema SOBREPÕE (o padrão do app desde a v1.13.7), então o app por baixo não encolhe; com
-   `--kb` a caixa de controles e a barra de busca da Biblioteca subiam com o teclado e
-   desciam quando o campo perdia o foco. `--kb-folha` é o teclado inteiro.
-   CONFIGURAÇÕES TEM A MESMA FORMA (uma folha do teto com campos: a busca e o nome do
-   Editar mídia), e por isso a mesma exceção ao `inset: 0` do `.popup-backdrop`. */
+/* ---------- CONFIGURAÇÕES TEM CAMPOS DE TEXTO, LOGO ELA DESCONTA O TECLADO ----------
+   A exceção declarada ao `inset: 0` do `.popup-backdrop`: é ela que impede o corpo da
+   folha de crescer por baixo do teclado (a busca e o nome do Editar mídia), e que dá
+   sentido ao `max-height` em % da caixa do `--topo`.
+   O DESCONTO É `--kb-folha`, E NÃO `--kb` (v1.13.3): o campo SOBREPÕE (o padrão do app
+   desde a v1.13.7), então o app por baixo não encolhe; com `--kb` a caixa de controles e a
+   barra de busca da Biblioteca subiam com o teclado e desciam quando o campo perdia o foco.
+   `--kb-folha` é o teclado inteiro. */
 #fadePopup { inset: var(--vv-top, 0px) 0 var(--kb-folha, 0px) 0; }
 /* ===== A BIBLIOTECA É UMA JANELA DE TELA CHEIA QUE SOBE (v1.5.1 → v1.5.2) =====
    Pedidos do operador, nesta ordem: *"ela é um popup de tela inteira, ela surge
@@ -8488,7 +8454,7 @@ body:not(.itin-faixa-aberta) .lib-item.momento .row-acoes--solta > :is(.itin-edi
    sistema de abertura e posição relativa da aba da biblioteca"* (v1.5.2).
 
    ===== A MECÂNICA, e ela não tem mecanismo =====
-   A janela é uma coluna `[barra][lista]` que ocupa a tela inteira. Aberta,
+   A janela é uma coluna `[barra][miolo]` que ocupa a tela inteira. Aberta,
    `translateY(0)`: a barra para no TOPO da tela porque é onde ela sempre esteve
    dentro desta caixa. Fechada, a coluna desce até a barra pousar no lugar dela
    — o topo da caixa de controles. Não há nó transportado entre dois pais e não
@@ -8765,15 +8731,23 @@ body.lib-pronta { --lib-anim: var(--pop-anim); }
    `var(--kb)` e não `0`: a janela para onde o teclado começa, que é o que ela já
    fazia por dentro da conta antiga. */
 body.mode-simple .popup-backdrop--lib,
-body.lib-aberta.teclado .popup-backdrop--lib {
+body.lib-aberta.teclado .popup-backdrop--lib,
+/* E a do SORTEIO em tela baixa (`acertarCoberturaDoSorteio`): a lista dele não alcança o
+   piso acima dos controles, então a gaveta vai até a base por cima deles. */
+body.sorteio-cobre .popup-backdrop--lib {
   bottom: var(--kb, 0px);
 }
 /* E É AQUI QUE A ÁREA SEGURA DE BAIXO VOLTA (v1.5.18): nestes dois casos — e só
    neles — a janela encosta na base da tela, e sem a folga o último item do
    acervo fica sob a barra de gestos. Declarado no `body` para herdar até o
-   scroller E até o véu de baixo, que anula o mesmo número. */
+   scroller E até o véu de baixo, que anula o mesmo número.
+   MENOS O TECLADO: ele cobre a barra de gestos, e a área segura que já está atrás
+   dele não se paga duas vezes (eram 58px mortos no pé a 412×915). */
 body.mode-simple,
-body.lib-aberta.teclado { --lib-lista-base: calc(var(--sp-5) + env(safe-area-inset-bottom)); }
+body.sorteio-cobre,
+body.lib-aberta.teclado {
+  --lib-lista-base: calc(var(--sp-5) + max(0px, env(safe-area-inset-bottom, 0px) - var(--kb, 0px)));
+}
 /* ===== NO MODO FÁCIL A BARRA DA BIBLIOTECA É SEMPRE VISÍVEL (v1.11.12) =====
    Pedido do operador: *"mantenha a barra de buscas da biblioteca sempre visível
    no modo simples … quando o foco for para a caixa de buscas, a tela principal
@@ -8953,9 +8927,10 @@ body.simples-barra { --lib-lista-base: var(--sp-5); }
 
    O TETO DA TAMPA PRECISA SER LIDO EM PIXELS pelo `calcularTampa`, e uma propriedade
    personalizada comum devolve o TEXTO da fórmula (`calc(…)`), que o `parseFloat` não lê: daí o
-   `--lib-teto-px`, REGISTRADA como `<length>` (o navegador a entrega resolvida). Ela só existe
-   aqui; no avançado o `calcularTampa` segue pelo caminho de sempre. */
+   `--lib-teto-px`, REGISTRADA como `<length>` (o navegador a entrega resolvida). Ela é declarada
+   na `.acervo` — a lista, nos dois modos — e resolve ali o `--bar-raiz-max` que valer. */
 @property --lib-teto-px { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.acervo { --lib-teto-px: var(--bar-raiz-max); }
 body.mode-simple {
   --base-hit: var(--hit); --base-thumb: var(--thumb); --base-faixa-thumb: var(--faixa-thumb);
   --base-icon-sm: var(--icon-sm); --base-icon-md: var(--icon-md); --base-icon-lg: var(--icon-lg);
@@ -8983,7 +8958,6 @@ body.mode-simple #hymnResults {
   --bar-secao-h: calc(var(--hit) + .7rem);
   --bar-raiz-max: calc(2 * var(--hit) + 2rem);
   --faixa-coluna-texto: calc(.5rem + var(--faixa-thumb) + var(--sp-4));
-  --lib-teto-px: var(--bar-raiz-max);
 }
 /* O NOME QUEBRA EM DUAS LINHAS EM VEZ DE CORTAR. Com a letra e os alvos maiores, a largura do
    nome encolhe dos dois lados — MEDIDO a 390×844, "Hinário Adventista 2022" e um título de faixa de
@@ -9008,7 +8982,7 @@ body.mode-simple #hymnResults .hymn-play-thumb .dl-ring { --dl-ring: calc(var(--
 /* E A CAIXA DE CONTROLES SAI DE CENA — só com a Biblioteca ABERTA e o teclado no
    ar. As duas condições são necessárias: sozinho, o teclado não justifica tirar
    o transporte de quem está operando o culto (ele sobe pela Bíblia, pelo
-   renomear, pelo campo do sorteio), e sozinha, a Biblioteca aberta é justamente
+   renomear), e sozinha, a Biblioteca aberta é justamente
    o caso em que a v1.5.4 mandou MANTER os controles à vista.
    `display: none` e não `visibility`: o que se quer é o espaço, não o pixel. */
 body.lib-aberta.teclado .bottombar { display: none; }
@@ -9753,7 +9727,7 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
    `#sorteioSimplesBtn` (v1.12.53), que é o mesmo quadrado no Modo Fácil: os dois são os
    quadrados da mesma linha, ao lado do mesmo campo, e uma segunda declaração de
    `--campo-alt` divergiria da primeira no próximo ajuste do campo. O que os
-   separa é a COR do glifo, três linhas abaixo. */
+   separa é o DESENHO do glifo. */
 #hymnSearchToggle, #sorteioBtn, #sorteioSimplesBtn {
   /* QUADRADO (v5.277, pedido do operador: *"ele deve ser um botão quadrado"*).
      A v5.270 lhe deu a ALTURA do campo (`align-self: stretch`) e deixou a
@@ -9838,7 +9812,7 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
    a mesma regra do palco num lugar pequeno. */
 #hymnSearchInput {
   background: var(--field-bg); color: var(--field-text);
-  /* A PRIMEIRA BORDA DO APP (a segunda é o campo do sorteio/edição, v1.14.81, com
+  /* A PRIMEIRA BORDA DO APP (a segunda é o campo do Editar mídia, v1.14.81, com
      esta mesma receita). Ela é NOMEADA no `tokens.test.mjs`, ao lado dos dois
      DESENHOS que já passavam — a lista de exceções é escrita à mão de propósito,
      porque uma heurística deixaria a próxima entrar chamando-se exceção. */
@@ -10713,20 +10687,25 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
 .song-menu-go:disabled { opacity: .5; cursor: default; }
 
 /* ---------- PLAYLIST AUTOMÁTICA: sortear por tema (v5.303) ---------- */
-/* A folha REUSA quase tudo: `.song-menu-*` para as linhas e o confirmar,
-   `.fit-seg`/`.fit-opt` para os dois seletores, `.misc-chip` para os filtros e
-   `.lib-search`/`.lib-search-campo` para o campo do tema. O que segue é só o que
-   nenhuma delas já dizia — quatro regras, nenhuma cor nova. */
-/* O CAMPO DO TEMA. Ele veste o mesmo `--field-*` do campo da Biblioteca: é a
-   MESMA pergunta ("que palavra?") na mesma sequência de telas, e um segundo
-   desenho para ela leria como outro tipo de busca.
+/* ELA É UM MIOLO DA GAVETA DA BIBLIOTECA (`abrirSorteio`): a mesma barra e o mesmo ✕, e
+   `com-sorteio` na folha troca `#hymnResults` por este bloco. Coluna `[lista][fecho]`: quem
+   cede altura é a lista, e a altura da gaveta não depende do que ela mostra — é isso que
+   mantém a barra de botões parada na base.
+   Ela REUSA quase tudo: `.song-menu-*` para as linhas e o confirmar, `.fit-seg`/`.fit-opt`
+   para o seletor e `.misc-chip` para os filtros. */
+#sorteioPopup { display: none; flex: 1; min-height: 0; flex-direction: column; }
+.popup-sheet--lib.com-sorteio > #sorteioPopup { display: flex; }
+.popup-sheet--lib.com-sorteio > :is(#hymnResults, #fonteAvisoLib) { display: none; }
+/* O DADO ACESO é a volta à lista: o par de LIGADO do app (`#repeat.active`). */
+#sorteioBtn.active { background: var(--btn-accent); color: var(--accent); }
+/* O CAMPO DO EDITAR MÍDIA (a busca e o nome). Ele veste o mesmo `--field-*` do campo da
+   Biblioteca: é a mesma pergunta, e um segundo desenho leria como outro tipo de busca.
    E A BORDA TAMBÉM (v1.14.81), no lugar da sombra que ele vestia: *"no editor de
    mídia, na caixa de texto da busca … precisa de uma borda igual a caixa de buscas
    da biblioteca"*. É a receita do `#hymnSearchInput` — 2px de `--surface` com
    `padding-box` e `border-box` —, e a SEGUNDA exceção nomeada à regra do contorno
    (`tokens.test.mjs`), pela mesma razão da primeira: campo branco sobre cartão
-   branco. Vale para os três moradores (o tema do sorteio, a busca e o nome da
-   edição): a mesma pergunta, o mesmo desenho. */
+   branco. */
 .sorteio-campo { padding: .1rem 0 .35rem; }
 .sorteio-campo .lib-search {
   height: var(--campo-alt); padding: 11px 14px 11px 38px; font-size: var(--fs-xl);
@@ -10831,14 +10810,10 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
    é o que impede a regra de vencer o `display: none` do fecho vazio (a
    especificidade de um id ganharia dele).
 
-   **A FOLHA TEM UMA ALTURA SÓ**, e é isso que paga o pedido: com os botões na
-   base, uma folha que encolhe com a lista (poucos resultados) leva a barra para
-   cima junto, e uma que cresce com o recibo a leva para baixo — o oposto do que
-   o operador pediu na v1.8.61 (*"para não ficar movendo a posição relativa de
-   seus botões na tela, atrapalhando o toque"*). Fixa em 80% da caixa (o mesmo
-   teto de sempre), a base não anda em nenhum estado, e o que sobra de altura
-   é da lista. */
-#sorteioPopup .popup-sheet { height: 80%; }
+   **A GAVETA TEM UMA ALTURA SÓ**, e é isso que paga o pedido: com os botões na
+   base, uma folha que encolhesse com a lista levaria a barra junto — o oposto do
+   que o operador pediu na v1.8.61 (*"para não ficar movendo a posição relativa de
+   seus botões na tela, atrapalhando o toque"*). Quem cede é a lista. */
 /* O VÃO ENTRE O CARTÃO DA LISTA E A RODA DA QUANTIDADE É O DO RESTO DA FOLHA
    (v1.11.19). Relato do operador: *"verifique a margem abaixo dessa lista, antes
    da linha de quantidades marcadas, me parece que há espaço extra ali em relação
@@ -10849,10 +10824,14 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
    (`--sp-5`, a distância de um rodapé à lista). Aqui a lista termina num cartão
    e o rodapé começa numa roda: o vão é UM, o do `gap` da folha, e fica na lista
    (o respiro de quando ela rola) — o fecho entra com margem zero. */
-#sorteioList { padding-bottom: var(--sp-3); }
+#sorteioPopup > #sorteioList { padding-bottom: var(--sp-3); }
+/* O respiro sob a barra é do primeiro item, nunca `padding` do scroller — a regra do `#hymnResults`. */
+#sorteioList > :first-child { margin-top: var(--sp-3); }
+/* A BASE é a da lista da Biblioteca (`--lib-lista-base`), que já soma a área segura quando
+   a gaveta encosta na base da tela (o teclado no ar, a cobertura em tela baixa). */
 #sorteioPopup .popup-fecho:not(:empty) {
   display: flex; flex-direction: column; gap: var(--sp-3);
-  margin-top: 0;
+  margin-top: 0; margin-bottom: var(--lib-lista-base);
 }
 .sorteio-barra {
   /* ===== CINCO PEÇAS NÃO CABEM NUMA LINHA DE 320px (v1.8.84) =====
@@ -10879,18 +10858,14 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
      células — ver o bloco S do `sombra-de-rolagem.test.mjs`. */
   flex-wrap: wrap;
 }
-/* O PISO DO PRIMÁRIO em `em`, que acompanha a fonte do sistema como o rótulo
-   que ele precisa caber — nunca `max-content`, que MEDIDO não segura nada aqui
-   (o `overflow: hidden` do rótulo zera o tamanho mínimo automático do item, e a
-   caixa do botão volta a poder encolher a zero).
-
-   O NÚMERO É MEDIDO, nas nove células (3 larguras × 3 escalas da fonte do
-   sistema): **11em é o primeiro degrau com ZERO reticências nas nove**, e com
-   ele o limite que a v1.8.62 declarava — *"a 320px acima de 1× o rótulo ainda
-   reticencia"* — deixa de existir. 9em ainda cortava em duas células, 10em numa,
-   e 12em só acrescenta quebras (390px passa a quebrar a 1×) sem ganhar nenhuma
-   célula. */
-.sorteio-barra > .song-menu-go { min-width: 11em; }
+/* O PISO DO PRIMÁRIO em `rem`, que acompanha a fonte do sistema como o rótulo que ele
+   precisa caber (MEDIDO: "Tocar agora" ocupa 95 · 123 · 142px a 1× · 1,3× · 1,5×, isto é,
+   5,9rem). NUNCA em `em` — o corpo de um `<button>` são 13,3px fixos, que não escalam: o
+   `11em` de antes eram 147px em toda escala, e a 360px sobram 144, então a estrela dos
+   Favoritos caía sozinha para uma segunda linha. E nunca `max-content`, que MEDIDO não segura
+   nada aqui (o `overflow: hidden` do rótulo zera o tamanho mínimo automático do item).
+   A 1× as cinco peças cabem numa linha desde 320px; com a fonte maior a quebra continua. */
+.sorteio-barra > .song-menu-go { min-width: 6.4rem; }
 /* ===== O SORTEAR OCUPA A VAGA DA CONTAGEM (v1.8.88) =====
    Pedido do operador: *"remova o número de resultados e deixe ele em apenas uma
    linha no topo da lista dizendo quantos resultados disponíveis. No lugar dele
@@ -10961,7 +10936,7 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
 
    O QUE A RESERVA PROTEGIA CONTINUA PROTEGIDO, e é por isso que ela pode cair:
    a regra da v1.8.61 é sobre BOTÃO que se mexe debaixo do dedo. Com a folha de
-   altura fixa (v1.11.18) a base do fecho não anda, e o recibo, que é a linha de
+   altura fixa a base do fecho não anda, e o recibo, que é a linha de
    CIMA do fecho, cresce para cima — quem cede é a lista, que é `flex: 0 1
    auto`. A roleta e a barra de ação não andam um pixel. */
 .sorteio-fala:empty { display: none; }
@@ -11573,8 +11548,8 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
 
 /* ===== O WALLPAPER (v1.15.0) =====
    A seção do molde da Inicialização (`.boot-corpo` + `.fade-row--fit`), com três
-   peças próprias: a PRÉVIA (a imagem que está no telão, 16:9, e vazia o mesmo
-   desenho padrão do `.pv-wall`), a GRADE do banco de imagens e o CAMPO do nome.
+   peças próprias: a PRÉVIA (a escolha em experiência ou, sem ela, a imagem que
+   está no telão; 16:9, e vazia o mesmo desenho padrão do `.pv-wall`), a GRADE do banco de imagens e o CAMPO do nome.
    A Foto é um `<label>` vestido de `.fit-opt` — a ativação nativa dele abre o
    seletor (invariante 6) —, então ele ganha o centro que o `<button>` já tem. */
 .wall-previa {
@@ -11584,6 +11559,9 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
   background-image: url('../shared/wallpaper-padrao.svg');
   background-size: cover; background-position: center;
 }
+/* COMPONDO, a prévia apaga — sem texto que apareça e empurre as opções debaixo do
+   dedo. O atraso esconde a composição rápida. */
+.wall-previa.compondo { opacity: var(--op-inativo); transition: opacity var(--dur-lenta) ease .4s; }
 #wallFoto { display: flex; align-items: center; justify-content: center; }
 /* A GRADE ROLA SOZINHA (v1.15.2) — a exceção declarada ao "as listas das seções
    não rolam": o operador pediu para ver as opções COM a prévia à vista. Duas
@@ -11624,6 +11602,12 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
 /* OS QUATRO NÍVEIS em 2x2 (v1.15.2). */
 .wall-niveis { display: grid; grid-template-columns: 1fr 1fr; }
 #wallGaleriaBox[hidden] { display: none; }
+/* UMA LINHA SÓ: o que ela gasta de altura sai da grade, que precisa caber com a
+   prévia à vista. */
+.wall-auto { display: flex; align-items: center; gap: var(--sp-3); margin: var(--sp-3) 0 var(--sp-2); }
+.wall-auto .boot-rot { flex: 1; min-width: 0; }
+.wall-auto .fit-seg { flex: none; }
+.wall-auto .fit-opt { padding-left: var(--sp-4); padding-right: var(--sp-4); }
 /* O CAMPO é o do renomear da linha (`.linha-renome-campo`), na largura toda. */
 .wall-campo {
   width: 100%; min-height: var(--hit); padding: 0 .7rem;

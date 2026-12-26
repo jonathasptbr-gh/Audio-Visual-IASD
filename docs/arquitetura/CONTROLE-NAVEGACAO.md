@@ -72,7 +72,7 @@ ferramentas"* —, e o IMPORTAR saiu do rodapé: *"Deixando na base, apenas bíb
 e ferramentas"*. Hoje ele é o BOTÃO no FIM da
 Biblioteca (`li.lib-importar`, `blocoImportar`; na v1.14.40 nasceu como o primeiro
 bloco, e da v1.13.5 à v1.14.39 morou na trilha 1 da barra do topo) — ver
-CONTROLE-BIBLIOTECA, "O botão do IMPORTAR, no fim da lista".
+CONTROLE-BIBLIOTECA, "O botão do IMPORTAR, no topo da lista".
 
 A ordem é a da leitura: o que se **consulta** à esquerda, o que se **produz** à
 direita. `flex: 1 1 0` — base ZERO, porque com `auto` "Ferramentas" partiria maior
@@ -324,7 +324,7 @@ modo.**
   teclado, em vez de menos o teclado E os controles.
 - **AS DUAS CONDIÇÕES são necessárias** (`body.lib-aberta.teclado`): sozinho, o
   teclado não justifica tirar o transporte de quem opera o culto (ele sobe pela
-  Bíblia, pelo renomear, pelo campo do sorteio), e sozinha, a Biblioteca aberta é
+  Bíblia, pelo renomear, pelos campos de uma ferramenta), e sozinha, a Biblioteca aberta é
   justamente o caso em que a v1.5.4 mandou MANTER os controles à vista.
 - **A classe do teclado é escrita no MESMO ponto que `--kb`**: o CSS não sabe
   perguntar se uma medida é maior que zero, e um segundo dono seria um segundo
@@ -422,17 +422,11 @@ está dentro do quê:** oito matizes pastel produziam uma lista bonita e ilegív
   fechada passou a ser a barra MAIS 2px de linha. MEDIDO com seis seções: a
   última terminava 7px abaixo do fim da lista. O `medirVaoDosFavoritos` soma a
   moldura junto.
-- **E ELA TEM UM SEGUNDO CUSTO, do mesmo feitio** (v1.5.10): *"verifique o
-  tamanho e espaçamento dos favoritos, pois está deslocado o seu card de topo em
-  relação a caixa dele"*. `.coll-group:first-child` dá `padding-top: .2rem`
-  (0,2,0, vencendo o `padding: 0` da regra do `--drop`, que é 0,1,0) para a lista
-  não começar colada no topo — e com a caixa desenhada aquilo virou uma faixa de
-  3,2px DENTRO dela, acima da barra (MEDIDO: caixa em 59,2 e barra em 63,4).
-  **E ele sai sem virar margem, de propósito:** margem fica FORA do retângulo, e
-  o `medirVaoDosFavoritos` fecha a conta em `clientHeight − padding − gaps −
-  barras`, onde margem nenhuma entra — a lista somaria 3,2px a mais que a tela e
-  a última seção fechada terminaria abaixo do fim dela, o defeito do item acima
-  por outro caminho.
+- **NADA ENTRE A CAIXA E A BARRA DELA** (v1.5.10): *"verifique o tamanho e
+  espaçamento dos favoritos, pois está deslocado o seu card de topo em relação a
+  caixa dele"*. O respiro entre a busca e a lista é a MARGEM do primeiro item
+  (`.acervo > .lib-importar`), nunca `padding` de uma seção: dentro da caixa ele
+  vira uma faixa acima da barra. O `calcularTampa` desconta essa margem.
 - **E O PRIMEIRO CARD NÃO NASCE COLADO NA TAMPA** (v1.5.10): *"verifique o
   espaçamento entre o card de titulo da coleção e o primeiro item desta coleção,
   parece estar sem espaçamento correto"*. O corpo aberto era `padding: 0 .4rem
@@ -477,7 +471,7 @@ surge da base da tela e vai levantando a barra de buscas, de modo que a barra de
 buscas acabe no topo da biblioteca. (isso resolve o problema que temos
 atualmente da caixa de texto ficar escondida pelo teclado)"*
 
-**A MECÂNICA NÃO TEM MECANISMO.** A janela é uma coluna `[barra][lista]`. Aberta,
+**A MECÂNICA NÃO TEM MECANISMO.** A janela é uma coluna `[barra][miolo]`. Aberta,
 `translateY(var(--sa-topo))` — a barra para no alto porque é onde ela sempre
 esteve dentro desta coluna, e o único desvio é a faixa da barra de status.
 Fechada, a coluna desce até a barra pousar no lugar dela: o topo da caixa de

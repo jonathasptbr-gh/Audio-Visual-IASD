@@ -1009,12 +1009,13 @@ try {
   // antes do Provai e Vede (v1.13.37, pedido do operador). Medida, e não
   // deduzida — ela só existe na ordem de uma linha do `renderCollectionsListMiolo`
   // e some se alguém a reordenar sem querer.
-  checar(/Favoritos/.test(naTela.linhas[0] || '')
-    && /Informativo Mundial/.test(naTela.linhas[1] || '')
-    && /Provai e Vede 2026/.test(naTela.linhas[2] || '')
-    && /Hinário Adventista 2022/.test(naTela.linhas[3] || '')
-    && /Hinário Adventista 1996/.test(naTela.linhas[4] || ''),
-    'nesta ordem: Favoritos, as duas séries (Informativo, Provai e Vede) e os dois hinários, antes de qualquer álbum',
+  checar(/Importar arquivo/.test(naTela.linhas[0] || '')
+    && /Favoritos/.test(naTela.linhas[1] || '')
+    && /Informativo Mundial/.test(naTela.linhas[2] || '')
+    && /Provai e Vede 2026/.test(naTela.linhas[3] || '')
+    && /Hinário Adventista 2022/.test(naTela.linhas[4] || '')
+    && /Hinário Adventista 1996/.test(naTela.linhas[5] || ''),
+    'nesta ordem: o importar, Favoritos, as duas séries (Informativo, Provai e Vede) e os dois hinários, antes de qualquer álbum',
     JSON.stringify(naTela.linhas.slice(0, 6)));
 
   // ── O ÍNDICE NÃO PODE FICAR PRESO NUMA REGRA VELHA (v5.233) ────────────
@@ -2483,19 +2484,11 @@ try {
       cards: lista.querySelectorAll('.hymnal-card').length,
     };
     lista.remove();
-    // A folha do sorteio, em modo PLAYLIST — é só nele que o segundo desfecho
-    // existe. `abrirSorteio` reescreve as prefs, então o modo é posto DEPOIS
-    // dele e a folha é redesenhada.
-    await abrirSorteio();
-    sorteioPrefs.quantos = 3;
-    renderSorteio();
-    out.acoes = [...document.querySelectorAll('#sorteioPopup .sorteio-acao')]
-      .map((b) => b.textContent.trim());
-    // O SORTEAR (v1.8.88) fica no Modo Fácil, e os destinos não: reordenar a
-    // lista não depende de haver Cronograma nem Favoritos para onde mandar.
-    out.temSortear = !!document.querySelector('#sorteioPopup .sorteio-sortear');
-    out.destinos = document.querySelectorAll('#sorteioPopup .sorteio-dest').length;
-    fecharSorteio();
+    // E A PLAYLIST AUTOMÁTICA NÃO TEM PORTA AQUI: ela guarda no Cronograma, na playlist e nos
+    // Favoritos, que este modo não mostra. O dado de lá é outro botão, de um toque só.
+    const vista = (id) => getComputedStyle(document.getElementById(id)).display !== 'none';
+    out.dadoDoAvancado = vista('sorteioBtn');
+    out.dadoDoFacil = vista('sorteioSimplesBtn');
     setAppMode(antes);
     return out;
   });
@@ -2505,15 +2498,9 @@ try {
   checar(facil.cards > 0,
     'e o resto dela continua inteiro — a guarda tira UMA seção, não a lista',
     facil.cards + ' card(s)');
-  checar(facil.destinos === 0 && !facil.acoes.some((t) => /cronograma/i.test(t)),
-    'e a playlist automática perde o "Ao Cronograma": ali não há Cronograma para ver',
-    JSON.stringify(facil.acoes));
-  checar(facil.temSortear === true && facil.acoes.length === 2,
-    'MAS O SORTEAR FICA (v1.8.88) — reordenar a lista não promete destino '
-    // Sem esta metade, "menos botões no Modo Fácil" levaria o sortear junto na
-    // próxima varredura, e ele é a única porta para um sorteio novo.
-    + 'nenhum, e é a única porta para pedir outra lista',
-    JSON.stringify(facil.acoes));
+  checar(!facil.dadoDoAvancado && facil.dadoDoFacil,
+    'e a playlist automática não tem porta ali: o dado do avançado sai, e fica o de um toque só',
+    JSON.stringify(facil));
   // ===== O PERCURSO TOCOU MESMO NAS LINHAS, e isto é o par das guardas =====
   //
   // As duas guardas do bloco acima trocaram um `null.click()` — que mata o

@@ -57,7 +57,7 @@
 //
 // REVERSÃO MEDIDA. Devolvendo o `renderSorteio()` ao `finally` do
 // `executarSorteio`, as três asserções do bloco A reprovam com 0 ms de
-// exposição. Tirando a altura fixa da folha (`#sorteioPopup .popup-sheet`), o
+// exposição. Dando à gaveta a altura do conteúdo (`.popup-sheet--lib { height: auto }`), o
 // bloco B reprova nas células em que a lista muda de tamanho entre os estados.
 // Devolvendo a barra à lista (`alvo.appendChild(liGo)`), ele reprova nas quatro
 // células — ela deixa de estar no `.popup-fecho`, abaixo do scroller.
@@ -234,7 +234,7 @@ try {
         const pop = document.getElementById('sorteioPopup');
         const barra = pop.querySelector('.sorteio-barra');
         const roleta = pop.querySelector('.roleta-h');
-        const sh = pop.querySelector('.popup-sheet');
+        const sh = pop.closest('.popup-sheet');
         const fecho = pop.querySelector('.popup-fecho');
         const lista = document.getElementById('sorteioList');
         // A vaga da pílula é do botão de SORTEAR desde a v1.8.88 — o que este

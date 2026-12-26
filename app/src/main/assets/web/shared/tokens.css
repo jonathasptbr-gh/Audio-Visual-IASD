@@ -239,7 +239,7 @@
      nome diz a que superfície ele pertence, e é isso que impede o próximo
      controle sobre o campo de repetir a conta errada. */
   /* (`--field-borda` SAIU na v1.5.8. A borda do campo de busca CONTINUA sendo
-     exceção declarada à regra do "sem contorno" (com o campo do sorteio/edição,
+     exceção declarada à regra do "sem contorno" (com o campo do Editar mídia,
      que veste a mesma receita desde a v1.14.81) — o que mudou é de onde
      sai a cor dela: `var(--surface)`, o MESMO token que os botões ao lado
      pintam, composto sobre a MESMA base por um `background-clip: padding-box`.

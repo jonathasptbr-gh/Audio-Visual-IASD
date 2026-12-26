@@ -1,25 +1,26 @@
 // ============================================================================
-// O IMPORTAR É UM BOTÃO NO FIM DA BIBLIOTECA, E A FOLHA DELE É A DO LINK (v1.14.40 → v1.14.42)
+// O IMPORTAR É UM BOTÃO NO TOPO DA BIBLIOTECA, E A FOLHA DELE É A DO LINK
 // ============================================================================
 //
 // Pedidos do operador: *"mover a opção de importar arquivo da barra de topo do app para dentro da
 // biblioteca … também para o modo simples … 'buscar na galeria'"* (v1.14.40); e *"uma cor e design
-// de botão e não de uma coleção"*, *"que ele fique no fim da lista"*, e a folha do importar igual à
+// de botão e não de uma coleção"*, e a folha do importar igual à
 // do que se recebe por compartilhamento, *"com thumbnail, título, duração ou tipo de arquivo. E as
 // opções de play … completas"* (v1.14.42).
 //
-//  A. AVANÇADO: nenhum `#cronoImportar`; o ÚLTIMO filho do acervo é `li.lib-importar.bloco-fixo`
+//  A. AVANÇADO: nenhum `#cronoImportar`; o PRIMEIRO filho do acervo, logo abaixo da busca e rolando
+//     com a lista, é `li.lib-importar.bloco-fixo`
 //     com um `<button>` "Importar arquivo" (`#icoArquivoMais`) no par de ação (`--btn-accent`) e
 //     no `--press`; o toque abre o seletor do navegador (múltiplo) com a Biblioteca aberta. Escolhido
 //     o arquivo, abre a folha "Importar" com a OFERTA (capa = a própria foto, o nome, "Foto · …") e a
 //     fileira Tocar agora · Cronograma · Playlist · Favoritos; Cronograma o põe na lista; numa segunda
 //     vez, Tocar agora o leva à prateleira avulsa e à CENA, sem tocar no Cronograma. No app, o
 //     seletor do SISTEMA, com PDF.
-//  B. MODO FÁCIL: o último filho é "Buscar na galeria" (`#icoGaleria`); o arquivo NÃO entra no
+//  B. MODO FÁCIL: o primeiro filho é "Buscar na galeria" (`#icoGaleria`); o arquivo NÃO entra no
 //     Cronograma e não há folha — vai à prateleira avulsa e à cena (a reversão do defeito da
 //     v1.14.30).
 //
-// REVERSÕES: tirar o `alvo.appendChild(blocoImportar())` reprova A e B; tirar o
+// REVERSÕES: tirar o `alvo.appendChild(blocoImportar())`, ou levá-lo ao fim do render, reprova A e B; tirar o
 // `!simplificado() &&` do `importShare` reprova B; voltar ao `escolherDestinos` reprova a oferta.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -79,8 +80,8 @@ const semTour = (pg) => pg.evaluate(() => {
   window.AVTour.abrir = () => false;
   if (window.AVTour.aberto && AVTour.aberto()) AVTour.fechar();
 });
-const ultimo = (pg) => pg.evaluate(() => {
-  const el = document.querySelector('#hymnResults.acervo > :last-child');
+const primeiro = (pg) => pg.evaluate(() => {
+  const el = document.querySelector('#hymnResults.acervo > :first-child');
   if (!el) return null;
   const b = el.querySelector('button.lib-importar-btn');
   const use = b && b.querySelector('use');
@@ -90,12 +91,20 @@ const ultimo = (pg) => pg.evaluate(() => {
   const par = [getComputedStyle(sonda).backgroundColor, getComputedStyle(sonda).color];
   sonda.remove();
   const lista = document.getElementById('hymnResults');
-  lista.scrollTop = lista.scrollHeight;
+  lista.scrollTop = 0;
   const r = b ? b.getBoundingClientRect() : null;
   const lr = lista.getBoundingClientRect();
+  // ROLA COM A LISTA: um calço no pé garante curso em qualquer tela, e sai em seguida.
+  const calco = document.createElement('li'); calco.style.cssText = 'flex:none;height:2000px';
+  lista.appendChild(calco); lista.scrollTop = 200;
+  const andou = b ? r.top - b.getBoundingClientRect().top : 0;
+  calco.remove(); lista.scrollTop = 0;
   return {
     classe: el.className, nome: b ? b.textContent.trim() : '', ico: use ? use.getAttribute('href') : null,
     cor: b ? [getComputedStyle(b).backgroundColor, getComputedStyle(b).color] : null, par,
+    rolaJunto: Math.abs(andou - 200) <= 1,
+    vaoDaBusca: r ? +(r.top - document.getElementById('libBar').getBoundingClientRect().bottom).toFixed(1) : null,
+    vao: parseFloat(getComputedStyle(lista).rowGap),
     aVista: !!r && r.top >= lr.top - 1 && r.bottom <= lr.bottom + 1,
     barraVelha: !!document.getElementById('cronoImportar') || !!document.querySelector('.list-header .crono-importar'),
   };
@@ -139,12 +148,13 @@ try {
     const pronto = await esperar(a.pg, () => document.getElementById('hymnSearchPopup').classList.contains('open')
       && !!document.querySelector('#hymnResults.acervo > .lib-importar'), null, 12000);
     await a.pg.waitForTimeout(700);
-    const r = await ultimo(a.pg);
+    const r = await primeiro(a.pg);
     checar(pronto === true && !!r && r.barraVelha === false,
       'A · o IMPORTAR saiu da barra do topo (nenhum `#cronoImportar`)', porque(pronto) + ' ' + JSON.stringify(r));
     checar(!!r && /\blib-importar\b/.test(r.classe) && /\bbloco-fixo\b/.test(r.classe)
-      && r.nome === 'Importar arquivo' && r.ico === '#icoArquivoMais' && r.aVista,
-      'A · o ÚLTIMO item da Biblioteca é o botão "Importar arquivo", com a folha com o +, alcançável rolando', JSON.stringify(r));
+      && r.nome === 'Importar arquivo' && r.ico === '#icoArquivoMais' && r.aVista && r.rolaJunto
+      && Math.abs(r.vaoDaBusca - r.vao) <= 0.6,
+      'A · o PRIMEIRO item da Biblioteca é o botão "Importar arquivo", com a folha com o +: à vista ao abrir, respirando da busca o mesmo que duas coleções, e rolando com a lista', JSON.stringify(r));
     checar(!!r && !!r.cor && r.cor[0] === r.par[0] && r.cor[1] === r.par[1],
       'A · e ele tem COR DE BOTÃO — o par de ação `--btn-accent`/`--accent` —, e não o poço de uma coleção', JSON.stringify(r));
     const press = await a.pg.evaluate(() => {
@@ -269,10 +279,10 @@ try {
     const a = await abrir('simple');
     const pronto = await esperar(a.pg, () => !!document.querySelector('#hymnResults.acervo > .lib-importar'), null, 12000);
     await a.pg.waitForTimeout(500);
-    const r = await ultimo(a.pg);
+    const r = await primeiro(a.pg);
     checar(pronto === true && !!r && /\blib-importar\b/.test(r.classe) && r.nome === 'Buscar na galeria'
       && r.ico === '#icoGaleria' && r.aVista,
-      'B · no Modo Fácil o ÚLTIMO item da Biblioteca é o botão "Buscar na galeria", com a foto',
+      'B · no Modo Fácil o PRIMEIRO item da Biblioteca é o botão "Buscar na galeria", com a foto',
       porque(pronto) + ' ' + JSON.stringify(r));
     const escolha = await escolherArquivo(a.pg, 'Foto da galeria.png');
     checar(!!escolha, 'B · o toque abre o seletor de arquivos', String(!!escolha));

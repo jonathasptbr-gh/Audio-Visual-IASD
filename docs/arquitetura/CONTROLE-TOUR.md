@@ -10,7 +10,7 @@ depois do `__avBack`. Oráculo: `tools/tour.test.mjs`.
 | tour | quando vale (`qualTour()`) | o que mostra |
 |---|---|---|
 | `conexao` | Modo Fácil com a cortina "sem tela" (`#simpleMode.sem-tela`) | só a cortina: `#simpleConn`, `#castMirrorBtn`, `#castNetBtn`, `#castLocalBtn`, `#letrasBtn` |
-| `simples` | Modo Fácil destravado, Biblioteca encaixada (`.corpo-biblioteca`) | `#simpleBarra`/`#libBar`, a lista da janela (`#hymnResults .lib-importar-btn` "Buscar na galeria" `opcional` (o botão do fim, v1.14.42), `.semana-raiz`, `.hymnal-card > .coll-bar`, `.coll-group-bar`, `.coll-bar-dl`), `#sorteioSimplesBtn`, `#volPill`, `#simpleSettingsBtn`, `#simpleCastBtn`, `FIM` |
+| `simples` | Modo Fácil destravado, Biblioteca encaixada (`.corpo-biblioteca`) | `#simpleBarra`/`#libBar`, a lista da janela (`#hymnResults .lib-importar-btn` "Buscar na galeria" `opcional` (o primeiro da lista), `.semana-raiz`, `.hymnal-card > .coll-bar`, `.coll-group-bar`, `.coll-bar-dl`), `#sorteioSimplesBtn`, `#volPill`, `#simpleSettingsBtn`, `#simpleCastBtn`, `FIM` |
 | `tocando` | Modo Fácil destravado com a letra e as teclas à vista | `.simple-song`, `.simple-fabs`, `#simpleSlidesRow`, `.simple-nowplaying`, `#simpleStop`, `#simplePlay`, `#simpleTela` |
 | `avancado` | Modo Avançado | `#library`, `#cronoTitulo`, `#itinBarBtn` (`opcional`; a porta da faixa do itinerário, "Toque aqui para abrir as opções…"), `#bibleBtn`, `#toolsBtn`, `#libBar` (o texto cita o primeiro item dela, "Importar arquivo" — sem passo próprio desde a v1.14.40, quando o importar saiu da barra do topo), o deck em nove passos (`.np-seek`, `#slidePrevBtn`+`#preview`+`#slideNextBtn`, `#prev`+`#playpause`+`#next`+`#stop`, `#plBtn`, `#repeat`, `#lyricsViewBtn`, `#viewToggle`, `#muteToggle`, `#pvFullBtn`), `#pvCastBtn`, `#settingsBtn`, `FIM` |
 
@@ -116,7 +116,8 @@ instalação a lista está vazia, e o passo das opções vira balão central (`s
 acervo inteiro embaralhado), então os passos dela moram no mesmo `sorteio`: a moldura
 (`.sorteio-res-cab` + `.sorteio-res`, presente nos três estados — montando, vazia e cheia), a linha
 (`.sorteio-res-btn`, com `semAlvo` para a lista vazia), o `#sorteioQuantidade` e o embaralhar
-(`.sorteio-sortear`), que tem passo próprio fora do destaque da saída.
+(`.sorteio-sortear`), que tem passo próprio fora do destaque da saída. A palavra tema é o campo
+da busca (`#hymnSearchInput`), e o último passo é o dado (`#sorteioBtn`), a volta à lista.
 
 Uma janela sem entrada na tabela (`songMenuPopup`, a sub-aba do momento `itinEditor`) não tem tour, mas conta como seção aberta: o tour principal espera.
 **Os ouvintes que fecham por toque FORA** (gaveta de cronogramas,
@@ -144,7 +145,13 @@ Só o automático obedece: `abrir()` e `refazer()` à mão sempre abrem.
 - **A marca é `localStorage['av.tour']`** (`{"conexao":1,"s.biblia":1,…}`; as chaves
   de seção levam o prefixo `s.`; `AVTour.chaves()` lista todas), como a
   `av.dicaNaoPerturbe`: é do aparelho, lida em síncrono e não viaja no pacote de
-  transferência. Ela é gravada quando o tour ABRE.
+  transferência. Ela é gravada quando o tour ABRE, ou no "Agora não".
+- **"Agora não" adia TUDO por 7 dias** (`localStorage['av.tour.adiado']`, o carimbo):
+  nenhum convite em tela nenhuma; vencido o prazo, voltam só os não vistos (a tela
+  recusada continua marcada). `refazer()` limpa o carimbo. Carimbo mais de um dia no
+  futuro (relógio mexido) é ignorado; com o `localStorage` falhando, o adiamento vale
+  pela sessão. O convite tomado por outra janela não é recusa (`perguntar` devolve
+  `null`): nada é gravado.
 - **Só dispara com a tela LIVRE por 1,2 s seguidos** — `telaOcupadaParaTour()`:
   a cortina de abertura (`#splash`), o `#appDialog` (atualização, "O que mudou",
   consentimentos), qualquer folha de `POPUPS` (a Biblioteca ENCAIXADA do Fácil não

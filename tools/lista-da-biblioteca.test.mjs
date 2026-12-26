@@ -244,7 +244,7 @@ try {
     + 'colada (v1.5.15)', a0);
   checar(a0.buscaAoPrimeiro > 0.6 && a0.entreDoisDeRaiz !== null
     && Math.abs(a0.buscaAoPrimeiro - a0.entreDoisDeRaiz) <= 0.6,
-    'A0b · o primeiro card (Favoritos) respira da barra de busca o MESMO que '
+    'A0b · o primeiro item (o importar) respira da barra de busca o MESMO que '
     + 'duas coleções de raiz respiram entre si — nem colado (o defeito '
     + 'relatado), nem um respiro à parte',
     a0.buscaAoPrimeiro + 'px contra ' + a0.entreDoisDeRaiz + 'px entre coleções');
@@ -1016,14 +1016,14 @@ try {
       const el = document.getElementById('hymnResults');
       const cs = getComputedStyle(el);
       const blocos = [...el.children].filter((n) => n.nodeType === 1);
-      // O BOTÃO DO IMPORTAR (v1.14.42) fecha a lista e é `bloco-fixo`: entra na caixa (o `ultimo`),
+      // O BOTÃO DO IMPORTAR abre a lista e é `bloco-fixo`: entra na caixa,
       // mas não na repartição da tampa — a régua dele é a do conteúdo, não a dos blocos.
       const acervo = blocos.filter((b) => !b.classList.contains('lib-importar'));
       const ultimo = blocos[blocos.length - 1].getBoundingClientRect();
       const cx = el.getBoundingClientRect();
-      const barra = blocos[1].querySelector('.coll-group-bar, .coll-bar');
+      const barra = acervo[1].querySelector('.coll-group-bar, .coll-bar');
       const bb = barra && barra.getBoundingClientRect();
-      const cb = blocos[1].getBoundingClientRect();
+      const cb = acervo[1].getBoundingClientRect();
       return {
         blocos: blocos.length,
         alturas: acervo.map((b) => +b.getBoundingClientRect().height.toFixed(2)),
@@ -1058,6 +1058,102 @@ try {
         + 'altura fixa maior passaria no caso de cima e estragaria o aparelho '
         + 'pequeno', m);
     }
+  }
+
+  // ---- D5f–D5i · A PRÉVIA COLAPSADA, O TECLADO E O PESO ----------------
+  //
+  // Relato: *"com o preview colapsado, e alternando entre o teclado aberto ou fechado … sobrando
+  // na base"*. SETE coleções a 412×915, que é onde o teto do bloco aparece.
+  // REVERSÕES: o teto em `--hit` + 2rem deixa 112px no pé (D5f); somar a área segura inteira com o
+  // teclado aberto deixa 48px (D5g); o peso como coluna da barra reprova D5i.
+  {
+    const c3 = await navegador.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true });
+    await semRedeExterna(c3);
+    await comModoAvancado(c3);
+    // O TECLADO DE MENTIRA: `visualViewport` menor que a janela, como o Chrome o entrega.
+    await c3.addInitScript(() => {
+      const vv = window.visualViewport; let kb = 0;
+      Object.defineProperty(vv, 'height', { configurable: true, get: () => innerHeight - kb });
+      window.__teclado = (px) => { kb = px; vv.dispatchEvent(new Event('resize')); };
+    });
+    const p3 = await c3.newPage();
+    await p3.goto(`http://localhost:${porta}/controle/`, { waitUntil: 'domcontentloaded' });
+    await esperarCortina(p3);
+    await p3.waitForFunction(() => window.AVDB && typeof window.__avBack === 'function', null, { timeout: 30000 });
+    const cdp = await c3.newCDPSession(p3);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 32, bottom: 48 } });
+    await p3.evaluate(() => {
+      setAppMode('full');
+      const fx = (p) => Array.from({ length: 30 }, (_, i) => ({ id_music: p + i, track: i + 1, name: 'Faixa ' + i, duration: '3:00' }));
+      const nomes = ['CDs oficiais do ano', 'Infantis', 'Datas especiais', 'Diversas'];
+      albumCatalog.categories = nomes.map((n, i) => ({ name: n, albums: [{ id_album: 800 + i, name: 'Álbum ' + n }] }));
+      albumCatalog.albums = albumCatalog.categories.map((c) => c.albums[0]);
+      nomes.forEach((n, i) => { collState['album-' + (800 + i)] = { indexSyncedAt: Date.now(), songs: fx('a' + i + '-') }; });
+      collState['hymnal-2022'] = { indexSyncedAt: Date.now(), isHymnal: true, songs: fx('h') };
+      collState['hymnal-1996'] = { indexSyncedAt: Date.now(), isHymnal: true, songs: fx('g') };
+      setEconomiaPreview(true);
+      openHymnSearch(false);
+      renderSearchResults('');
+    });
+    const pe = () => p3.evaluate(() => {
+      const l = hymnResultsEl; const cs = getComputedStyle(l);
+      const j = document.querySelector('.popup-backdrop--lib').getBoundingClientRect();
+      return {
+        rola: l.scrollHeight - l.clientHeight > 1,
+        sobra: +(l.getBoundingClientRect().bottom - parseFloat(cs.paddingBottom) - l.lastElementChild.getBoundingClientRect().bottom).toFixed(2),
+        recuo: +parseFloat(cs.paddingBottom).toFixed(2), vao: parseFloat(cs.rowGap),
+        veu: l.classList.contains('tem-abaixo'), tampa: parseFloat(l.style.getPropertyValue('--tampa-h')), base: Math.round(j.bottom),
+      };
+    });
+    // Assentar é o FATO: nada anima e a tampa parou de mudar.
+    const assentar = async () => {
+      await p3.evaluate(() => { window.__q = null; });
+      await p3.waitForFunction(() => {
+        const l = document.getElementById('hymnResults');
+        const j = document.querySelector('.popup-backdrop--lib');
+        if (!j.classList.contains('open') || j.getAnimations({ subtree: true }).some((a) => a.playState === 'running')) return false;
+        const agora = l.clientHeight + '|' + l.style.getPropertyValue('--tampa-h');
+        const n = window.__q && window.__q.v === agora ? window.__q.n + 1 : 0;
+        window.__q = { v: agora, n };
+        return n >= 12;
+      }, null, { timeout: 10000 });
+    };
+    await assentar();
+    const colapsada = await pe();
+    checar(!colapsada.rola && !colapsada.veu && Math.abs(colapsada.sobra) <= 1.5 && colapsada.tampa > 66,
+      'D5f · 412×915 com a prévia COLAPSADA: sete coleções preenchem a lista até a base', colapsada);
+
+    const peso = await p3.evaluate(() => {
+      const ler = (li) => {
+        const n = li.querySelector('.coll-bar-name, .coll-group-name'); const w = li.querySelector('.coll-bar-sync');
+        if (!n || !w) return null;
+        const a = n.getBoundingClientRect(); const b = w.getBoundingClientRect();
+        return { x: +(b.left - a.left).toFixed(1), vao: +(b.top - a.bottom).toFixed(1), fs: getComputedStyle(w).fontSize, t: w.textContent };
+      };
+      return { card: ler(hymnResultsEl.querySelector('.hymnal-card')),
+        grupos: [...hymnResultsEl.querySelectorAll('.coll-group:not(.coll-group--fav)')].map(ler),
+        barras: [...hymnResultsEl.querySelectorAll('.coll-bar, .coll-group-bar')].map((b) => +b.getBoundingClientRect().height.toFixed(1)) };
+    });
+    checar(!!peso.card && peso.grupos.length === 4 && peso.grupos.every((g) => !!g && /[KMG]B$/.test(g.t)
+        && g.x === peso.card.x && g.fs === peso.card.fs && Math.abs(g.vao - peso.card.vao) <= 0.6)
+      && new Set(peso.barras).size === 1,
+      'D5i · o PESO de uma categoria (CDs do ano, Diversas…) fica SOB o nome, na coluna e no tamanho '
+      + 'do de um hinário, sem a barra crescer', peso);
+
+    await p3.focus('#hymnSearchInput');
+    await p3.evaluate(() => __teclado(330));
+    await assentar();
+    const comTeclado = await pe();
+    checar(comTeclado.base === 915 - 330 && Math.abs(comTeclado.recuo - comTeclado.vao) <= 0.6
+      && !comTeclado.rola && !comTeclado.veu && Math.abs(comTeclado.sobra) <= 1.5,
+      'D5g · com o TECLADO aberto a lista vai até ele (a área segura já está atrás do teclado e não '
+      + 'se desconta outra vez), e sem sombra de rolagem: ela cabe inteira', comTeclado);
+    await p3.evaluate(() => { document.activeElement.blur(); __teclado(0); });
+    await assentar();
+    const deVolta = await pe();
+    checar(JSON.stringify(deVolta) === JSON.stringify(colapsada),
+      'D5h · e fechar o teclado devolve a lista exatamente ao que era', { colapsada, deVolta });
+    await c3.close();
   }
 
   // ---- D6 · O BLOCO CRESCIDO NÃO TEM MARGEM MORTA ---------------------
@@ -1436,7 +1532,7 @@ try {
       if (s.getAnimations().some((a) => a.playState === 'running')) return false;
       if (s.getBoundingClientRect().bottom > window.innerHeight + 1) return false;
       // O FATO que interessa: a lista está COMPLETA e o `medirTampa` já escreveu.
-      // nove blocos de acervo + o botão IMPORTAR, o último (`blocoImportar`, v1.14.42)
+      // nove blocos de acervo + o botão IMPORTAR (`blocoImportar`)
       return [...el.children].filter((n) => n.nodeType === 1).length === 10
         && !!getComputedStyle(el).getPropertyValue('--tampa-h').trim();
     }, 'a Biblioteca assenta com os nove blocos e a tampa MEDIDA')) {
@@ -1849,12 +1945,12 @@ try {
       === JSON.stringify(['Álbum Adoradores', 'Álbum Cantores', 'Álbum Celebra SP', 'Álbum Diversas']),
     'e "Adoradores" e "Cantores" caem dentro do "Diversas", cada álbum uma vez só',
     simplesG.dentro);
-  // A LITURGIA (v1.13.60) é UM bloco só, e é o primeiro da raiz: os vídeos da semana e os dois
+  // A LITURGIA (v1.13.60) é UM bloco só, e é o primeiro da raiz depois do importar: os vídeos da semana e os dois
   // fixos, na ordem do culto — a abertura infantil (533) entre os vídeos e o ofertório (572) no
   // fim. Sem série neste cenário, sobra a ordem dos dois fixos.
   const primeiroGrupo = simplesG.fechado.findIndex((x) => x.startsWith('grupo:'));
   const blocoFixo = simplesG.fechado.indexOf('semana');
-  checar(blocoFixo >= 0 && primeiroGrupo > blocoFixo
+  checar(blocoFixo === 1 && simplesG.fechado[0] === 'importar' && primeiroGrupo > blocoFixo
       && JSON.stringify(simplesG.fixos)
         === JSON.stringify(['Abertura da adoração infantil', 'Ofertório']),
     'e os dois elementos fixos moram no bloco da LITURGIA, antes de todo grupo',

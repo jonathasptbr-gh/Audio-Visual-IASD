@@ -676,21 +676,24 @@ lista.
 nó é o MESMO entre uma abertura e a seguinte, então ele guardava a rolagem da vez
 anterior e a Biblioteca reabria no meio de um hinário.
 
-#### O botão do IMPORTAR, no fim da lista (v1.14.40 → v1.14.42)
+**A gaveta tem DOIS miolos**, um por vez, sob a mesma barra e o mesmo ✕: a lista
+(`#hymnResults`) e a playlist automática (`#sorteioPopup`) — ver
+[O sorteio é um ESTADO da gaveta](CONTROLE-SORTEIO.md#o-sorteio-é-um-estado-da-gaveta-da-biblioteca).
 
-`blocoImportar()` monta o ÚLTIMO filho do `#hymnResults.acervo`, nos DOIS modos, no
-fim do `renderCollectionsListMiolo` (depois do "Nenhuma coleção disponível") — a
-ordem da raiz é **Favoritos · Liturgia (`.semana-raiz`) · coleções · IMPORTAR**.
-Nasceu na v1.14.40 como o PRIMEIRO bloco, com anatomia de card; em 16/11 o operador
-pediu *"uma cor e design de botão e não de uma coleção"* e *"que ele fique no fim da
-lista"*. Até a v1.14.39 era um ícone da trilha 1 da barra do topo do Cronograma.
+#### O botão do IMPORTAR, no topo da lista
+
+`blocoImportar()` monta o PRIMEIRO filho do `#hymnResults.acervo`, nos DOIS modos, no
+começo do `renderCollectionsListMiolo` — a ordem da raiz é **IMPORTAR · Favoritos ·
+Liturgia (`.semana-raiz`) · coleções**. Fica logo abaixo da busca e **rola com a
+lista** (escolha do operador, contra fixá-lo sob a busca). A cor e o desenho são de
+BOTÃO, também a pedido dele: *"uma cor e design de botão e não de uma coleção"*.
 
 | o quê | como |
 |---|---|
 | a forma | `li.lib-importar.bloco-fixo` > `button.lib-importar-btn` (ícone do sprite + rótulo). Largura inteira, `min-height: --hit-foot`, o par de AÇÃO `--btn-accent`/`--accent`, `--fw-forte`; `.lib-importar-btn` está na lista do `--press` dos controles folha (afunda ao toque como o `.crono-novo`) |
 | o texto | Avançado: "Importar arquivo" · `#icoArquivoMais`. Modo Fácil: "Buscar na galeria" · `#icoGaleria` — o rótulo é o único texto |
 | a caixa | `bloco-fixo`: altura do CONTEÚDO, **fora da repartição da tampa** (`calcularTampa`/`medirTampa` não o medem, `blocoDeRaizFechado` não o inclui). Sem fundo de poço: é botão, não coleção |
-| o `any` | NÃO conta: sem acervo, "Nenhuma coleção disponível" continua, acima dele |
+| o `any` | NÃO conta: sem acervo, "Nenhuma coleção disponível" continua, abaixo dele |
 | o toque | `importarArquivos()`: app → `AVNative.pickDoc` (seletor do sistema, `IMPORT_MIMES`); navegador → `#file`. A Biblioteca NÃO fecha ao abrir o seletor: quem sai das camadas é a CHEGADA do arquivo (`importShare`) |
 | o destino | Avançado: a folha do importar pergunta — **Tocar agora** (a prateleira avulsa `avulsos` e a cena, ver `shareAvulso`), Cronograma (`imports`), Playlist, Favoritos. Modo Fácil: sem folha, `avulsos` e a cena |
 
@@ -1260,7 +1263,8 @@ rolando).
   - **O `--press` do bloco é uma REGRA SEPARADA**, e não mais um nome na lista
     do `--press`: `:is()` toma a especificidade do argumento mais específico, e
     um seletor com id ali dentro levaria as ~40 classes da lista para (1,x,0).
-- **`--bar-raiz-max` é o TETO** (66px), porque a lista pode ter poucos blocos:
+- **`--bar-raiz-max` é o TETO** (`2 × --hit + 2rem`, 100px, nos dois modos), porque a
+  lista pode ter poucos blocos:
   sem ele, três coleções dão 183,28px cada. E ele anda com `min-height:
   min-content`, senão um card com subtítulo é RECORTADO.
 - **A lista NÃO respira mais ao abrir uma seção** (v1.5.19): a altura de cada
@@ -1581,4 +1585,12 @@ timeout de 3,5 s. Itens sem blob local exibem badge `URL` ou `YT`.
 
 `medirTampa` (`--tampa-h`, a altura de cada bloco de raiz do acervo, de `--bar-raiz-max` até a barra) lê `lista.clientHeight`. Além do fim de cada render (`acertarTampa`), um `ResizeObserver` em `#hymnResults` a refaz quando a altura da lista muda com a janela da Biblioteca ABERTA — no Modo Fácil o render do Parar roda com a janela fechada (lista ~10 px) e a janela cresce depois. Fechada, não mede (a lista encolhida encolheria os blocos na saída). Oráculo: `modo-simples-corpo` bloco Q.
 Desde a v1.13.9 os blocos de raiz FECHADOS vão da altura de antes à nova pela curva do acordeão (`animarAlturaDeBloco` no `remedirTampa`), em vez de pularem no quadro em que a janela assenta — é o caminho da linha de controles do Modo Fácil que recolhe (v1.13.8). Oráculo: `modo-simples-biblioteca-tamanho` F3.
+
+| regra da altura | como |
+|---|---|
+| **o teto** | `--bar-raiz-max` (100px), lido em pixels pela `--lib-teto-px`, registrada (`@property`) e declarada na `.acervo`. Um teto de 66px deixava 112px vazios no pé a 412×915 com a prévia colapsada; com 100, sobra zero em toda tela de 360 a 600 × 640 a 960 em que a lista cabe |
+| **a área segura** | `--lib-lista-base` soma `env(safe-area-inset-bottom)` MENOS `--kb`: o teclado cobre a barra de gestos, e pagar os dois deixava 58px mortos |
+| **a letra do título** (só avançado) | cresce com o bloco, de 1× até 1,12× (`--titulo-extra`, 8% do que o bloco passa da barra). A régua é a `--tampa-letra` — a altura com TUDO fechado —, então abrir uma coleção ou os Favoritos não troca a letra. `tetoDoTitulo` baixa o 1,12 até onde nenhum nome que cabia inteiro passe a sair com "…" |
+| **os Favoritos abertos** | o `--tampa-topo` deles é escrito ANTES da conta que desconta a altura deles; escrito depois, a mesma tela só acertava na medida seguinte |
+| **o véu de baixo** | remedido junto com a tampa (`acompanharVeu` no `remedirTampa`, `acertarVeu` no `acertarTampa`): a sombra de rolagem não fica sobre uma lista que voltou a caber |
 

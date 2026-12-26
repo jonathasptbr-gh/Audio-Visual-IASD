@@ -178,7 +178,7 @@ recolhidas sem nada no ar).
   em `renderCastBtn`, e chama o mesmo `abrirCast`).
 - **Aceito:** o selo de camadas não existe no Modo Fácil (o Parar encerra tudo).
 - **A LITURGIA (v1.13.60), no Modo Fácil:** as séries não são coleção (v1.13.15) e a
-  raiz abre com UM bloco — `blocoLiturgia`, `.semana-raiz.bloco-fixo` — que substituiu o
+  raiz abre (abaixo do importar) com UM bloco — `blocoLiturgia`, `.semana-raiz.bloco-fixo` — que substituiu o
   "Este sábado" e o bloco dos fixos: cabeçalho "Liturgia" com a data do sábado, e as
   linhas na ordem do culto — Informativo, abertura da adoração infantil (533), Provai e
   Vede, ofertório (572) —, TODAS à vista (sem acordeão) e tocando no toque (sem gaveta de
@@ -281,7 +281,8 @@ de `volumeProximo` (abaixo), e o número aparece na pílula (`#volPill`).
 
 **A GRADE TEM DOIS TRECHOS** (v1.8.90): de 5 em 5 acima de 10, de 1 em 1 abaixo
 — o volume não é linear no ouvido, e de 95 para 100 quase não se nota enquanto
-de 5 para 10 é o dobro da pressão. Três coisas que se erram: a fronteira é do
+de 5 para 10 é o dobro da pressão. Abaixo de 10 cada número ainda soa em passos de
+4 dB (`ganhoDoVolume`, [`MOTOR-STAGE`](MOTOR-STAGE.md#a-curva-do-volume-ganhodovolume)). Três coisas que se erram: a fronteira é do
 lado de quem SOBE (9 → 10 fino, 10 → 15 grosso; escrita com `<` nos dois
 sentidos, o trecho fino só existiria na subida); o alvo é ALINHADO À GRADE e
 nunca `atual ± passo`, porque o fader é arrastável e de 12 um passo para baixo
@@ -547,6 +548,7 @@ olha o `closed` — e ele só existe enquanto a janela existe.
 
 ### O vídeo do Modo Fácil em tela cheia, e a barra de volume da tela cheia (v1.12.24)
 
+- **A PÍLULA DE VOLUME EM TELA CHEIA** (`#volPill.na-previa`, os dois modos) é a mesma de fora, com o MESMO comprimento de trilho (160px no avançado, 192 no Modo Fácil), centrada entre o título e a linha do tempo por CSS (`--pill-fs-topo`/`--pill-fs-base`). Ela não lê o `--pill-top`, que é medido fora da tela cheia com o celular em pé. O trilho só cede (até 3rem) numa tela mais baixa que ~360px, e o aviso de volume zero vai para o LADO dela, porque acima está o título. Oráculo: `video-tela-cheia` I4b, I10 e I11.
 - **ENTRADA:** `send` → `acertarTelaCheiaDoVideo(true)`; a régua é `telaCheiaDoVideoCabe()` = `videoDoModoFacil()` (Modo Fácil + `midiaNoAr` + `currentItem.kind === 'video'` + `simplesSemLeitura()`) **+ `!haDestinoDeProjecao()`** (v1.12.26: com TV ou tela da rede a tela conectada é o visor). `haDestinoDeProjecao` e não `algumaTelaConectada`: esta segue a `Presentation`, e cada oscilação do dongle abriria e fecharia a tela cheia. Uma tela que ENTRA com ela aberta a fecha (`renderSimpleGate` → `fecharTelaCheiaDoModoFacil`). É a MESMA tela cheia do ⛶ do avançado (`entrarTelaCheiaDaPrevia`, que devolve se entrou).
 - **SAÍDA:** há DUAS, e a v1.14.43 as separou pelo MOTIVO da abertura (`fsDoVideo` × `fsDaTecla`, ver a tecla abaixo). (1) **TROCA DE MÍDIA:** um `send` de mídia que não é vídeo fecha só a da REGRA (`acertarTelaCheiaDoVideo` → `fsDoVideo`); a da TECLA e a do ⛶ do avançado continuam em cena. (2) **SAÍDA DE CENA:** `resetAfterEnd` (fim natural, fila vazia), `pararMidia` (o Parar) e uma tela que ENTRA chamam `fecharTelaCheiaDoModoFacil`, que fecha as DUAS do Modo Fácil — nunca a do ⛶ do avançado, que não arma bandeira nenhuma. O avanço da fila passa direto por `send`, e o vídeo seguinte herda a tela cheia.
 - **A `.bottombar` volta a ter caixa** enquanto a prévia está em tela cheia (`body.mode-simple .bottombar:has(.preview:fullscreen)`): ancestral `display: none` deixa o top layer 0×0, MEDIDO.
@@ -567,7 +569,7 @@ Pedido do operador: *"agora com mais espaço vertical na biblioteca, o sistema t
 | **`--faixa-thumb`** | a miniatura da faixa (`.hymn-play-thumb`, 38px) virou token na raiz, consumido pela miniatura e pela `--faixa-coluna-texto` |
 | **`acertarEscalaDaBiblioteca`** | escreve os dois fatores em `#hymnResults` no Modo Fácil e os apaga no avançado. `--lib-esc` = altura do `.simple` em px ÷ `LIB_ESC_PX` (576), entre `LIB_ESC_MIN` 1,3 (o alvo vai a 44,2px) e `LIB_ESC_MAX` 1,5. `--lib-esc-fs` = o mesmo, limitado pela largura da lista em rem ÷ `LIB_ESC_FS_REM` (20), nunca abaixo de 1. Chamada no `setAppMode`, no `resize` e no começo do `medirTampa` (a tampa mede as barras, que são do tamanho da escala) |
 | **a altura é a da TELA, não a do momento** | a maior altura vista nesta LARGURA (o teclado encolhe o `.simple`; girar recomeça). Um fator que seguisse a altura da LISTA mudaria o tamanho de tudo depois da animação da janela quando a linha de controles recolhe — um segundo pulo. Quem preenche a sobra do momento é a TAMPA |
-| **o teto da tampa** | no Modo Fácil `--bar-raiz-max` é `2 × --hit + 2rem` (no avançado `--hit + 2rem`): com poucos blocos eles preenchem a lista em vez de deixar ~75px vazios a 390×844. O `calcularTampa` o lê pela `--lib-teto-px`, registrada (`@property`) como `<length>` — a propriedade comum devolve o TEXTO da fórmula, que o `parseFloat` não lê (no avançado ela vale 0 e o caminho é o de sempre, que cai no `66` de reserva) |
+| **o teto da tampa** | `--bar-raiz-max` é `2 × --hit + 2rem` nos dois modos, reescrito aqui com o `--hit` deste: com poucos blocos eles preenchem a lista em vez de deixar ~75px vazios a 390×844. O `calcularTampa` o lê pela `--lib-teto-px`, registrada (`@property`) como `<length>` — a propriedade comum devolve o TEXTO da fórmula, que o `parseFloat` não lê — declarada na `.acervo`, vale nos dois modos |
 | **o nome quebra em DUAS linhas** (`.hymn-name`, `.coll-bar-name`, `.coll-group-name`, `-webkit-line-clamp: 2`) | com a letra e os alvos maiores a largura do nome encolhe; duas linhas cabem na altura que a miniatura (faixa) ou o alvo (barra) já dão. A barra de SEÇÃO tem a altura DECLARADA (`--bar-secao-h`) e continua tendo: as duas linhas cabem no alvo mais o recuo |
 | **a barra devolve espaço ao nome** (`.coll-bar`, `.coll-group-bar`: vão `--sp-4`, recuo lateral .55rem) | numa palavra só não há segunda linha: com a DejaVu do runner do CI (mais larga que a Inter local e a Roboto do aparelho) "Infantis" saía cortado a 360×640 · 1,3× — 78 de 85px — numa barra de seção que no avançado o mostrava inteiro. Os 12px voltam ao nome sem mexer na altura |
 

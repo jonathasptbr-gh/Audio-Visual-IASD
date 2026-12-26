@@ -222,7 +222,7 @@ só descobriria na frente da congregação, na página que não existe.
 
 **As portas de entrada são as mesmas de qualquer arquivo:**
 
-- **"Importar arquivo"**, o BOTÃO no fim da Biblioteca (`li.lib-importar` > `button.lib-importar-btn`,
+- **"Importar arquivo"**, o BOTÃO no topo da Biblioteca (`li.lib-importar` > `button.lib-importar-btn`,
   `blocoImportar` → `importarArquivos`; no Modo Fácil, "Buscar na galeria"; até a v1.14.39 era um ícone
   da barra do Cronograma). No app (shell ≥ 21) esse bloco
   abre o seletor do SISTEMA (`AVNative.pickDoc`, com a lista de mimes), e não o
