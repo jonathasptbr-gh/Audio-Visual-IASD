@@ -178,6 +178,16 @@ checar(/override fun onRenderProcessGone\s*\(/.test(guia) && /onRenderProcessGon
 checar(/if \(GuiaSom\.urlDoGuia\(alvo\.toString\(\)\)\) return false/.test(guia) && /fun abrirGuia\(url: String\?\): Boolean \{[\s\S]{0,200}?GuiaSom\.urlDoGuia\(url\)/.test(SO_CODIGO(LER('app/src/main/java/br/org/iasd/av/NativeBridge.kt'))),
   'a cerca do guia é UM predicado (`GuiaSom.urlDoGuia`), perguntado na ponte e a cada navegação do quadro principal');
 
+// A CÓPIA LOCAL (shell 93): o guia intercepta, e só pela lista FECHADA do `GuiaCopia`.
+const intercepta = (guia.match(/override fun shouldInterceptRequest\([\s\S]*?\n        \}/) || [''])[0];
+const guiaCopia = SO_CODIGO(LER('app/src/main/java/br/org/iasd/av/GuiaCopia.kt'));
+checar(/GuiaCopia\.caminhoLocal\(request\.method, request\.url\.toString\(\)\) \?: return null/.test(intercepta)
+  && (intercepta.match(/WebResourceResponse\(/g) || []).length === 1,
+  'o WebView do guia só responde pelo que `GuiaCopia.caminhoLocal` aceita — qualquer outro pedido segue para a rede', intercepta);
+checar(/fun caminhoLocal\([\s\S]{0,120}?metodo != "GET" \|\| !GuiaSom\.urlDoGuia\(url\)/.test(guiaCopia)
+  && !/startsWith\(|contains\(url|addJavascriptInterface/.test((guiaCopia.match(/fun caminhoLocal\([\s\S]*?\n    \}/) || ['startsWith('])[0]),
+  'e a lista é perguntada com o método e com a MESMA cerca do guia (`urlDoGuia`), por componente e nunca por prefixo');
+
 // ===== O MANIFESTO — o que sustenta os dois WebViews e o reenvio =====
 for (const [decl, por] of [
   ['android:hardwareAccelerated="true"', 'os dois WebViews e um vídeo grande no mesmo processo'],

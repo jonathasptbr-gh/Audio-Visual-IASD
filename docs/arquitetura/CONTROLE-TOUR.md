@@ -246,7 +246,7 @@ muda com o estado e o último passo dos tours principais diz como rever) e **Gui
 porque ele sai da tela atual: `AV_PAGINA +
 'sonoplastia/'`, com `#dia` — a trilha "Sonoplasta por um dia" — no Modo Fácil;
 no app, `AVNative.abrirGuia` — uma tela do próprio app, WebView SEM ponte, desde o
-shell 87 —, com queda no `openExternal` no casco antigo ou na recusa; `window.open`
+shell 87 e aberta da cópia LOCAL, sem internet, desde o 93 —, com queda no `openExternal` no casco antigo ou na recusa; `window.open`
 no navegador; oráculo `guia-no-app.test.mjs`). Não moram no cabeçalho ao lado
 do pedir ajuda: o cabeçalho já cede a palavra "Ajuda" para o título caber a 320px.
 

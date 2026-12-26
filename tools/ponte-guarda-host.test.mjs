@@ -8,14 +8,13 @@
 // isso a superfície privilegiada (pasta, arquivo, espelho, instalação de APK)
 // não existe naquele documento. O `invariantes-shell.test.mjs` prova as TRÊS
 // LINHAS do `StagePresentation.kt` que montam aquela ponte — mas a guarda de
-// cada método é OUTRA coisa: ela é reescrita à mão 51 vezes no
+// cada método é OUTRA coisa: ela é reescrita à mão em cada método no
 // `NativeBridge.kt`, e é ela que decide o que acontece quando alguém chama o
 // método por outro caminho (um script no documento do telão, um bundle antigo,
 // um teste).
 //
-// **A conta medida em 2026-11-08 (revisão K2) e remedida na X1:** 70 métodos,
-// 57 com recusa explícita (`host == null` / `h == null`) e 28 sem ela (hoje 85:
-// o volume do shell 86, o `abrirGuia` do 87 e o canal do OTA do 91 entraram com recusa). Os 26 não são um
+// **A conta (shell 93):** 86 métodos servidos, 58 com recusa explícita
+// (`host == null` / `h == null`) e 28 sem ela. Os 28 não são um
 // defeito — são papel-agnósticos ou usam chamada segura (`host?.`) —, mas
 // NADA no repositório dizia isso: um método novo nascia com ou sem guarda por
 // hábito de quem escreveu, e a diferença não aparecia em lugar nenhum até
@@ -53,7 +52,7 @@ import { checar, falhas } from './checar.mjs';
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ARQ = process.argv[2] || path.join(RAIZ, 'app/src/main/java/br/org/iasd/av/NativeBridge.kt');
 
-// ===== os 26, um por um, com o motivo CONFERÍVEL =====
+// ===== os sem recusa, um por um, com o motivo CONFERÍVEL =====
 //
 // `papel`  — o método não toca em `host` (é do contrato dos dois papéis).
 // `segura` — usa `host?.`: sem host ele simplesmente não faz nada.
@@ -168,11 +167,11 @@ for (const m of metodos) {
 }
 
 // ===== as asserções =====
-checar(metodos.length === 85,
-  'a premissa: a varredura achou os 85 métodos `@JavascriptInterface` (a conta do `CLAUDE.md`)',
+checar(metodos.length === 86,
+  'a premissa: a varredura achou os 86 métodos `@JavascriptInterface` (a conta do `CLAUDE.md`)',
   metodos.length);
-checar(comGuarda.length === 85 - Object.keys(DECLARADOS).length,
-  `a conta: ${85 - Object.keys(DECLARADOS).length} métodos recusam sem \`host\` e ${Object.keys(DECLARADOS).length} têm motivo declarado (85 no total)`,
+checar(comGuarda.length === 86 - Object.keys(DECLARADOS).length,
+  `a conta: ${86 - Object.keys(DECLARADOS).length} métodos recusam sem \`host\` e ${Object.keys(DECLARADOS).length} têm motivo declarado (86 no total)`,
   `${comGuarda.length} com guarda · ${semGuarda.length} sem`);
 
 const faltandoNaLista = semGuarda.filter((n) => !DECLARADOS[n]);

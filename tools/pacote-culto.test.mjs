@@ -22,6 +22,10 @@
 //   I · a ETAPA do envio na linha (`cultoAvisar`): com o canal segurado, antes do fim, a conta
 //       vira a etapa, a linha tem `.enviando` e "Gravando… N%" com `--pct` acima do início;
 //       no fim volta a "N itens". Foto a 360×640 em ~/tmp/enviando-360.png.
+//   R · SHELL 93: o toque PERGUNTA "Só as imagens" / "Imagens e arquivos" / Cancelar. Só as
+//       imagens não cria pacote nenhum, grava as páginas (sem o convite ao arquivo) e compartilha
+//       n delas; uma página que falha não envia pela metade; imagens e arquivos é o envio do G;
+//       Cancelar não deixa rastro; uma mídia só e um culto sem capa não perguntam.
 //   Q · o envio de UMA mídia e a chegada dela: sem capa (`capas: 0`, nenhum `info` de capa) e
 //       `info.midiaUnica { id, nome }`; no destino, a folha de importação de uma mídia comum
 //       (Tocar agora · Cronograma · Playlist · Favoritos), SEM cronograma novo nem ativação.
@@ -501,6 +505,97 @@ try {
     && !h.dialogo && h.depois === 'Enviar “Culto Sábado”',
   'H · enquanto prepara, o enviar vira o ✕ "Cancelar o envio": o toque apaga o parcial (pacoteCancelar), '
   + 'não fecha nem compartilha, e não abre diálogo de erro', JSON.stringify(h));
+
+  // ===== R · SHELL 93: "Só as imagens" ou "Imagens e arquivos" =====
+  await A.pg.setViewportSize({ width: 360, height: 640 });
+  await A.pg.evaluate(() => {
+    const R = (id, v) => setTimeout(() => window.__avResolve(id, v), 0);
+    window.__AVBridge.pacoteCompartilharCapas = (id, n) => {
+      window.__chamadas.push('compartilharCapas:' + n);
+      R(id, window.__recusarCapas ? -1 : n);
+    };
+    const real = window.__capaReal;
+    window.__rodapes = [];
+    window.__paginas = 3;
+    window.AVCapa = { desenharPaginas: async (d) => {
+      window.__rodapes.push(d.rodape);
+      const bs = [];
+      for (let i = 0; i < window.__paginas; i++) bs.push(await real.desenhar(Object.assign({}, d, { nome: d.nome + ' ' + i })));
+      return bs;
+    } };
+  });
+  // Zera, envia pelo BOTÃO e espera o diálogo; o `toque` é o botão que se aperta nele.
+  const enviarEscolhendo = async (toque, preparar) => {
+    await A.pg.evaluate((p) => {
+      window.__saida = []; window.__chamadas = []; window.__capasAoLado = {}; window.__rodapes = [];
+      window.__recusarCapas = false; Object.assign(window, p || {});
+      [...document.querySelectorAll('#cronoLista .crono-item')]
+        .find((x) => x.querySelector('.crono-item-nome').textContent === 'Culto Sábado').querySelector('.crono-enviar').click();
+    }, preparar);
+    const abriu = await dialogoAberto(A.pg);
+    await A.pg.waitForTimeout(250);
+    const d = await A.pg.evaluate(async () => {
+      const imgs = [...document.querySelectorAll('#appDialogCapasTrilho img')];
+      await Promise.all(imgs.map((i) => i.decode().catch(() => {})));
+      const card = document.querySelector('#appDialog .dialog-card');
+      const botoes = [...card.querySelectorAll('.dialog-actions .dialog-btn')].filter((b) => !b.hidden)
+        .map((b) => ({ t: b.textContent, r: b.getBoundingClientRect(), corta: b.scrollWidth > b.clientWidth + 1 }))
+        .sort((a, b) => a.r.top - b.r.top);
+      return { titulo: document.getElementById('appDialogTitle').textContent, capas: imgs.length,
+        rotulos: botoes.map((b) => b.t), empilha: botoes.every((b, i) => !i || b.r.top >= botoes[i - 1].r.bottom),
+        alvo: Math.min(...botoes.map((b) => b.r.height)), maior: Math.max(...botoes.map((b) => b.r.height)), corta: botoes.some((b) => b.corta),
+        rola: card.scrollHeight - card.clientHeight, fundo: botoes.at(-1).r.bottom, tela: innerHeight,
+        antes: window.__chamadas.slice(), etapa: (document.getElementById('cronoEtapa') || {}).textContent };
+    });
+    if (process.env.FOTO_ESCOLHA) await A.pg.screenshot({ path: process.env.FOTO_ESCOLHA });
+    await A.pg.click(toque);
+    await esperar(A.pg, () => !pacoteEmCurso, null, 60000);
+    await A.pg.waitForTimeout(150);
+    return { abriu, d, ...(await A.pg.evaluate(() => ({ cham: window.__chamadas.slice(), aoLado: window.__capasAoLado,
+      rodapes: window.__rodapes.slice(), saida: window.__saida.length,
+      dialogo: document.getElementById('appDialog').classList.contains('open'),
+      msg: document.getElementById('appDialogMsg').textContent,
+      alt: !document.getElementById('appDialogAlt').hidden })) ) };
+  };
+  const r1 = await enviarEscolhendo('#appDialogAlt');
+  checar(r1.abriu === true && r1.d.titulo === 'Enviar “Culto Sábado”' && r1.d.capas === 3
+    && r1.d.rotulos[0] === 'Só as imagens' && /^Imagens e arquivos \(~\d.* (KB|MB|GB)\)$/.test(r1.d.rotulos[1])
+    && r1.d.rotulos[2] === 'Cancelar' && r1.d.rotulos.length === 3 && !r1.d.antes.length,
+  'R · com o shell 93 o toque PERGUNTA antes de criar qualquer coisa: as 3 páginas, "Só as imagens", '
+  + '"Imagens e arquivos (~N)" e Cancelar, nessa ordem', JSON.stringify(r1.d));
+  checar(r1.d.empilha && r1.d.alvo >= 40 && r1.d.maior - r1.d.alvo < 1 && !r1.d.corta && r1.d.rola <= 1 && r1.d.fundo <= r1.d.tela,
+    'R · a 360×640 os três botões empilham, com alvo de toque, rótulo numa linha só, e sem o cartão rolar', JSON.stringify(r1.d));
+  checar(JSON.stringify(r1.cham) === '["capa:1","capa:2","capa:3","compartilharCapas:3"]' && r1.saida === 0
+    && [1, 2, 3].every((i) => r1.aoLado[i] && r1.aoLado[i].png) && !r1.dialogo,
+  'R · "Só as imagens": as 3 páginas em PNG e o seletor com elas — NENHUM pacote criado, fechado ou escrito', JSON.stringify(r1));
+  checar(r1.rodapes.length === 1 && r1.rodapes[0] === '',
+    'R · e as imagens não convidam a tocar num arquivo que não vai junto (rodapé vazio)', JSON.stringify(r1.rodapes));
+  const r1b = await enviarEscolhendo('#appDialogAlt', { __paginas: 1 });
+  checar(JSON.stringify(r1b.cham) === '["capa:1","compartilharCapas:1"]',
+    'R · depois de um envio de 3 páginas, um de 1 diz ao shell que é UMA (é ele que apaga as que sobram)', JSON.stringify(r1b.cham));
+  const r2 = await enviarEscolhendo('#appDialogOk', { __paginas: 3 });
+  checar(JSON.stringify(r2.cham.filter((c) => !/^espaco/.test(c)))
+      === JSON.stringify(['criarCulto:Culto Sábado ' + dd + '.avpkg', 'fechar', 'capa:1', 'capa:2', 'capa:3', 'compartilharCulto'])
+    && r2.saida > 0 && r2.rodapes.at(-1) === 'Toque no arquivo para importar no app',
+  'R · "Imagens e arquivos" é o envio de sempre (o do G), com o convite ao arquivo nas capas', JSON.stringify(r2.cham));
+  const r3 = await enviarEscolhendo('#appDialogCancel');
+  checar(!r3.cham.length && !r3.saida && !r3.dialogo, 'R · Cancelar: nada criado, nada enviado, nenhum aviso', JSON.stringify(r3));
+  const r4 = await enviarEscolhendo('#appDialogAlt', { __recusarCapas: true });
+  checar(r4.dialogo && /compartilhadas/.test(r4.msg) && !r4.alt,
+    'R · o shell recusando as imagens vira um aviso — que não herda o botão do meio', JSON.stringify(r4));
+  await A.pg.click('#appDialogOk');
+  const r5 = await A.pg.evaluate(async () => {
+    window.__chamadas = [];
+    await exportarCulto('', await AVDB.getMedia('mid-a'));
+    const midia = { cham: window.__chamadas.slice(), dialogo: document.getElementById('appDialog').classList.contains('open') };
+    window.__chamadas = []; window.__paginas = 0;
+    await exportarCulto('cr-a');
+    return { midia, semCapa: { cham: window.__chamadas.slice(), dialogo: document.getElementById('appDialog').classList.contains('open') } };
+  });
+  checar([r5.midia, r5.semCapa].every((x) => x.cham.includes('compartilharCulto') && !x.dialogo),
+    'R · uma MÍDIA só e um culto cujas capas falharam não perguntam: seguem direto', JSON.stringify(r5));
+  // De volta ao shell 90 (sem o método): os blocos abaixo são o envio sem pergunta.
+  await A.pg.evaluate(() => { delete window.__AVBridge.pacoteCompartilharCapas; window.__paginas = 3; });
 
   // ===== I · A ETAPA DO ENVIO na linha (`cultoAvisar`): o operador vê andar, não um app travado =====
   // O CANAL SEGURA os blocos binários num portão que o teste abre: enquanto ele está fechado

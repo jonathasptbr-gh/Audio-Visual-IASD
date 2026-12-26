@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.16.7",
+    "itens": [
+      "O guia de sonoplastia abre sem internet e se atualiza sozinho quando há rede.",
+      "Ao enviar um cronograma, escolha: Só as imagens, ou Imagens e arquivos.",
+      "Só as imagens chegam como fotos da programação, que abrem em qualquer celular.",
+      "Esta versão tem aplicativo novo para instalar: aceite quando o app oferecer."
+    ]
+  },
+  {
     "versao": "1.16.6",
     "itens": [
       "A playlist automática agora abre dentro da Biblioteca, com a mesma busca e o mesmo ✕.",

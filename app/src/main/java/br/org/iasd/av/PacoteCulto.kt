@@ -9,6 +9,7 @@ package br.org.iasd.av
  * |---|---|
  * | o `.avpkg` do culto e as capas | `files/pacote/culto/` ([PASTA]) — subpasta, e por isso o culto NÃO é o pronto do acervo nem leva o acervo na porta |
  * | o envio com capas | `ACTION_SEND_MULTIPLE`, tipo [tipoDoEnvio] (`*` + `/` + `*`), capas primeiro e o pacote por último |
+ * | só as imagens (shell 93) | as capas sozinhas, sem `.avpkg`: um PNG por página, tipo [MIME_CAPA] |
  * | o MIME próprio | [MIME], servido pelo `PacoteProvider` só para o `.avpkg` desta pasta, e aceito pelo `intent-filter` de `ACTION_VIEW` |
  */
 object PacoteCulto {
@@ -20,6 +21,9 @@ object PacoteCulto {
 
     /** O tipo de um envio de UM arquivo: um MIME desconhecido no Intent esvazia o seletor. */
     const val MIME_GENERICO = "application/octet-stream"
+
+    /** O tipo do envio SÓ das imagens: é o que faz a conversa mostrá-las como foto, não como documento. */
+    const val MIME_CAPA = "image/png"
 
     /** Páginas de capa, no máximo — o mesmo `CULTO_CAPAS_MAX` do `controle.js`. */
     const val CAPAS_MAX = 6
@@ -45,6 +49,13 @@ object PacoteCulto {
     fun nomeDaCapa(pagina: Int): String = "capa-$pagina.png"
 
     fun paginaValida(pagina: Int): Boolean = pagina in 1..CAPAS_MAX
+
+    /**
+     * As páginas que SOBRAM na pasta quando se enviam só `n` imagens: quem a limpa é o
+     * [MainActivity.pacoteCreateCulto], que esse caminho não chama, e a página 3 do cronograma
+     * de antes iria junto. `null` quando `n` não é um número de páginas.
+     */
+    fun paginasQueSobram(n: Int): IntRange? = if (paginaValida(n)) (n + 1)..CAPAS_MAX else null
 
     /** Com capa, a MISTURA (`*` + `/` + `*`); sem, o tipo genérico de um arquivo. */
     fun tipoDoEnvio(capas: Int): String = if (capas > 0) "*/*" else MIME_GENERICO

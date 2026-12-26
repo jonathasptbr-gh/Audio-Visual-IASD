@@ -2,6 +2,7 @@
 // do plugin Java, que sombreia o pacote `java.*` — `java.util.Base64` não
 // resolve por caminho completo.
 import java.util.Base64
+import javax.inject.Inject
 
 plugins {
     id("com.android.application")
@@ -151,6 +152,40 @@ android {
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
+}
+
+// A CÓPIA EMBARCADA DO GUIA DE SONOPLASTIA (shell 93): sai de `site/` a cada
+// build, para `assets/guia/` — fora de `assets/web/` (não é o origin do app nem
+// vai no OTA) e fora do git (uma cópia versionada seria a segunda a vigiar). A
+// lista casa com `GuiaCopia.permitido`, e `tools/guia-copia.test.mjs` a confere.
+abstract class CopiarGuia : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val site: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val saida: DirectoryProperty
+
+    @get:Inject
+    abstract val arquivos: FileSystemOperations
+
+    @TaskAction
+    fun copiar() {
+        arquivos.sync {
+            from(site) { include("sonoplastia/index.html", "telas/320/*.webp", "icone.svg") }
+            into(saida.dir("guia"))
+        }
+        check(saida.file("guia/sonoplastia/index.html").get().asFile.isFile) {
+            "site/sonoplastia/index.html não existe: o APK sairia sem o guia offline"
+        }
+    }
+}
+
+val copiarGuia = tasks.register<CopiarGuia>("copiarGuia") {
+    site.set(rootProject.layout.projectDirectory.dir("site"))
+}
+androidComponents {
+    onVariants { it.sources.assets?.addGeneratedSourceDirectory(copiarGuia, CopiarGuia::saida) }
 }
 
 dependencies {

@@ -7,5 +7,6 @@
          só aceita um texto: são a única UI que o app escreve por aqui. -->
     <string name="share_app_titulo">Compartilhar o app</string>
     <string name="pacote_share_titulo">Enviar a biblioteca</string>
+    <string name="capas_share_titulo">Enviar o cronograma</string>
     <string name="registro_share_titulo">Compartilhar o registro</string>
 </resources>

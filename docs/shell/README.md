@@ -5,7 +5,7 @@ para a TV com `android.app.Presentation`.
 
 > **Este diretório é o irmão de [`../arquitetura/`](../arquitetura/).** Aquele
 > cobre a base web (`assets/web/`); este cobre o Kotlin
-> (`app/src/main/java/br/org/iasd/av/`, 36 arquivos). As regras que valem para
+> (`app/src/main/java/br/org/iasd/av/`, 37 arquivos). As regras que valem para
 > o app inteiro — invariantes, paleta, entrega, divergências web × nativo —
 > ficam em [`../../CLAUDE.md`](../../CLAUDE.md), que continua sendo a **leitura
 > obrigatória**; aqui está o detalhe que ela aponta.
@@ -25,7 +25,7 @@ para a TV com `android.app.Presentation`.
 > [`../BUILD.md`](../BUILD.md) (build, assinatura, backup) e no
 > [`../DIVERGENCIAS-WEB-NATIVO.md`](../DIVERGENCIAS-WEB-NATIVO.md), mais o KDoc dos arquivos.
 
-## Os 36 arquivos, e onde cada um é explicado
+## Os 37 arquivos, e onde cada um é explicado
 
 | arquivo | linhas | onde |
 |---|---|---|
@@ -63,7 +63,8 @@ para a TV com `android.app.Presentation`.
 | `SlideDeck.kt` | 455 | [`../arquitetura/DOCUMENTO-EM-CENA.md`](../arquitetura/DOCUMENTO-EM-CENA.md) |
 | `Farol.kt` | 258 | [`../MEDICAO-DE-ALCANCE.md`](../MEDICAO-DE-ALCANCE.md) — uma busca por dia, agregada, sem id nenhum |
 | `CifraFonte.kt` | 178 | `CLAUDE.md` — "A aba de cifra" (transporte só; quem lê o HTML é `controle/cifra.js`) |
-| `GuiaSom.kt` | 342 | [`PONTE.md`](PONTE.md) — o método `abrirGuia` (shell 87): `GuiaSomDialog`, tela cheia sobre a Activity (Dialog, para ela NÃO pausar), WebView da `WebViewFactory.createGuia` sem ponte; o ✕ à esquerda e o marcador `?app=1` (`GuiaSom.comMarcadorDeApp`); a cerca `GuiaSom.urlDoGuia` com JUnit; o "Imprimir" do caderno (`avguia://imprimir`, `GuiaSom.pedidoDeImpressao` → `PrintManager`, app 1.14.22) |
+| `GuiaSom.kt` | 414 | [`PONTE.md`](PONTE.md) — o método `abrirGuia` (shell 87): `GuiaSomDialog`, tela cheia sobre a Activity (Dialog, para ela NÃO pausar), WebView da `WebViewFactory.createGuia` sem ponte; o ✕ à esquerda e o marcador `?app=1` (`GuiaSom.comMarcadorDeApp`); a cerca `GuiaSom.urlDoGuia` com JUnit; o "Imprimir" do caderno (`avguia://imprimir`, `GuiaSom.pedidoDeImpressao` → `PrintManager`, app 1.14.22) |
+| `GuiaCopia.kt` | 286 | [`PONTE.md`](PONTE.md) — o guia SEM INTERNET (shell 93): `GuiaCopia` (pura, com JUnit: a lista fechada, o `copia.json`, a troca atômica) e `GuiaAtualizacao` (a fonte embarcada × baixada, a busca, a linha do Registro) |
 | `R2ImagemFonte.kt` | 249 | [`PONTE.md`](PONTE.md) — o método `r2Imagem`; o desvio de CORS do bucket R2 de fotos (mesma classe do desvio de CORS da transmissão direta; token `/r2img/` consumido uma vez, como o `/saf/`) |
 
 > **Números envelhecem a cada commit.** Meça antes de citá-los:

@@ -30,6 +30,7 @@ apagada da que a criou.
 
 ## Índice
 
+- **v1.16.7** — os relatos de 26/12, a parte de APK: o guia de sonoplastia abre sem internet (cópia no aparelho, que se atualiza pelo site) e o Enviar do cronograma pergunta "Só as imagens" ou "Imagens e arquivos" (APK + web, `SHELL_VERSION` 93).
 - **v1.16.6** — treze relatos do operador, a parte de web: a playlist automática nasce dentro da gaveta da Biblioteca, a lista preenche a altura, o peso dos grupos sob o nome, o importar no topo, o wallpaper com "Usar no telão" e troca automática, o volume abaixo de 10 mais fino, o "Agora não" do tour por 7 dias, o ✕ nas ferramentas, o histórico com letra, versículo e mensagem (só web).
 - **v1.16.5** — a letra aberta pela Biblioteca rola sozinha, o ▶ volta a seguir a estrofe no ar, e a letra do hinário deixa de colar duas linhas em uma (só web).
 - **v1.16.4** — as peças de terceiro em dia: `NewPipeExtractor` v0.27.1, `pptx-renderer` 1.4.0, actions do GitHub e o lockfile no registro oficial; as barras dos gráficos do PowerPoint aparecem; e um aviso mensal de versão nova (APK + web).
@@ -839,6 +840,33 @@ apagada da que a criou.
 - **v5.156** — é METADE OTA e METADE APK, de novo.
 
 ---
+
+## v1.16.7 — o guia sem internet, e o cronograma só em imagens
+
+**OS PEDIDOS** (operador, 26/12): *"o guia de sonoplastia aberto pelo app deve ter acesso
+de forma offline, não dependendo da internet, mas se atualizando sempre que possível"* e
+*"ao compartilhar um cronograma, permita escolher se vai compartilhar apenas as imagens do
+cronograma ou se também vai enviar os arquivos"*. **CORREÇÃO, APK + web, com `shellTag`.**
+`SHELL_VERSION` 92 → **93** (`pacoteCompartilharCapas`; `abrirGuia` não mudou de forma);
+`minShell` segue 83. Publicada com `para_todos`, por escolha dele.
+
+**O guia.** Três caminhos medidos: no bundle web (~0,5 MB em TODO OTA, e só atualizaria com
+versão nova); só a cópia baixada (falha em quem nunca abriu com rede); e o escolhido, cópia
+no APK mais atualização. A URL continua a do site e o `shouldInterceptRequest` responde do
+aparelho, numa lista fechada: é o que preserva o progresso salvo, a âncora e o Imprimir, e
+mantém o guia sem ponte e fora do origin do app. A cópia embarcada nasce de `site/` no
+Gradle, sem dobro no git; o `pages.yml` publica o `copia.json` com o sha256 de cada peça; o
+app baixa só o que mudou, confere tudo e troca por `renameTo`. O índice leva a mesma conta
+do `versionCode`, então um site atrasado nunca rebaixa a cópia embarcada. O que chega
+aparece na abertura SEGUINTE. MEDIDO: 20 peças, APK de depuração de 7,16 para 7,72 MB.
+
+**O Enviar.** Até aqui iam sempre as duas coisas juntas. "Só as imagens" manda as páginas
+da programação como `image/png` (chegam como foto, e qualquer celular abre) e não cria
+pacote; por isso o shell apaga as páginas que sobraram do envio anterior, trabalho que era
+da criação do pacote. "Imagens e arquivos" é o envio de antes, byte a byte: o operador
+manteve a decisão de 18/11 (YouTube e hinos vão como item, e quem recebe baixa). APK sem o
+método novo não pergunta e envia como antes. O seletor do envio completo dizia "Enviar a
+biblioteca"; agora diz "Enviar o cronograma".
 
 ## v1.16.6 — os relatos de 26/12, a parte de web
 

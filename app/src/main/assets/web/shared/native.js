@@ -588,6 +588,14 @@
     pacoteCompartilharCulto: () => (typeof B.pacoteCompartilharCulto !== 'function' ? Promise.resolve(-1)
       : call((id) => B.pacoteCompartilharCulto(id), CALL_TIMEOUT_MS)
         .then((r) => (typeof r === 'number' ? r : -1))),
+    // SÓ AS IMAGENS (shell 93; OPCIONAL): as páginas 1..n gravadas pelo `pacoteCapa`, sem
+    // `.avpkg`. A sonda é o que decide se o `exportarCulto` pergunta; sem o método ele não oferece.
+    pacoteCapasSozinhas: () => typeof B.pacoteCompartilharCapas === 'function'
+      && typeof B.pacoteCapa === 'function',
+    // → quantas páginas foram ao seletor, ou `-1` (falta uma no disco, ou o seletor recusou).
+    pacoteCompartilharCapas: (paginas) => (typeof B.pacoteCompartilharCapas !== 'function' ? Promise.resolve(-1)
+      : call((id) => B.pacoteCompartilharCapas(id, paginas | 0), CALL_TIMEOUT_MS)
+        .then((r) => (typeof r === 'number' ? r : -1))),
 
     // ---- CIFRA — ver `controle/cifra.js` ----
     // TRANSPORTE, e só. Devolve `{ status, html }` com o corpo CRU da página:

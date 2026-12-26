@@ -14,5 +14,7 @@
     <exclude domain="file" path="espelho-tls" />
     <exclude domain="sharedpref" path="espelho-tls.xml" />
     <exclude domain="file" path="pacote" />
+    <exclude domain="file" path="guia" />
+    <exclude domain="sharedpref" path="guia.xml" />
     <exclude domain="root" path="app_webview" />
 </full-backup-content>

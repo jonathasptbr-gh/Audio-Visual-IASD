@@ -383,6 +383,9 @@ interface BridgeHost {
 
     /** Oferece o culto pronto + as capas (`ACTION_SEND_MULTIPLE`). Bytes do `.avpkg`, ou `-1`. */
     fun pacoteShareCulto(onResult: (Long) -> Unit)
+
+    /** Oferece SÓ as páginas 1..`paginas` já gravadas (shell 93). Quantas foram, ou `-1`. */
+    fun pacoteShareCapas(paginas: Int, onResult: (Int) -> Unit)
 }
 
 /**
@@ -431,7 +434,7 @@ class NativeBridge(
          * A regra inteira está no `docs/shell/PONTE.md` (seção do
          * `SHELL_VERSION`); a tabela dos degraus, no `docs/HISTORICO.md`.
          */
-        const val SHELL_VERSION = 92
+        const val SHELL_VERSION = 93
 
         /**
          * O CONSUMIDOR DA LAN para o barramento (telão por comandos, E2 —
@@ -774,7 +777,8 @@ class NativeBridge(
     }
 
     /**
-     * O estado da procura, em uma linha, para o Registro.
+     * O estado da procura, em uma linha, para o Registro — com a cópia do guia
+     * de sonoplastia no fim ([GuiaAtualizacao.diag], shell 93).
      *
      * "Não apareceu aviso nenhum" tem pelo menos quatro causas indistinguíveis
      * da tela: não há versão nova, a busca falhou, o bundle exige um shell mais
@@ -784,7 +788,8 @@ class NativeBridge(
     @JavascriptInterface
     fun otaDiag(callId: String) {
         io.execute {
-            resolve(callId, JSONObject.quote(if (host == null) "" else WebUpdater.diag(ctx)))
+            resolve(callId, JSONObject.quote(if (host == null) ""
+                else WebUpdater.diag(ctx) + " · " + GuiaAtualizacao.diag(ctx)))
         }
     }
 
@@ -2491,6 +2496,18 @@ class NativeBridge(
         val h = host
         if (h == null) { resolve(callId, "-1"); return }
         h.pacoteShareCulto { bytes -> resolve(callId, bytes.toString()) }
+    }
+
+    /**
+     * Abre o seletor SÓ com as imagens do cronograma (shell 93; OPCIONAL): as páginas 1..`paginas`
+     * que o [pacoteCapa] acabou de gravar, `image/png`, sem `.avpkg`. Apaga as páginas acima de
+     * `paginas`, que são de um envio anterior. Quantas foram, ou `-1`.
+     */
+    @JavascriptInterface
+    fun pacoteCompartilharCapas(callId: String, paginas: Int) {
+        val h = host
+        if (h == null) { resolve(callId, "-1"); return }
+        h.pacoteShareCapas(paginas) { n -> resolve(callId, n.toString()) }
     }
 
     /**

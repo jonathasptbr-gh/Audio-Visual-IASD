@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Regras de backup/transferência (Android 12+). Sem elas, o backup automático
-     leva TUDO o que está no diretório de dados — e quatro coisas ali não podem
-     ir junto. As quatro saem da nuvem; da transferência direta saem as três
-     primeiras (o porquê da diferença está no fim):
+     leva TUDO o que está no diretório de dados — e cinco coisas ali não podem
+     ir junto. As cinco saem da nuvem; da transferência direta saem todas menos
+     o item 4 (o porquê da diferença está no fim):
 
      1. `files/web-ota/` e `shared_prefs/web-ota.xml` são o bundle OTA extraído e
         o ponteiro para ele. Isso é CÓDIGO que roda no origin privilegiado, com
@@ -27,6 +27,9 @@
      4. `app_webview/` é IndexedDB/OPFS — a biblioteca do app (Cronograma,
         pastas sincronizadas, hinos do LouvorJA, Bíblia baixada), que passa
         facilmente de gigabytes.
+     5. `files/guia/` e `shared_prefs/guia.xml` são a cópia baixada do guia de
+        sonoplastia: conteúdo do site, que o aparelho novo já traz no APK e
+        rebaixa sozinho (`GuiaCopia.kt`).
 
      A diferença entre os dois destinos é deliberada. O backup em NUVEM tem cota
      de 25 MB por app: com `app_webview` dentro, ele não protege a biblioteca
@@ -42,6 +45,8 @@
         <exclude domain="file" path="espelho-tls" />
         <exclude domain="sharedpref" path="espelho-tls.xml" />
         <exclude domain="file" path="pacote" />
+        <exclude domain="file" path="guia" />
+        <exclude domain="sharedpref" path="guia.xml" />
         <exclude domain="root" path="app_webview" />
     </cloud-backup>
     <device-transfer>
@@ -50,5 +55,7 @@
         <exclude domain="file" path="espelho-tls" />
         <exclude domain="sharedpref" path="espelho-tls.xml" />
         <exclude domain="file" path="pacote" />
+        <exclude domain="file" path="guia" />
+        <exclude domain="sharedpref" path="guia.xml" />
     </device-transfer>
 </data-extraction-rules>

@@ -50,4 +50,14 @@ class PacoteCultoTest {
         assertNull(PacoteCulto.bytesDaCapa("isto não é base64 !!!"))
         assertNull(PacoteCulto.bytesDaCapa(java.util.Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3, 4, 5, 6, 7, 8, 9))))
     }
+
+    /** SÓ AS IMAGENS (shell 93): a página 3 do cronograma de ontem não pode ir com as 2 de hoje. */
+    @Test
+    fun soAsImagensTiraAsPaginasQueSobramDoEnvioAnterior() {
+        assertEquals(listOf(3, 4, 5, 6), PacoteCulto.paginasQueSobram(2)!!.toList())
+        assertTrue(PacoteCulto.paginasQueSobram(6)!!.isEmpty())
+        assertNull(PacoteCulto.paginasQueSobram(0))
+        assertNull(PacoteCulto.paginasQueSobram(7))
+        assertEquals("image/png", PacoteCulto.MIME_CAPA)
+    }
 }

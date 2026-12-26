@@ -504,7 +504,7 @@ let cronos = { ativo: '', itens: [{ id: '', nome: 'Cronograma', qtd: 0, usado: 0
 // instalando um APK —, e por isso o Registro os mostra à parte: "web v1.0.7 ·
 // shell v1.0.3" diz na hora que o OTA chegou e o APK não. Manter `WEB_VERSION` igual ao
 // `version` do version.json: é ele que dispara (ou não) a atualização.
-const WEB_VERSION = '1.16.6';
+const WEB_VERSION = '1.16.7';
 
 // O ESTADO DA ATUALIZAÇÃO NASCE AQUI, NO TOPO, e isso não é organização:
 // **estado lido por qualquer caminho de render nasce junto do resto do estado
@@ -37800,15 +37800,16 @@ const CULTO_CAPAS_MAX = 6;
 /**
  * As PÁGINAS da capa (PNG), em ordem, ou `[]` — a capa NUNCA derruba o envio (sem ela o pacote
  * é o de hoje). `AVCapa.desenharPaginas` quando existe; senão a página única de `desenhar`.
+ * `rodape`: o convite ao `.avpkg`; vazio nas imagens que viajam SEM arquivo nenhum para tocar.
  */
-async function cultoCapas(nome, ids) {
+async function cultoCapas(nome, ids, rodape = 'Toque no arquivo para importar no app') {
   try {
     const C = window.AVCapa;
     if (!C || (typeof C.desenharPaginas !== 'function' && typeof C.desenhar !== 'function')) {
       console.warn('[culto] AVCapa ausente: o pacote sai sem capa');
       return [];
     }
-    const dados = { nome, linhas: await cultoLinhasDaCapa(ids), rodape: 'Toque no arquivo para importar no app' };
+    const dados = { nome, linhas: await cultoLinhasDaCapa(ids), rodape };
     const paginas = typeof C.desenharPaginas === 'function'
       ? await C.desenharPaginas(dados) : [await C.desenhar(dados)];
     return (Array.isArray(paginas) ? paginas : [])
@@ -37839,6 +37840,36 @@ function cultoAvisar(texto, fracao) {
   el.textContent = texto;
   const li = el.closest('.crono-item');
   if (li) li.style.setProperty('--pct', Math.round(cultoEtapa.fracao * 100) + '%');
+}
+
+/**
+ * O QUE ENVIAR (shell 93): `'alternativa'` = só as imagens, `true` = imagens e arquivos (o envio de
+ * sempre), `false` = desistiu. `bytes` é o tamanho PREVISTO do `.avpkg` — ele ainda não existe.
+ */
+function cultoOQueEnviar(nome, capas, bytes) {
+  return openAppDialog({
+    title: 'Enviar “' + nome + '”',
+    message: 'As imagens mostram a programação em qualquer celular. Os arquivos abrem no Áudio Visual IASD.',
+    capas,
+    alternativa: 'Só as imagens',
+    okText: 'Imagens e arquivos (~' + fmtBytes(bytes) + ')',
+    cancelText: 'Cancelar',
+  });
+}
+
+/** SÓ AS IMAGENS: as páginas ao lado, na pasta do culto, e o seletor com elas. Falha LANÇA: uma
+ *  página a menos é uma programação pela metade na conversa. */
+async function cultoEnviarSoImagens(capas) {
+  cultoAvisar('Abrindo o compartilhar…', 0.95);
+  for (let i = 0; i < capas.length; i++) {
+    if (pacoteCancelar) throw new Error('cancelado');
+    if (await AVNative.pacoteCapa(i + 1, await cultoBase64(capas[i])) <= 0) {
+      throw new Error('As imagens não puderam ser gravadas — pode ter faltado espaço.');
+    }
+  }
+  const n = await AVNative.pacoteCompartilharCapas(capas.length);
+  pacoteAnotar('enviou', n < 0 ? 'culto: o shell recusou as imagens (-1)' : 'culto: seletor aberto só com ' + n + ' imagem(ns)');
+  if (n < 0) throw new Error('As imagens não puderam ser compartilhadas. Toque em enviar de novo.');
 }
 
 async function exportarCulto(id, midia) {
@@ -37903,6 +37934,15 @@ async function exportarCulto(id, midia) {
     let capas = [];
     if (!midia) {
       cultoAvisar('Desenhando as capas…', 0.08);
+      // A ESCOLHA SÓ EXISTE COM O SHELL 93 e com o que mostrar; sem um dos dois, o envio de sempre.
+      const imagens = AVNative.pacoteCapasSozinhas() ? await cultoCapas(culto.nome, culto.ids, '') : [];
+      if (imagens.length) {
+        if (pacoteCancelar) throw new Error('cancelado');
+        cultoAvisar('Escolhendo o que enviar…', 0.1);
+        const escolha = await cultoOQueEnviar(culto.nome, imagens, total + imagens.reduce((t, b) => t + b.size, 0));
+        if (!escolha) { pacoteCancelar = true; throw new Error('cancelado'); }
+        if (escolha === 'alternativa') { await cultoEnviarSoImagens(imagens); return; }
+      }
       capas = await cultoCapas(culto.nome, culto.ids);
     }
     cultoAvisar('Preparando o arquivo…', 0.12);
@@ -43856,6 +43896,8 @@ const appDialogRodapeEl = document.getElementById('appDialogRodape');
 const appDialogInputEl = document.getElementById('appDialogInput');
 const appDialogOkEl = document.getElementById('appDialogOk');
 const appDialogCancelEl = document.getElementById('appDialogCancel');
+// A SEGUNDA AÇÃO (`alternativa: 'rótulo'`): resolve `'alternativa'`, e os botões empilham.
+const appDialogAltEl = document.getElementById('appDialogAlt');
 let appDialogResolve = null;
 // `fixo`: o toque no fundo NÃO cancela (a atualização: um toque por acidente valia "Deixar para
 // depois" e calava a pergunta pela sessão). A recusa DELIBERADA — o botão e o Esc/voltar — continua.
@@ -43930,7 +43972,7 @@ function onAppDialogKey(e) {
 }
 function openAppDialog(opts) {
   const { title, message, okText, cancelText, input, value, placeholder, fixo, itens, rodape, perigo,
-    capas, classe, ficaAberto } = opts || {};
+    capas, classe, ficaAberto, alternativa } = opts || {};
   return new Promise((resolve) => {
     // Se já houver um diálogo aberto, resolve o anterior como cancelado.
     if (appDialogResolve) closeAppDialog(input ? null : false);
@@ -43972,6 +44014,9 @@ function openAppDialog(opts) {
     // escolha que não existe.
     appDialogCancelEl.hidden = cancelText === null;
     appDialogCancelEl.textContent = cancelText || 'Cancelar';
+    appDialogAltEl.hidden = !alternativa;
+    appDialogAltEl.textContent = alternativa || '';
+    appDialogAltEl.parentElement.classList.toggle('empilhado', !!alternativa);
     if (input) {
       appDialogInputEl.hidden = false;
       appDialogInputEl.value = value || '';
@@ -44003,6 +44048,7 @@ appDialogOkEl.addEventListener('click', () => {
   closeAppDialog(appDialogInputEl.hidden ? true : appDialogInputEl.value);
 });
 appDialogCancelEl.addEventListener('click', () => closeAppDialog(appDialogInputEl.hidden ? false : null));
+appDialogAltEl.addEventListener('click', () => closeAppDialog('alternativa'));
 appDialogEl.addEventListener('click', (e) => {
   if (e.target !== appDialogEl || appDialogFixo) return;
   closeAppDialog(appDialogInputEl.hidden ? false : null);

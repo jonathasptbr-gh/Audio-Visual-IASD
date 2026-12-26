@@ -813,6 +813,14 @@ num APK velho, `pacoteCriarLocal` + `pacoteCompartilhar`; sem espaço, o SAF de 
 prepara, o MESMO botão é o CANCELAR** (o ✕, `pacoteCancelar` lido pelo escritor a cada bloco; o
 parcial sai calado, sem diálogo de erro).
 
+**O QUE ENVIAR (shell 93):** com as capas desenhadas, o toque PERGUNTA (`cultoOQueEnviar`): "Só as
+imagens" · "Imagens e arquivos (~N)", com o tamanho PREVISTO pelo plano · Cancelar. "Imagens e
+arquivos" é o envio desta seção, sem mudança (coleção e YouTube seguem só como item). "Só as
+imagens" (`cultoEnviarSoImagens`) não cria pacote: `pacoteCapa` por página +
+`pacoteCompartilharCapas(n)`, sem o "Toque no arquivo…" no rodapé da capa; uma página que não grava
+derruba o envio, porque meia programação é pior que um aviso. Sem o método (APK velho), sem capa
+desenhada ou com UMA mídia só, não há pergunta: segue o envio de sempre.
+
 **O FORMATO NÃO MUDA, e a regra é esta: enquanto houver app velho na frota, o que é novo vai como
 CAMPO de `info`, nunca como tipo novo nem `VERSAO` maior.** MEDIDO: o app de hoje recusa o
 pacote INTEIRO diante de um `t` desconhecido (`cabecalhoDeBytes`) e de `VERSAO > 1`
@@ -934,6 +942,9 @@ for pacote com a frase de sempre.
   regra da v1.8.21 acima: o `migrateExtraStreamToClipData` monta o `ClipData` de TODAS as URIs de um
   `SEND_MULTIPLE` e leva a concessão ao chooser. Sem capa, o `ACTION_SEND` de um arquivo. O
   `PacoteProvider.getType` serve o `.avpkg` de `culto/` como `application/vnd.iasd.avpkg`.
+- **`pacoteCompartilharCapas(n)`** (shell 93): SÓ as páginas 1..n, `image/png` — é o tipo que faz a
+  conversa mostrá-las como foto. Apaga da pasta as páginas acima de n: quem a limpa é o
+  `pacoteCriarCulto`, que esse caminho não chama (`PacoteCulto.paginasQueSobram`, com JUnit).
 - **APK velho** (sem os três métodos, `pacoteCultoProprio()` falso): o de um arquivo, com a pergunta
   do pronto do acervo de antes (o pronto é um só lá); e o `lerPacotePronto` ignora um pronto com nome
   de culto (`AVPacote.ehNomeDeCulto`), que um shell velho devolveria.

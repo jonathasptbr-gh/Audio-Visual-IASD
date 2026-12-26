@@ -45,6 +45,9 @@ medição em aparelho não é fino.**
 
 | quando · lote | onde | o que ficou | dono | por que não foi agora |
 |---|---|---|---|---|
+| 2026-12-26 · v1.16.7 | `GuiaCopia`, `GuiaSomDialog` | a interceptação sem rede, o Imprimir da cópia local e a troca pela cópia baixada foram provados em JVM e compilação, não num WebView | medição | no aparelho, em modo avião: abrir o guia, ver as capturas, imprimir, tocar num link de fora e voltar; o Registro diz qual cópia abriu |
+| 2026-12-26 · v1.16.7 | `pages.yml` e o `copia.json` | o passo novo e o `fetch-depth: 0` só rodam no runner | CI | olhar o primeiro *Publicar a página* e abrir `sonoplastia/copia.json` |
+| 2026-12-26 · v1.16.7 | `pacoteCompartilharCapas` | as imagens chegando como foto no WhatsApp, com uma página e com várias, não foram vistas | medição | conferir no aparelho com um cronograma curto e um longo |
 | 2026-12-26 · v1.16.6 | a curva do volume (`ganhoDoVolume`) | os decibéis são do código; o quanto o 1 a 9 soa na caixa da igreja não foi ouvido | medição | conferir de ouvido, do 1 ao 12, com música no telão |
 | 2026-12-26 · v1.16.6 | Biblioteca e `#volPill` | altura da lista, teclado com área segura e giro em tela cheia medidos só no Chromium | medição | conferir no aparelho: abrir e fechar o teclado com a prévia recolhida; girar com a barra de volume acesa |
 | 2026-12-26 · v1.16.6 | a Biblioteca, se o WebView encolher a janela com o teclado | `--kb` fica 0, `body.teclado` não liga e os controles não saem; nenhum aparelho mediu isso | medição | o conserto exige adivinhar a altura de base; só com um aparelho desse tipo na mão |

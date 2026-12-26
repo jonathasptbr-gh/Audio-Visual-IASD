@@ -161,7 +161,9 @@ app** (`#appDialog`/`.dialog-*` no CSS + `openAppDialog`/`appConfirm`/`appPrompt
 em `controle.js`) — centralizado, com botão primário preenchido em `--accent-fill` e cancelar
 neutro. É **assíncrono** (retorna uma Promise): `appConfirm({title, message,
 okText, cancelText})` → `true`/`false`; `appPrompt({title, message, value,
-placeholder, okText})` → string (OK) ou `null` (cancelar/fora/Esc). Um só
+placeholder, okText})` → string (OK) ou `null` (cancelar/fora/Esc). Com
+`alternativa: 'rótulo'` há uma SEGUNDA ação (resolve `'alternativa'`) e os botões
+empilham, o Cancelar por último (o Enviar do cronograma). Um só
 diálogo reutilizável (o DOM é estático no `index.html`); abrir um novo enquanto
 outro está aberto resolve o anterior como cancelado. Usam isto: renomear um
 **cronograma** (o lápis da gaveta), excluir uma **pasta do

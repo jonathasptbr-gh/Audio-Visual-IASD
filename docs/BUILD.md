@@ -414,7 +414,7 @@ tudo funciona, e o testemunho está em inglês na frente da congregação; doze 
 **em pares**, o que a regra passou a recusar e o que ela não pode ter recusado
 junto), `R2ImagemFonteTest` (a allowlist do bucket das fotos por COMPONENTE do
 `URI`: sufixo, prefixo, subdomínio, `http` e URL ilegível — a invariante 2 pelo
-lado do `fetch` que não manda CORS), `GuiaSomTest` (a cerca do `abrirGuia` e o marcador `?app=1`, shell 87: `https` + o host do site por componente do `URI`, em pares — prefixo, sufixo, subdomínio, porta, `userInfo`, `intent:`; e o link exato do pedido de impressão, `pedidoDeImpressao`) e `CifraFonteTest` (a mesma invariante no
+lado do `fetch` que não manda CORS), `GuiaSomTest` (a cerca do `abrirGuia` e o marcador `?app=1`, shell 87: `https` + o host do site por componente do `URI`, em pares — prefixo, sufixo, subdomínio, porta, `userInfo`, `intent:`; e o link exato do pedido de impressão, `pedidoDeImpressao`), `GuiaCopiaTest` (a cópia offline do guia, shell 93: a lista fechada, o índice que falha fechado, a troca inteira ou nenhuma) e `CifraFonteTest` (a mesma invariante no
 transporte da cifra, que confere o host na entrada E no destino FINAL depois dos
 redirecionamentos; a reversão do predicado reprova 7 dos 9 casos), `SafJanelaTest`
 (a janela de bytes do `/saf/`, shell 64: `available()` que mente e o `?r=` que
@@ -703,6 +703,12 @@ Rodar local: `./gradlew assembleDebug` (exige Android SDK).
   `userAgent` VERBATIM (o iPad entre eles, sem código próprio: a asserção
   guarda a PROPRIEDADE, não o mecanismo) e a falha aberta em asserção própria.
 
+- **O GUIA VAI TAMBÉM NO APK, E O SITE O ATUALIZA** (shell 93): o Gradle copia de `site/` a página, o
+  ícone e `telas/320/` para `assets/guia/`, e o `pages.yml` publica `sonoplastia/copia.json` com o
+  sha256 de cada um. **Lote só de `site/` não pede Release** (o portão conta `java/`, `res/`, o
+  manifesto e o `build.gradle.kts`): o aparelho baixa a cópia nova sozinho. O `n` do índice é a
+  mesma conta do `VERSION_CODE` — mudar uma é mudar as duas. O contrato está no
+  [`shell/PONTE.md`](shell/PONTE.md).
 - **AS CAPTURAS DO GUIA SAEM DO PRÓPRIO APP** (v1.16.3): `node tools/capturas-do-guia.mjs`
   abre a base web deste clone no Chromium, com um acervo de exemplo e a ponte de mentira,
   e grava `site/telas/` (800×1632, o carrossel) e `site/telas/320/` (o guia). **Lote que muda

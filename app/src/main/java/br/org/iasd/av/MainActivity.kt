@@ -441,6 +441,7 @@ class MainActivity : ComponentActivity(), BridgeHost {
         // não existia para o aparelho.
         WebUpdater.checkAsync(this, "abertura")
         WebUpdater.iniciarVigilancia(this)
+        GuiaAtualizacao.procurar(this, naAberturaDoApp = true)
 
         // E O AVISO APARECE NA HORA. O lado web enquete de dez em dez segundos
         // (`OTA_POLL_MS`), mas esperar por algo que o shell JÁ SABE é atraso à
@@ -1469,6 +1470,7 @@ class MainActivity : ComponentActivity(), BridgeHost {
     // | [pacoteFinish] | com [pacoteLocalCulto], promove a [pacoteCultoPronto], nunca a `pacotePronto` |
     // | [pacoteCapaGravar] | grava a página `n` da capa (PNG cru, sem recomprimir) ao lado |
     // | [pacoteShareCulto] | `ACTION_SEND_MULTIPLE` com as capas e o pacote; sem capa, o `ACTION_SEND` de um arquivo |
+    // | [pacoteShareCapas] | só as páginas 1..n, `image/png`, sem `.avpkg` (shell 93) |
 
     /** `files/pacote/culto/` — coberta pelo `pacote_paths.xml` (`path="pacote/"`) e pelo backup excluído. */
     private fun pastaDoCulto(): File = File(pastaDoPacote(), PacoteCulto.PASTA).also { it.mkdirs() }
@@ -1544,7 +1546,7 @@ class MainActivity : ComponentActivity(), BridgeHost {
                         .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
                 }
                 envio.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                startActivity(Intent.createChooser(envio, getString(R.string.pacote_share_titulo)))
+                startActivity(Intent.createChooser(envio, getString(R.string.capas_share_titulo)))
             } catch (e: Exception) {
                 Log.w(TAG, "nada recebeu o culto compartilhado", e)
                 pacoteUltimoEnvio = "culto: o seletor recusou: " + nomeDaFalha(e)
@@ -1554,6 +1556,40 @@ class MainActivity : ComponentActivity(), BridgeHost {
             pacoteUltimoEnvio = "culto: seletor aberto com " + noDisco + " byte(s) e " +
                 capas.size + " capa(s)"
             onResult(noDisco)
+        }
+    }
+
+    override fun pacoteShareCapas(paginas: Int, onResult: (Int) -> Unit) {
+        runOnUiThread {
+            val sobram = PacoteCulto.paginasQueSobram(paginas)
+            if (sobram == null) { onResult(-1); return@runOnUiThread }
+            try {
+                val pasta = pastaDoCulto()
+                for (p in sobram) File(pasta, PacoteCulto.nomeDaCapa(p)).delete()
+                val capas = (1..paginas).map { File(pasta, PacoteCulto.nomeDaCapa(it)) }
+                // Uma página faltando é um cronograma pela metade na mão de quem recebe: recusa.
+                if (capas.any { !it.isFile || it.length() <= 0L }) {
+                    pacoteUltimoEnvio = "culto: faltou uma das " + paginas + " imagem(ns) no disco"
+                    onResult(-1); return@runOnUiThread
+                }
+                val uris = ArrayList<Uri>()
+                for (c in capas) uris.add(FileProvider.getUriForFile(this, "$packageName.pacote", c))
+                // `ClipData` e bandeiras: a mesma regra do [pacoteShareCulto].
+                val envio = if (uris.size == 1) {
+                    Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris[0])
+                } else {
+                    Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                }
+                envio.setType(PacoteCulto.MIME_CAPA).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                startActivity(Intent.createChooser(envio, getString(R.string.capas_share_titulo)))
+            } catch (e: Exception) {
+                Log.w(TAG, "nada recebeu as imagens do cronograma", e)
+                pacoteUltimoEnvio = "culto: o seletor recusou as imagens: " + nomeDaFalha(e)
+                onResult(-1)
+                return@runOnUiThread
+            }
+            pacoteUltimoEnvio = "culto: seletor aberto só com " + paginas + " imagem(ns)"
+            onResult(paginas)
         }
     }
 

@@ -38,10 +38,10 @@ Nenhum dos dois aparece num teste de comportamento. Por isso existe o
    NativeBridge.kt                     shared/native.js
    ───────────────                     ────────────────
    @JavascriptInterface  ──injetado──►  window.__AVBridge
-   (85 métodos)          addJavascript      │
+   (86 métodos)          addJavascript      │
                           Interface         │ remonta
                                             ▼
-                                       window.AVNative  (80 métodos)
+                                       window.AVNative  (82 métodos)
                                        + 4 globais lidas direto
 ```
 
@@ -266,7 +266,7 @@ isso mudança de ponte é um lote **APK + web publicado JUNTO**, com `shellTag` 
 `version.json`.
 
 **A exceção declarada: método OPCIONAL** (o volume do shell 86, o `abrirGuia` do
-87, o Não perturbe do 89, o pacote do culto do 90, o canal do 91 e as letras do 92). O `native.js` pergunta `typeof B.<nome> === 'function'` (ou deixa o `call`, que apanha a
+87, o Não perturbe do 89, o pacote do culto do 90, o canal do 91, as letras do 92 e só as imagens do cronograma do 93). O `native.js` pergunta `typeof B.<nome> === 'function'` (ou deixa o `call`, que apanha a
 chamada a método inexistente) e devolve o desfecho de "não há" (`null`/`false`) NA HORA — sem esperar 60 s — e quem chama
 tem um caminho para isso (o guia cai no `openExternal`). É capacidade, não versão:
 o piso (`minShell`, hoje **83**) não sobe por um método opcional: subi-lo corta a base web
@@ -294,7 +294,8 @@ barra branca do guia quanto na barra escura do diálogo de impressão. O WebView
 `addJavascriptInterface`**, sem asset loader, sem `/saf/`, mídia só com gesto. A
 cerca vale a cada navegação do quadro principal (fora do site → `ACTION_VIEW`, só
 `http(s)`); quadro interno carrega onde está. Voltar: com histórico, uma página
-atrás; sem ele, fecha. Sem rede: aviso com "Tentar de novo". A morte do renderer
+atrás; sem ele, fecha. Sem rede, o que não é da cópia local (outra página do site,
+link para fora) cai num aviso com "Voltar ao guia" e "Tentar de novo". A morte do renderer
 (o processo é o do app) fecha o guia e devolve `true`. **Imprimir (app
 1.14.22):** o WebView ignora `window.print()`; com `?app=1`, o "Imprimir" do
 caderno toca o link `avguia://imprimir`, que o `Cliente` apanha ANTES da cerca
@@ -305,6 +306,24 @@ acontece, e o tutorial do caderno manda atualizar ou abrir no navegador. A tela
 de impressão é outra Activity: a `MainActivity` passa por `onPause`/`onStop`,
 como no link que abre fora. O `guia-no-app` (F) trava a metade do site. O
 `invariantes-shell.test.mjs` trava as três metades.
+
+**O guia abre SEM INTERNET (shell 93, `GuiaCopia.kt`).** A URL continua a do site —
+é o que preserva o progresso salvo na página, a âncora e os links —, e o
+`shouldInterceptRequest` do `Cliente` responde por ela com uma cópia local:
+
+| peça | regra |
+|---|---|
+| o que se intercepta | lista FECHADA (`GuiaCopia.caminhoLocal`): `GET`, a cerca `urlDoGuia` e só `/sonoplastia/`, `/telas/320/<nome>.webp` e `/icone.svg`, pelo caminho cru. O resto vai à rede |
+| a cópia EMBARCADA | `assets/guia/`, montada de `site/` pela tarefa `copiarGuia` do Gradle a cada build (~0,55 MB no APK; nada em dobro no git) |
+| a cópia BAIXADA | `files/guia/c<n>/`, um diretório por versão, fora do backup. Vale enquanto `n` ≥ `versionCode` (a mesma conta, `100000 + commits`): um APK novo aposenta a cópia velha, e um site atrasado não rebaixa a embarcada |
+| a atualização | o `pages.yml` publica `sonoplastia/copia.json` (`{ n, arquivos: { caminho: sha256 } }`). Baixa só o que mudou, numa pasta provisória, confere TODO sha256 e renomeia: ou a cópia nova inteira, ou a que havia. `copia.json` ausente (404) = sem atualização |
+| quando | ao abrir o guia, em qualquer rede; ao abrir o app, só em rede sem medição e a cada 12 h. O que chega aparece na abertura SEGUINTE do guia |
+| ao escolher | reconfere o sha256 da baixada; estragada no disco, cai na embarcada |
+
+A thread é própria, fora das seis filas. O `otaDiag` leva no fim qual cópia abre e o
+desfecho da última busca. JUnit em `GuiaCopiaTest`; as três listas (Gradle, site e
+Kotlin) em `guia-copia.test.mjs`. **Lote só de `site/` não pede Release:** quem
+leva o guia novo ao aparelho é a atualização.
 
 A tabela de degraus está em [`../HISTORICO.md`](../HISTORICO.md) — com o piso,
 ela é história do contrato, não regra viva.
@@ -665,7 +684,7 @@ de terceiro ali ganharia `pickFolder`, `listFolder`, `pickDoc`, `openExternal` e
   telão. **O Display nunca busca um `/saf/`.**
 - Quem trava isso é `tools/invariantes-shell.test.mjs` (as três metades: `host = null`, `withSaf = false`, `role = "display"`); o `ponte.test.mjs` trava o dreno e a remontagem de campos, que são outra pergunta.
 - E a guarda de CADA método (`host == null`) é do `tools/ponte-guarda-host.test.mjs`:
-  85 métodos (medido na v1.16.0), 57 com recusa explícita e 28 com motivo declarado — método novo sem
+  86 métodos (medido no shell 93), 58 com recusa explícita e 28 com motivo declarado — método novo sem
   guarda reprova até alguém escrever por que ele não precisa.
 
 > A guarda **não** depende do embed do YouTube. Ele carregava script de terceiro
@@ -689,9 +708,9 @@ de terceiro ali ganharia `pickFolder`, `listFolder`, `pickDoc`, `openExternal` e
 
 ---
 
-## O CATÁLOGO COMPLETO — os 80 métodos, um a um
+## O CATÁLOGO COMPLETO — os 82 métodos, um a um
 
-> **O SHELL SERVE 85.** Os SEIS ÓRFÃOS saíram do Kotlin na X1 (shell 85): o
+> **O SHELL SERVE 86.** Os SEIS ÓRFÃOS saíram do Kotlin na X1 (shell 85): o
 > `@JavascriptInterface` de `ytStream`, `otaPending`, `apkProcurar`,
 > `requestMic`, `micDiag` e `salvarTexto` foi removido, junto com o que só
 > existia por eles — o `MicDiag.kt` inteiro, o `requestMicPermission` da
@@ -703,13 +722,13 @@ de terceiro ali ganharia `pickFolder`, `listFolder`, `pickDoc`, `openExternal` e
 > do lado Kotlin é que pede `SHELL_VERSION` novo e Release, e foi o que a X1
 > entregou.
 >
-> **A conta fecha, e é MEDIDA:** 80 de superfície − 3 callbacks sem par no
-> Kotlin (`onShare`, `onRemote`, `onDisplayChange`) − 1 sonda síncrona sem par
-> (`pacoteCultoProprio`) + 9 internos = 85 chamados, **85 servidos, zero órfão**. Números envelhecem a cada lote de ponte — a
+> **A conta fecha, e é MEDIDA:** 82 de superfície − 3 callbacks sem par no
+> Kotlin (`onShare`, `onRemote`, `onDisplayChange`) − 2 sondas síncronas sem par
+> (`pacoteCultoProprio`, `pacoteCapasSozinhas`) + 9 internos = 86 chamados, **86 servidos, zero órfão**. Números envelhecem a cada lote de ponte — a
 > varredura que os refaz é a mesma do `CLAUDE.md`:
 > `@JavascriptInterface` + `fun <nome>` no `NativeBridge.kt` contra `B.<nome>(`
 > no `native.js` (as ocorrências de `@JavascriptInterface` em comentário do
-> arquivo não contam). Remedida na v1.16.0 (shell 92): 80 · 85 · 85.
+> arquivo não contam). Remedida no shell 93: 82 · 86 · 86.
 
 <!-- Extraído do `CLAUDE.md` na faxina de 2026-09-07. -->
 
@@ -826,7 +845,8 @@ window.AVNative = {
   ytCancel(url),       // PARA o download em curso deste link
   otaApply(),          // APLICA-a agora: as duas páginas recarregam
   otaCheck(forcar),    // PROCURA agora; `forcar` pula o piso do shell
-  otaDiag(),           // → string: quando foi a última busca e o que ela deu
+  otaDiag(),           // → string: quando foi a última busca e o que ela deu; no fim,
+                       //   a cópia do guia de sonoplastia (shell 93)
   otaCanal(),          // (shell 91) → { teste } | null: o canal do OTA (a chave
                        //   mora no shell, pref `canal-teste`; padrão o PÚBLICO)
   otaCanalDefinir(t),  // (shell 91) → { teste } | null: troca o canal e procura
@@ -1061,6 +1081,13 @@ window.AVNative = {
                        //   as capas + o pacote (`ACTION_SEND_MULTIPLE`, `*` `/` `*`,
                        //   sem `ClipData` à mão — o sistema migra); sem capa, o
                        //   `ACTION_SEND` de um arquivo
+  pacoteCapasSozinhas(), // (shell 93, síncrono) `true` se o APK tem o de baixo — só com
+                       //   ele o `exportarCulto` pergunta o que enviar
+  pacoteCompartilharCapas(paginas), // (shell 93) → quantas foram ou -1: o seletor SÓ com
+                       //   as páginas 1..n do `pacoteCapa` (`image/png`, `ACTION_SEND`
+                       //   de uma, `ACTION_SEND_MULTIPLE` de várias), sem `.avpkg`.
+                       //   APAGA as páginas acima de n (de um envio anterior) e
+                       //   recusa se faltar uma das n no disco
   pacoteConsumirOrigem(url), // → '' (apagou) ou a FRASE do motivo: APAGA o
                        //   arquivo do SAF que uma `/saf/<token>` serve — o
                        //   `.avpkg` que a importação acabou de ler. Um pacote é

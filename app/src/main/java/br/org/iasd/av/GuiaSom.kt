@@ -3,6 +3,8 @@ package br.org.iasd.av
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
 import android.print.PrintAttributes
@@ -16,6 +18,7 @@ import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -106,7 +109,10 @@ object GuiaSom {
  * pausa nem projeta nada; a `Presentation` é outra janela, em outro display.
  *
  * O WebView sai da [WebViewFactory.createGuia] — sem `addJavascriptInterface`,
- * sem asset loader e sem `/saf/`. VOLTAR: com histórico, uma página atrás; sem
+ * sem asset loader e sem `/saf/`. O guia sai da CÓPIA LOCAL ([GuiaCopia], shell
+ * 93), com ou sem internet, na URL do site de sempre — e é isso que preserva o
+ * progresso salvo, a âncora e os links; abri-lo procura a cópia mais nova, que
+ * aparece na abertura seguinte. VOLTAR: com histórico, uma página atrás; sem
  * ele, fecha e o app está como estava. A morte do renderer (é o MESMO processo
  * dos dois WebViews do app) é tratada: fecha o guia e devolve `true`.
  */
@@ -120,8 +126,16 @@ class GuiaSomDialog(
     private lateinit var barra: ProgressBar
     private lateinit var roda: ProgressBar
     private lateinit var aviso: LinearLayout
+    private lateinit var avisoTexto: TextView
+    private lateinit var avisoVoltar: Button
     private var ultimaUrl: String = urlInicial
     private var falhou = false
+
+    /** O link para fora que ficou por abrir, com o aviso por cima da página ainda viva. */
+    private var linkSemRede: Uri? = null
+
+    /** Escolhida uma vez, no primeiro pedido — que chega numa thread do WebView, não no UI. */
+    private val fonte by lazy { GuiaAtualizacao.escolher(activity) }
 
     private fun dp(v: Int): Int = TypedValue.applyDimension(
         TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), context.resources.displayMetrics,
@@ -151,16 +165,24 @@ class GuiaSomDialog(
             gravity = Gravity.CENTER
             setPadding(dp(32), dp(32), dp(32), dp(32))
             visibility = View.GONE
-            addView(TextView(ctx).apply {
-                text = "Não deu para abrir o guia.\nConfira a internet e tente de novo."
+            // Opaco e tocável: o aviso do link para fora fica por cima da página.
+            setBackgroundColor(fundo)
+            isClickable = true
+            avisoTexto = TextView(ctx).apply {
                 setTextColor(texto)
                 textSize = 18f
                 gravity = Gravity.CENTER
-            })
+            }
+            addView(avisoTexto)
+            avisoVoltar = Button(ctx).apply {
+                text = "Voltar ao guia"
+                setOnClickListener { voltarAoGuia() }
+            }
+            addView(avisoVoltar, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(20) })
             addView(Button(ctx).apply {
                 text = "Tentar de novo"
                 setOnClickListener { tentarDeNovo() }
-            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(20) })
+            }, LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = dp(8) })
             addView(Button(ctx).apply {
                 text = "Voltar ao app"
                 setOnClickListener { dismiss() }
@@ -212,11 +234,17 @@ class GuiaSomDialog(
 
         onBackPressedDispatcher.addCallback(this) {
             val v = web
-            if (v != null && !falhou && v.canGoBack()) v.goBack() else dismiss()
+            when {
+                aviso.visibility == View.VISIBLE ->
+                    if (avisoVoltar.visibility == View.VISIBLE) voltarAoGuia() else dismiss()
+                v != null && v.canGoBack() -> v.goBack()
+                else -> dismiss()
+            }
         }
         setOnDismissListener { encerrar() }
 
         w.loadUrl(urlInicial)
+        GuiaAtualizacao.procurar(activity, naAberturaDoApp = false)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -233,16 +261,53 @@ class GuiaSomDialog(
     }
 
     private fun tentarDeNovo() {
-        falhou = false
         aviso.visibility = View.GONE
+        linkSemRede?.let { linkSemRede = null; abrirFora(it); return }
+        falhou = false
         roda.visibility = View.VISIBLE
         web?.loadUrl(ultimaUrl)
     }
 
-    /** Link para fora do site: o navegador, e só `http(s)` — `intent://` e afins morrem aqui. */
+    /** `doGuia`: foi o próprio guia que não abriu, e então não há para onde voltar. */
+    private fun avisar(doGuia: Boolean) {
+        avisoTexto.text = if (doGuia) "Não deu para abrir o guia.\nConfira a internet e tente de novo."
+        else "Este link precisa de internet.\nO guia continua abrindo sem ela."
+        avisoVoltar.visibility = if (doGuia) View.GONE else View.VISIBLE
+        roda.visibility = View.GONE
+        aviso.visibility = View.VISIBLE
+    }
+
+    /** Sai do aviso: a página ainda está por baixo (link para fora) ou é a anterior (página do site). */
+    private fun voltarAoGuia() {
+        aviso.visibility = View.GONE
+        if (linkSemRede != null) { linkSemRede = null; return }
+        falhou = false
+        roda.visibility = View.VISIBLE
+        val v = web ?: return
+        if (v.canGoBack()) v.goBack() else v.loadUrl(urlInicial)
+    }
+
+    /** Só o "não há rede nenhuma": na dúvida, quem responde é o navegador. */
+    private fun semInternet(): Boolean = try {
+        val cm = activity.getSystemService(ConnectivityManager::class.java)
+        cm?.getNetworkCapabilities(cm.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true
+    } catch (e: Exception) {
+        false
+    }
+
+    /**
+     * Link para fora do site: o navegador, e só `http(s)` — `intent://` e afins morrem
+     * aqui. Sem rede, o aviso no lugar do navegador, que só mostraria o erro dele.
+     */
     private fun abrirFora(alvo: Uri) {
         val esquema = alvo.scheme?.lowercase()
         if (esquema != "https" && esquema != "http") return
+        if (semInternet()) {
+            linkSemRede = alvo
+            avisar(doGuia = false)
+            return
+        }
         try {
             activity.startActivity(Intent(Intent.ACTION_VIEW, alvo).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) {
@@ -285,6 +350,13 @@ class GuiaSomDialog(
     }
 
     private inner class Cliente : WebViewClient() {
+        /** A cópia local, e SÓ a lista fechada de [GuiaCopia.caminhoLocal]; o resto é da rede. */
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            val caminho = GuiaCopia.caminhoLocal(request.method, request.url.toString()) ?: return null
+            val corpo = fonte.abrir(caminho) ?: return null
+            return WebResourceResponse(GuiaCopia.tipo(caminho), "utf-8", corpo)
+        }
+
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             // Quadro interno (um vídeo embutido) carrega onde está: não há ponte
             // neste WebView para ele alcançar. A cerca é o QUADRO PRINCIPAL.
@@ -315,9 +387,9 @@ class GuiaSomDialog(
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (!request.isForMainFrame) return
             falhou = true
+            linkSemRede = null
             view.visibility = View.INVISIBLE
-            roda.visibility = View.GONE
-            aviso.visibility = View.VISIBLE
+            avisar(doGuia = GuiaCopia.caminhoLocal("GET", request.url.toString()) == GuiaCopia.PAGINA)
         }
 
         /** O renderer é o do app inteiro: o padrão (`false`) mataria o processo, telão junto. */

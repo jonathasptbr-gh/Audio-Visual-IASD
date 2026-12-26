@@ -41,6 +41,7 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'tools/guia-copia.mjs'
       - '.github/workflows/pages.yml'
   workflow_run:
     workflows: ['Build APK']
@@ -78,7 +79,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      # `fetch-depth: 0` por causa do `n` da cópia do guia (a contagem de commits).
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       # A Release mais recente que NÃO é infraestrutura. `web-latest` e
       # `web-teste` (os dois canais da base web) e `dados-latest` (os faróis de
@@ -189,6 +193,17 @@ jobs:
           p.write_text(t, encoding='utf-8')
           print('escrito:', troca)
           PY
+
+      # O ÍNDICE DA CÓPIA OFFLINE DO GUIA (shell 93): o sha256 do que o app guarda
+      # no aparelho. `n` é a MESMA conta do `VERSION_CODE` do `apk.yml`, e é por
+      # ela que o app sabe se o site está à frente do APK instalado — mudar uma
+      # das duas é mudar as duas (`tools/guia-copia.test.mjs` as compara).
+      - name: Índice da cópia offline do guia
+        run: |
+          set -euo pipefail
+          N=$((100000 + $(git rev-list --count HEAD)))
+          node tools/guia-copia.mjs "$N" > site/sonoplastia/copia.json
+          head -c 200 site/sonoplastia/copia.json
 
       # O Jekyll é o processador padrão do Pages e come qualquer caminho
       # começado por `_`. Nada aqui começa assim hoje — o arquivo é seguro

@@ -12897,6 +12897,12 @@ body.mode-simple .popup-backdrop--lib:not(.open) .popup-sheet--lib {
   font-size: var(--fs-lg); font-weight: var(--fw-medio); cursor: pointer; font-family: inherit;
 }
 .dialog-btn.primary { background: var(--accent-fill); color: var(--on-accent); }
+/* DUAS AÇÕES E O CANCELAR (`alternativa`): três rótulos não cabem lado a lado a 360 px, então
+   empilham, com o Cancelar por último; e o trilho das capas cede a altura do que entrou. */
+.dialog-actions.empilhado { flex-direction: column; gap: var(--sp-3); }
+.dialog-actions.empilhado > .dialog-btn { flex: none; min-height: var(--hit-foot); }
+.dialog-actions.empilhado > #appDialogCancel { order: 1; }
+.dialog-card:has(> .dialog-actions.empilhado) .dialog-capas-trilho { height: min(34vh, 280px); }
 /* ---------- CONFIRMAR UMA EXCLUSÃO NÃO É UMA AÇÃO PRIMÁRIA (v1.3.14) ----------
    O botão que apaga vestia o MESMO azul preenchido de "Baixar", "Usar o link" e
    "Entendi": a única tela do app em que uma decisão é irreversível era também a

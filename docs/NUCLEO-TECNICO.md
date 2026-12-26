@@ -88,8 +88,8 @@ silêncio**:
    `host = null`, `withSaf = false` e `role = "display"`. O `ponte.test.mjs`
    afirma outra coisa (o dreno e a remontagem de campos), e as guardas
    `host == null` de cada método — a outra metade da invariante — é o
-   `tools/ponte-guarda-host.test.mjs` (medido na v1.16.0): 85 métodos,
-   57 com recusa explícita e 28 com motivo declarado e CONFERIDO contra o corpo.
+   `tools/ponte-guarda-host.test.mjs` (medido no shell 93): 86 métodos,
+   58 com recusa explícita e 28 com motivo declarado e CONFERIDO contra o corpo.
 
 **No `AndroidManifest.xml`:** `hardwareAccelerated` e `largeHeap` — os dois
 WebViews e um vídeo grande dividem o mesmo processo.
@@ -141,11 +141,11 @@ ciclo normal, porque ali ser estrangulado em segundo plano é o certo — é o q
 
 Definida em `shared/native.js` (web) sobre `__AVBridge` (Kotlin,
 `NativeBridge.kt`); **só existe quando `window.__AVBridge` existe** — no
-navegador nada é definido, nem `__NATIVE__`. **O catálogo dos 80 métodos e as
+navegador nada é definido, nem `__NATIVE__`. **O catálogo dos 82 métodos e as
 regras abaixo por extenso estão em [`docs/shell/PONTE.md`](shell/PONTE.md).**
 
-- **Superfície: 80 métodos**; o shell serve **85** (medido na v1.16.0). A conta (80 − 3 callbacks sem
-  par − 1 sonda síncrona `pacoteCultoProprio` + 9 internos = 85, sem órfão nenhum desde a X1) é MEDIDA por varredura
+- **Superfície: 82 métodos**; o shell serve **86** (medido no shell 93). A conta (82 − 3 callbacks sem
+  par − 2 sondas síncronas, `pacoteCultoProprio` e `pacoteCapasSozinhas`, + 9 internos = 86, sem órfão nenhum desde a X1) é MEDIDA por varredura
   (`@JavascriptInterface` + `fun <nome>` no `NativeBridge.kt` contra `B.<nome>(`
   no `native.js`), nunca de memória. Fora do `native.js`, tocar em `__AVBridge`
   é acoplamento indevido; o `funcao-sem-chamador.test.mjs` exige consumidor.
@@ -167,12 +167,14 @@ regras abaixo por extenso estão em [`docs/shell/PONTE.md`](shell/PONTE.md).**
 
 ### `SHELL_VERSION` — subir SEMPRE que a superfície mudar
 
-Hoje vale **92**, e o **PISO** é 83: o bundle declara `minShell: 83`; os métodos
+Hoje vale **93**, e o **PISO** é 83: o bundle declara `minShell: 83`; os métodos
 do 86 (volume), do 87 (`abrirGuia`, o guia num WebView sem ponte), do 89
 (Não perturbe), do 90 (o pacote do culto: `pacoteCriarCulto`, `pacoteCapa`,
 `pacoteCompartilharCulto`; e o `takeShare` passa a trazer o `.avpkg` tocado,
-`{ pacote }`) do 91 (o canal do OTA: `otaCanal`, `otaCanalDefinir`) e do 92 (as letras:
-`letrasLigar`, `letrasDesligar`, `letrasEstado`, `letrasPublicar`) são OPCIONAIS —
+`{ pacote }`), do 91 (o canal do OTA: `otaCanal`, `otaCanalDefinir`), do 92 (as letras:
+`letrasLigar`, `letrasDesligar`, `letrasEstado`, `letrasPublicar`) e do 93 (só as imagens
+do cronograma: `pacoteCompartilharCapas`; e o `abrirGuia` passa a abrir a cópia LOCAL do
+guia, sem mudar de forma) são OPCIONAIS —
 o `native.js` pergunta `typeof` e degrada (ver `shell/PONTE.md`) — e **não há
 guarda de versão no lado web** — o que separa navegador
 de app é `if (!window.__NATIVE__)`, e nada mais. "Superfície" inclui **forma de

@@ -113,6 +113,9 @@ app/src/main/
 │   │                            #   WebView SEM ponte; o ✕ à esquerda, o marcador
 │   │                            #   `?app=1`, a cerca `urlDoGuia` (JUnit) e o
 │   │                            #   "Imprimir" pelo `PrintManager`
+│   ├── GuiaCopia.kt             # a cópia LOCAL do guia (abre sem internet): a embarcada
+│   │                            #   de `site/` pelo Gradle e a baixada, com sha256 —
+│   │                            #   lista fechada e troca atômica PURAS, com JUnit
 │   ├── R2ImagemFonte.kt         # /r2img/<token>: as fotos do bucket R2 pelo NOSSO
 │   │                            #   origin (o desvio de CORS)
 │   ├── YoutubeGrab.kt           # extrai e baixa o vídeo do YouTube NO APARELHO
@@ -187,6 +190,7 @@ tools/                           # o arnês e os oráculos — a lista do CI sai
 ├── reverter.sh                  #   guardar/restaurar — a reversão por CÓPIA, nunca por git
 ├── previa-visual.mjs            #   a prévia visual: o laço de design (BUILD.md)
 ├── capturas-do-guia.mjs         #   refaz `site/telas/` e os números do guia a partir do app (BUILD.md)
+├── guia-copia.mjs               #   o índice (sha256) da cópia offline do guia, que o `pages.yml` publica
 ├── dependencias.mjs             #   as peças de terceiro × a última versão na fonte (BUILD.md)
 ├── miolo.mjs                    #   o mapa do `controle.js` (docs/arquitetura/MIOLO.md)
 ├── pares-de-comentario.mjs      #   a prova 2 da poda de comentário
@@ -263,7 +267,7 @@ docs/
     └── REVISAO-2026-11-14.md    #   o dossiê da revisão das diretrizes (o Pacote 27 saiu dele)
 ```
 
-**36 arquivos Kotlin, uma dependência de terceiros no shell** — o resto é
+**37 arquivos Kotlin, uma dependência de terceiros no shell** — o resto é
 AndroidX oficial (`core-ktx`, `activity-ktx`, `webkit`). O que sustenta essa
 proporção Kotlin × JavaScript é a invariante 5; ela é o argumento contra
 Capacitor/Cordova, que arrastariam npm e um build system inteiro e ainda assim
