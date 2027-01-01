@@ -33,7 +33,7 @@ import { servirEstatico, abrirNavegador, esperar, porque, checar, falhas } from 
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.join(AQUI, '..', 'app', 'src', 'main', 'assets', 'web');
-const servidor = servirEstatico(RAIZ);
+const servidor = servirEstatico(RAIZ, null, { agora: '2026-08-12T12:00:00' });
 
 // A PONTE, com o canal de bytes de mentira — a mesma do `pacote-ida-e-volta`,
 // mais DUAS sondas que este oráculo precisa: cada bloco vira uma entrada de

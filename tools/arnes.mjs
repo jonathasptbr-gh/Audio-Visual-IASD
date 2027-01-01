@@ -68,8 +68,15 @@ export const RAIZ_SITE = path.join(
  *   `true` ela ASSUMIU o pedido e o estático não responde — é assim que os dez
  *   oráculos com fixture própria (o manifesto do OTA, o `.pptx`, o googlevideo
  *   de mentira, o `notas.json` do "O que mudou") continuam donos do que servem.
+ * @param {{ anoDasSeries?: number, agora?: string }} [epoca] a ÉPOCA do oráculo.
+ *   O catálogo das séries tem o ano escrito e o relógio do runner anda: sem
+ *   isto, todo oráculo de "episódio da semana" reprova na virada do ano.
+ *   `anoDasSeries` serve o `serie.js` com o catálogo daquele ano; `agora` DESLOCA
+ *   o `Date` da página para aquele instante (ele continua andando, e nenhum timer
+ *   é tocado) e traz o catálogo do ano dele junto.
  */
-export function servirEstatico(raiz, antes) {
+export function servirEstatico(raiz, antes, epoca = {}) {
+  const ano = epoca.anoDasSeries || (epoca.agora ? new Date(epoca.agora).getFullYear() : 0);
   return http.createServer((req, res) => {
     if (antes && antes(req, res)) return;
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -79,8 +86,36 @@ export function servirEstatico(raiz, antes) {
       res.writeHead(404); res.end('nao'); return;
     }
     res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arquivo)] || 'application/octet-stream' });
+    if (ano && path.basename(arquivo) === 'serie.js') {
+      res.end(catalogoDoAno(fs.readFileSync(arquivo, 'utf8'), ano)); return;
+    }
+    if (epoca.agora && path.extname(arquivo) === '.html') {
+      res.end(fs.readFileSync(arquivo, 'utf8').replace('<head>', '<head>' + relogioEm(epoca.agora))); return;
+    }
     fs.createReadStream(arquivo).pipe(res);
   });
+}
+
+/** O `serie.js` com o catálogo de outro ano — só o `id`, o `name` e o `ano`. */
+function catalogoDoAno(fonte, ano) {
+  let n = 0;
+  const troca = (_, antes, depois) => { n++; return antes + ano + depois; };
+  const saida = fonte
+    .replace(/^(\s+id: 'serie-[a-z-]+-)\d{4}(',)$/gm, troca)
+    .replace(/^(\s+name: '[^'\n]+ )\d{4}(',)$/gm, troca)
+    .replace(/^(\s+ano: )\d{4}(,)$/gm, troca);
+  // Catálogo de outra forma = nada trocado, e o oráculo mediria o ano errado calado.
+  if (!n || n % 3) throw new Error('arnes: o catálogo do serie.js mudou de forma (' + n + ' trocas)');
+  return saida;
+}
+
+/** O `Date` da página deslocado para `agora`; `Date.UTC`/`parse` seguem os de verdade. */
+function relogioEm(agora) {
+  const delta = new Date(agora).getTime() - Date.now();
+  return '<script>(() => { const R = Date; const D = ' + delta + ';'
+    + 'class Deslocado extends R { constructor(...a) { if (a.length) super(...a); else super(R.now() + D); }'
+    + ' static now() { return R.now() + D; } }'
+    + ' window.Date = Deslocado; })();</script>';
 }
 
 // A ASSERÇÃO VEM DO `checar.mjs`, e a separação não é organização: os oráculos

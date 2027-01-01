@@ -1079,8 +1079,8 @@ organiza o ano em playlists por período. Ela vira um card da Biblioteca ao lado
 dos hinários e dos álbuns, e usa a mesma casca: `collState`, `medirColecao`,
 barra de peso, `syncCollection`.
 
-**Há duas no catálogo** (v5.244): o **Provai e Vede 2026**
-(`@provaievedeoficial`) e o **Informativo Mundial das Missões 2026**
+**Há duas no catálogo** (v5.244): o **Provai e Vede 2027**
+(`@provaievedeoficial`) e o **Informativo Mundial das Missões 2027**
 (`@daniellocutor`). A segunda entrou com uma linha no catálogo e nenhum `if` por
 recurso — mas ela **desmentiu três suposições** que só pareciam regras porque
 havia uma série só, e as três viraram campo declarado:

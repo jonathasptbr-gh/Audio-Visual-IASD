@@ -241,12 +241,13 @@ chance de divergir. Divergiu em três lugares, nenhum deles com como acusar:
 `application/octet-stream` e mudavam o `type` de um `Blob`), e viewport/`args`
 herdados por cópia em vez de escolhidos.
 
-- **`servirEstatico(raiz, antes)`** — o `antes` é a rota PRÓPRIA do oráculo:
+- **`servirEstatico(raiz, antes, epoca)`** — o `antes` é a rota PRÓPRIA do oráculo:
   devolvendo `true` ela assumiu o pedido. É por ele que os quatro com fixture
   própria (`/semente` do OTA, `/baixado.wav`, `/pagina.png`, o espião do
   `display-smoke`) continuam donos do que servem. **Quem acrescentar um oráculo
   com rota própria a escreve aqui** — uma rota apagada não tem sintoma até o
-  oráculo pedi-la.
+  oráculo pedi-la. **A `epoca` prende o tempo** (`agora`, `anoDasSeries`): todo
+  oráculo de "episódio da semana" a declara, senão reprova na virada do ano.
 - **`checar` mora em `tools/checar.mjs`, SEM uma linha de `import`**, e a
   separação NÃO é organização: o `arnes.mjs` importa o Playwright, e no workflow
   os oráculos de Node puro rodam no passo "Sanidade da base web", que vem

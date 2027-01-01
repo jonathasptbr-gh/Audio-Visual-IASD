@@ -30,6 +30,7 @@ apagada da que a criou.
 
 ## Índice
 
+- **v1.16.8** — as séries de 2027 no lugar das de 2026 (Provai e Vede e Informativo), e a época presa nos oráculos do episódio da semana, que reprovavam desde a virada do ano (só web, `para_todos`).
 - **v1.16.7** — os relatos de 26/12, a parte de APK: o guia de sonoplastia abre sem internet (cópia no aparelho, que se atualiza pelo site) e o Enviar do cronograma pergunta "Só as imagens" ou "Imagens e arquivos" (APK + web, `SHELL_VERSION` 93).
 - **v1.16.6** — treze relatos do operador, a parte de web: a playlist automática nasce dentro da gaveta da Biblioteca, a lista preenche a altura, o peso dos grupos sob o nome, o importar no topo, o wallpaper com "Usar no telão" e troca automática, o volume abaixo de 10 mais fino, o "Agora não" do tour por 7 dias, o ✕ nas ferramentas, o histórico com letra, versículo e mensagem (só web).
 - **v1.16.5** — a letra aberta pela Biblioteca rola sozinha, o ▶ volta a seguir a estrofe no ar, e a letra do hinário deixa de colar duas linhas em uma (só web).
@@ -840,6 +841,30 @@ apagada da que a criou.
 - **v5.156** — é METADE OTA e METADE APK, de novo.
 
 ---
+
+## v1.16.8 — as séries de 2027
+
+**O PEDIDO** (operador, 01/01/2027, com os links das playlists e dos dois canais): *"consegue
+atualizar as listas de provai e vede e informativo mundial das missões para 2027?"*.
+**CORREÇÃO, só web**, publicada com `para_todos` por escolha dele: o primeiro sábado era no
+dia seguinte.
+
+**Trocar, e não somar.** As duas linhas do catálogo passaram a 2027 com `id` novo; perguntado,
+ele escolheu a Biblioteca só com o ano corrente. A chave do "vídeo da semana" não leva o ano, e
+por isso o item que já estava num Cronograma resolve para 2027 sem conserto. O episódio de 2026
+que a lista `serie` retinha sai na primeira rodada da rotina: nenhum álbum do catálogo o
+reivindica mais; o que estiver no Cronograma, na playlist ou nos Favoritos fica.
+
+**MEDIDO nos canais em 01/01/2027.** O Provai e Vede mudou a forma ("Provai e Vede 2027 -
+Janeiro", o ano antes do mês), escreveu uma playlist de Libras como "Provi e Vede" e publicou
+uma "Provai e Vede 2027" com os 13 do trimestre, sem mês. A regra passou sem mudança: aceita as
+três mensais e recusa a do período por não dizer o mês (os 13 estão nas mensais). O Informativo
+manteve a forma.
+
+**OS ORÁCULOS REPROVAVAM DESDE A VIRADA.** Antes de qualquer mudança, sete deles caíam só pelo
+relógio: plantavam o episódio "desta semana" no ano do catálogo, e a semana passada caía noutro
+ano. O `servirEstatico` ganhou a ÉPOCA (`agora`, `anoDasSeries`), e as fixtures seguem verbatim
+de 2026. O catálogo real é provado no `serie.test.mjs`, com os nomes lidos dos canais.
 
 ## v1.16.7 — o guia sem internet, e o cronograma só em imagens
 

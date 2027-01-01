@@ -54,13 +54,20 @@ const S = janela.AVSerie;
 checar(!!S, 'serie.js publica window.AVSerie');
 if (!S) { process.exit(1); }
 
-const PEV = S.SERIES.find((x) => x.id === 'serie-provai-vede-2026');
+// AS FIXTURES SÃO VERBATIM DE 2026, e o catálogo anda um ano por vez: a regra é
+// provada sobre a linha do catálogo com o ano trocado; o ano que o catálogo TEM
+// é provado na seção "O CATÁLOGO DE 2027", com os nomes que o canal usa nele.
+const de2026 = (prefixo) => {
+  const x = S.SERIES.find((y) => y.prefixo === prefixo);
+  return x && { ...x, id: x.id.replace(/\d{4}$/, '2026'), name: x.name.replace(/\d{4}$/, '2026'), ano: 2026 };
+};
+const PEV = de2026('Provai e Vede');
 // O MECANISMO DO NOME À ESQUERDA (`TITULO_ESQUERDA`, o padrão de uma série nova) é provado
 // sobre uma CÓPIA do Provai e Vede com esse modo: desde a v1.13.15 a série de verdade é
 // `TITULO_SERIE` (ver o bloco "O NOME DO PROVAI E VEDE"), e as asserções do mecanismo abaixo
 // falam da regra, não do valor que o catálogo tem hoje.
 const SERIE = PEV && { ...PEV, titulo: S.TITULO_ESQUERDA };
-checar(!!SERIE, 'o catálogo traz a série Provai e Vede 2026');
+checar(!!SERIE, 'o catálogo traz a série Provai e Vede');
 checar(SERIE && /@provaievedeoficial/.test(SERIE.canal),
   'o canal é o @provaievedeoficial (a ÚNICA constante da descoberta)', SERIE && SERIE.canal);
 
@@ -266,10 +273,11 @@ checar(pevItens[0] && pevItens[0].nomeOriginal === 'Match point | Provai e Vede 
 // A IMPRESSÃO MUDA COM O MODO DO NOME: é ela que refaz o índice já guardado no aparelho (que
 // guarda os nomes JÁ FORMADOS) e, com ele, o nome dos episódios já baixados.
 {
+  const doCatalogo = S.SERIES.find((x) => x.prefixo === 'Provai e Vede');
   const agora = S.impressao();
-  PEV.titulo = S.TITULO_ESQUERDA;
+  doCatalogo.titulo = S.TITULO_ESQUERDA;
   const antes = S.impressao();
-  PEV.titulo = S.TITULO_SERIE;
+  doCatalogo.titulo = S.TITULO_SERIE;
   checar(agora !== antes && S.impressao() === agora,
     'trocar o modo do nome de uma série muda a impressão da regra — o índice guardado é refeito',
     [antes, agora]);
@@ -293,7 +301,7 @@ checar(pevItens[0] && pevItens[0].nomeOriginal === 'Match point | Provai e Vede 
 // para saber, do print, qual delas o canal usa nos demais, e a regra tem de
 // aguentar as duas. Fingir certeza aqui seria provar o código contra um canal
 // imaginado — a lição da v5.204.
-const INFO = S.SERIES.find((x) => x.id === 'serie-informativo-missoes-2026');
+const INFO = de2026('Informativo');
 checar(!!INFO, 'o catálogo traz a série do Informativo Mundial das Missões');
 checar(INFO && /@daniellocutor/.test(INFO.canal),
   'o canal é o @daniellocutor', INFO && INFO.canal);
@@ -873,17 +881,62 @@ checar(!S.ehDoSabadoAtual(null, SEM, new Date(2026, 7, 19)),
   const chaves = S.SERIES.map((x) => S.chaveDaSerie(x));
   checar(chaves[0] === 'provaievedeoficial-provai-e-vede' && chaves[1] === 'daniellocutor-informativo',
     'a chave da série é o canal mais o prefixo, sem o ano e sem acento', chaves);
-  const de2027 = Object.assign({}, S.SERIES[0], { id: 'serie-provai-vede-2027', ano: 2027 });
-  checar(S.chaveDaSerie(de2027) === chaves[0],
-    'e o álbum do ano seguinte tem a MESMA chave: o Cronograma montado em dezembro serve em janeiro');
-  checar((S.serieDaChave(chaves[0], new Date(2026, 9, 30)) || {}).id === 'serie-provai-vede-2026'
-    && (S.serieDaChave(chaves[0], new Date(2027, 0, 9)) || {}).id === 'serie-provai-vede-2026',
+  checar(S.chaveDaSerie(PEV) === chaves[0],
+    'e o álbum de outro ano tem a MESMA chave: o Cronograma montado em dezembro serve em janeiro');
+  checar((S.serieDaChave(chaves[0], new Date(2027, 0, 9)) || {}).id === 'serie-provai-vede-2027'
+    && (S.serieDaChave(chaves[0], new Date(2026, 9, 30)) || {}).id === 'serie-provai-vede-2027',
     'a chave resolve para o álbum do ano corrente e, sem ele no catálogo, para o mais novo');
   checar(S.serieDaChave('canal-que-nao-existe', new Date(2026, 9, 30)) === null,
     'uma chave que o catálogo não tem não resolve para série nenhuma');
   checar(S.rotuloDaSerie(S.SERIES[0]) === 'Provai e Vede'
     && S.rotuloDaSerie(S.SERIES[1]) === 'Informativo Mundial das Missões',
     'o nome da série sem o ano: o `rotulo` quando há, senão o prefixo');
+}
+
+// ── O CATÁLOGO DE 2027, com os nomes LIDOS dos dois canais em 01/Jan/2027 ──
+// O Provai e Vede mudou a forma da playlist (o ano antes do mês) e publicou uma
+// do período inteiro, sem mês, que não pode duplicar os episódios.
+{
+  const pv = S.SERIES.find((x) => x.prefixo === 'Provai e Vede');
+  const inf = S.SERIES.find((x) => x.prefixo === 'Informativo');
+  checar(S.SERIES.length === 2 && S.SERIES.every((x) => x.ano === 2027
+    && x.id.endsWith('-2027') && x.name.endsWith(' 2027')),
+  'uma linha por série, e o `id`, o nome e o ano dizem o MESMO ano', S.SERIES.map((x) => [x.id, x.name, x.ano]));
+
+  const canalPv = [
+    'Provai e Vede 2027 - Março (Libras)', 'Provai e Vede 2027 - Fevereiro (Libras)',
+    'Provi e Vede 2027 - Janeiro (Libras)', 'Provai e Vede 2027 - Março',
+    'Provai e Vede 2027 - Fevereiro', 'Provai e Vede 2027 - Janeiro', 'Provai e Vede 2027',
+    'Provai e Vede - 2025', 'Provai e Vede - Dezembro 2026',
+  ].map((name, i) => ({ name, url: 'p' + i, count: 4 }));
+  const aceitas = S.playlistsDaSerie(canalPv, pv).map((p) => p.name).sort();
+  checar(JSON.stringify(aceitas) === JSON.stringify(['Provai e Vede 2027 - Fevereiro',
+    'Provai e Vede 2027 - Janeiro', 'Provai e Vede 2027 - Março']),
+  '[canal] só as três mensais de 2027: nem Libras, nem a do período inteiro, nem 2026', aceitas);
+  const canalInf = ['Informativo | 1º Trimestre 2027', '【聖工消息】2026 第四季 (4 Quarter 26)',
+    'Informativo | 4º Trimestre 2026', 'Informativo | 1º Trimestre 2026']
+    .map((name, i) => ({ name, url: 'i' + i, count: 13 }));
+  checar(S.playlistsDaSerie(canalInf, inf).map((p) => p.name).join() === 'Informativo | 1º Trimestre 2027',
+    '[canal] e do Informativo, só o 1º trimestre de 2027', S.playlistsDaSerie(canalInf, inf));
+
+  const pvJan = [
+    { id: 'uZ_fXeFY1BI', url: 'u', name: 'Preciosa Palavra | Provai e Vede  2027 (02/Jan)', seconds: 327 },
+    { id: 'mWybTqpONPY', url: 'u', name: 'O filho da felicidade | Provai e Vede  2027 (09/Jan)', seconds: 0 },
+  ];
+  const infJan = [
+    { id: 'jDEuE747pJ4', url: 'u', name: 'Informativo Mundial das Missões | 02 JANEIRO 2027', seconds: 183 },
+    { id: '1Xr9DvXdF9k', url: 'u', name: 'Informativo Mundial das Missões | 09 JANEIRO 2027', seconds: 194 },
+  ];
+  const nomes = (itens) => S.ordenarItens(itens).map((i) => S.nomeDoItem(i)).join(' | ');
+  const sexta = new Date(2027, 0, 1);
+  checar(nomes(S.itensDaPlaylist(pvJan, 1, pv, sexta)) === '02/Jan · Provai e Vede 2027'
+    && nomes(S.itensDaPlaylist(infJan, 1, inf, sexta)) === '02/Jan · Informativo Mundial das Missões',
+  '[canal] em 01/Jan/2027 as duas listas trazem o episódio de 02/Jan, e o de 09/Jan ainda não',
+  [nomes(S.itensDaPlaylist(pvJan, 1, pv, sexta)), nomes(S.itensDaPlaylist(infJan, 1, inf, sexta))]);
+  checar([pv, inf].every((x) => S.ehDoSabadoAtual({ dia: 2, mes: 1 }, x, sexta)
+    && !S.ehDoSabadoAtual({ dia: 2, mes: 1 }, x, new Date(2027, 0, 3))
+    && S.ehDoSabadoAtual({ dia: 9, mes: 1 }, x, new Date(2027, 0, 3))),
+  'e o destaque é o de 02/Jan até o sábado, passando ao de 09/Jan no domingo');
 }
 
 console.log('\n' + (falhas.length ? falhas.length + ' FALHA(S)' : 'tudo certo'));

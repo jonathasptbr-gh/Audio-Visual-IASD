@@ -14,7 +14,7 @@ decisão, por `grep`).
 
 ---
 
-# Séries do YouTube (o álbum "Provai e Vede 2026")
+# Séries do YouTube (o álbum "Provai e Vede 2027")
 
 Um canal que publica **um episódio por semana** e organiza o ano em **playlists
 por período** vira um **álbum da Biblioteca**. O catálogo em
@@ -23,8 +23,8 @@ futuros }` — uma linha a mais dá uma série nova sem código novo. São **dua
 
 | Série | Canal | Playlists | Título do vídeo |
 |---|---|---|---|
-| **Provai e Vede 2026** | @provaievedeoficial | por MÊS — "Provai e Vede - Agosto 2026" | nome do episódio à ESQUERDA da barra |
-| **Informativo Mundial das Missões 2026** | @daniellocutor | por TRIMESTRE — "Informativo \| 3º Trimestre 2026" | **não há** nome de episódio: "… \| 15 AGOSTO 2026" |
+| **Provai e Vede 2027** | @provaievedeoficial | por MÊS — "Provai e Vede 2027 - Janeiro" (em 2026, "Provai e Vede - Agosto 2026") | nome do episódio à ESQUERDA da barra |
+| **Informativo Mundial das Missões 2027** | @daniellocutor | por TRIMESTRE — "Informativo \| 1º Trimestre 2027" | **não há** nome de episódio: "… \| 02 JANEIRO 2027" |
 
 ```
  aba Playlists do canal   ytCanalPlaylists   serie.js      Biblioteca
@@ -114,6 +114,9 @@ ser diagnosticável.
   na playlist oficial iria direto ao telão.
 - **O ano é EXPLÍCITO no catálogo** — "o ano corrente" trocaria o conteúdo do
   álbum sozinho na virada de dezembro, no meio da programação de janeiro.
+  **Na virada, TROCA-SE o ano nas duas linhas** (`id`, `name`, `ano`), sem manter
+  o álbum anterior (decisão do operador, v1.16.8), e confere-se antes, nos dois
+  canais, se a forma dos nomes mudou: os nomes lidos entram no `serie.test.mjs`.
 - **A JANELA É A SEMANA CORRENTE, E SÓ ELA** — a data de corte é a virada de
   sábado para domingo, dita pelo operador: *"o domingo é o primeiro dia da
   semana e já oferece a mídia para o sábado de sua semana, e quando acaba

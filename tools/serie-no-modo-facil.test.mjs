@@ -72,7 +72,7 @@ const PONTE = `(() => {
   window.__AVBridge = B;
 })();`;
 
-const servidor = servirEstatico(RAIZ_WEB);
+const servidor = servirEstatico(RAIZ_WEB, null, { agora: '2026-08-12T12:00:00' });
 await new Promise((r) => servidor.listen(0, r));
 const base = 'http://localhost:' + servidor.address().port;
 const navegador = await abrirNavegador();

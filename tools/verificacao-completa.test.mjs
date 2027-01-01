@@ -51,7 +51,7 @@ const servidor = servirEstatico(RAIZ_WEB, (req, res) => {
   m = /^\/descartar\/([a-z0-9]+)$/.exec(p);
   if (m) { descartados.add(m[1]); res.writeHead(204); res.end(); return true; }
   return false;
-});
+}, { agora: '2026-08-12T12:00:00' });
 
 // A PONTE. `__yt` comanda o "download": quantos passos de progresso, o
 // intervalo, se resolve ou falha, se o descarte apaga. `__chamadas` guarda o
@@ -159,12 +159,11 @@ const PONTE = `(function () {
 
 // O CATÁLOGO DO PROVAI E VEDE, plantado: o da SEMANA (não pode ser sorteado),
 // três anteriores livres e um anterior que JÁ ESTÁ no aparelho (como link).
-// O ano da série é o de HOJE, para o oráculo não envelhecer: `diasAte` conta
-// pelo `serie.ano`, e com 2026 fixo tudo viraria "anterior" em 2027.
+// O dia e o ano do catálogo vêm da ÉPOCA do `servirEstatico`: com o relógio do
+// runner, os anteriores de janeiro caíam no ano passado e sumiam da lista.
 const SEMEAR = async () => {
   const serie = AVSerie.SERIES.find((s) => s.prefixo === 'Provai e Vede');
   const hoje = new Date();
-  serie.ano = hoje.getFullYear();
   const dia = (delta) => {
     const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + delta);
     return d.getFullYear() === hoje.getFullYear() ? { mes: d.getMonth() + 1, dia: d.getDate() } : null;

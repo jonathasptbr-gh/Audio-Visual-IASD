@@ -1,5 +1,4 @@
 {
-  "version": "1.16.7",
-  "minShell": 83,
-  "shellTag": "v1.16.7"
+  "version": "1.16.8",
+  "minShell": 83
 }

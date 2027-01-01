@@ -113,9 +113,9 @@
   //
   // O ANO fica explícito, e é deliberado: "o ano corrente" faria o álbum do
   // operador trocar de conteúdo sozinho na virada de dezembro, no meio da
-  // programação de janeiro. Quando 2027 chegar, é uma linha nova aqui e um
-  // push em `main` — o OTA leva em minutos, e é justamente para isso que ele
-  // existe neste projeto.
+  // programação de janeiro. Na virada, `id`, `name` e `ano` das duas linhas
+  // passam ao ano novo NO LUGAR do anterior (decisão do operador, v1.16.8: a
+  // Biblioteca mostra só o ano corrente), e o OTA leva em minutos.
   //
   // `periodo` e `titulo` têm padrão (mês, nome à esquerda), e uma série nova
   // pode ficar sem eles. Estão escritos nas duas linhas assim mesmo:
@@ -123,11 +123,11 @@
   // é exatamente essa a leitura que a segunda série desmentiu.
   const SERIES = [
     {
-      id: 'serie-provai-vede-2026',
-      name: 'Provai e Vede 2026',
+      id: 'serie-provai-vede-2027',
+      name: 'Provai e Vede 2027',
       canal: 'https://www.youtube.com/@provaievedeoficial',
       prefixo: 'Provai e Vede',
-      ano: 2026,
+      ano: 2027,
       periodo: PERIODO_MES,
       // A SÉRIE É O NOME DO EPISÓDIO TAMBÉM AQUI (v1.13.15), pedido do operador:
       // *"ele tem um título de nome, mas esse título de nome na mídia não
@@ -157,15 +157,15 @@
       futuros: FUTUROS_ESCONDER,
     },
     {
-      id: 'serie-informativo-missoes-2026',
-      name: 'Informativo Mundial das Missões 2026',
+      id: 'serie-informativo-missoes-2027',
+      name: 'Informativo Mundial das Missões 2027',
       canal: 'https://www.youtube.com/@daniellocutor',
       // O prefixo é UMA palavra, e é ela que separa os quatro idiomas na aba
       // Playlists: as outras versões se chamam "Misiones", "Mission Stories" e
       // "【聖工消息】". Pedir "Informativo Mundial das Missões" aqui seria pedir
       // o nome do VÍDEO, que não é como as playlists se chamam.
       prefixo: 'Informativo',
-      ano: 2026,
+      ano: 2027,
       periodo: PERIODO_TRIMESTRE,
       // ---------- O ITEM PRECISA DIZER DE QUE SÉRIE ELE É (v5.271) ----------
       // Relato do operador: os vídeos do Informativo saem *"apenas com o nome
@@ -741,7 +741,7 @@
   // ===== A SÉRIE SEM O ANO: o "vídeo da semana" como item (v1.13.13) =====
   //
   // O item virtual que entra no Cronograma aponta para a SÉRIE, não para o álbum
-  // de um ano: o `id` do catálogo carrega o ano (`serie-provai-vede-2026`), e um
+  // de um ano: o `id` do catálogo carrega o ano (`serie-provai-vede-2027`), e um
   // Cronograma montado em dezembro tem de tocar o episódio de janeiro. A chave é
   // o canal mais o prefixo, que não mudam de um ano para o outro; o ano vem do
   // relógio (`serieDaChave`), com o álbum mais novo como resposta quando o do ano

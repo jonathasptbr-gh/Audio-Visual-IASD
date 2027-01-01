@@ -38,7 +38,9 @@ import { servirEstatico, abrirNavegador, checar, falhas } from './arnes.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'app', 'src', 'main', 'assets', 'web');
 
-const servidor = servirEstatico(RAIZ);
+// Só o CATÁLOGO é o de 2026 (as fixtures são verbatim daquele ano); o relógio
+// é o de verdade, e os blocos que precisam de outro dia o fixam eles mesmos.
+const servidor = servirEstatico(RAIZ, null, { anoDasSeries: 2026 });
 
 // A VARREDURA DA ABERTURA, ESPERADA — e não um prazo de parede.
 //

@@ -45,6 +45,9 @@ medição em aparelho não é fino.**
 
 | quando · lote | onde | o que ficou | dono | por que não foi agora |
 |---|---|---|---|---|
+| 2027-01-01 · v1.16.8 | `SERIES` (`serie.js`) | a troca do ano é manual e ninguém avisa: de domingo 26/12/2027 em diante a semana já é a de 01/01/2028 e o catálogo de 2027 não a tem | higienização | os canais só publicam as playlists do ano novo no fim de dezembro; conferir a partir de 20/12/2027 |
+| 2027-01-01 · v1.16.8 | `testeEscolherEpisodio` | até sábado 02/01/2027 o álbum de 2027 não tem episódio anterior à semana, e o download de teste da Verificação responde "não há episódio anterior" | higienização | resolve-se sozinho no domingo 03/01, quando o de 02/01 vira anterior |
+| 2027-01-01 · v1.16.8 | IndexedDB do aparelho | os índices `coll:serie-*-2026` e `serieDiag:serie-*-2026` ficam no banco sem leitor (poucos kB, nenhum vídeo) | higienização | apagar estado do aparelho pede oráculo próprio; não afeta a tela |
 | 2026-12-26 · v1.16.7 | `GuiaCopia`, `GuiaSomDialog` | a interceptação sem rede, o Imprimir da cópia local e a troca pela cópia baixada foram provados em JVM e compilação, não num WebView | medição | no aparelho, em modo avião: abrir o guia, ver as capturas, imprimir, tocar num link de fora e voltar; o Registro diz qual cópia abriu |
 | 2026-12-26 · v1.16.7 | `pages.yml` e o `copia.json` | o passo novo e o `fetch-depth: 0` só rodam no runner | CI | olhar o primeiro *Publicar a página* e abrir `sonoplastia/copia.json` |
 | 2026-12-26 · v1.16.7 | `pacoteCompartilharCapas` | as imagens chegando como foto no WhatsApp, com uma página e com várias, não foram vistas | medição | conferir no aparelho com um cronograma curto e um longo |

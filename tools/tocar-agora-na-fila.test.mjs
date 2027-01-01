@@ -85,7 +85,7 @@ const servidor = servirEstatico(RAIZ_WEB, (req, res) => {
     return true;
   }
   return false;
-});
+}, { agora: '2026-08-12T12:00:00' });
 await new Promise((r) => servidor.listen(0, r));
 const base = 'http://localhost:' + servidor.address().port;
 

@@ -119,7 +119,7 @@ const servidor = servirEstatico(RAIZ, (req, res) => {
   res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' });
   res.end(Buffer.from(fatia));
   return true;
-});
+}, { agora: '2026-08-12T12:00:00' });
 
 // ---------------------------------------------------------------------------
 // A PONTE, com o CANAL DE BYTES de mentira
